@@ -43,19 +43,10 @@ class TestSidekickCpuFollowParity {
         SessionManager.clear();
     }
 
-    static class TestableSprite extends AbstractPlayableSprite {
+    static class TestableSprite extends SidekickTestSprite {
         TestableSprite(String code) {
-            super(code, (short) 0, (short) 0);
+            super(code);
         }
-
-        @Override
-        public void draw() {}
-
-        @Override
-        public void defineSpeeds() {}
-
-        @Override
-        protected void createSensorLines() {}
 
         public void setGameRulesForTest(GameRules featureSet) {
             super.setGameRulesForTest(featureSet);

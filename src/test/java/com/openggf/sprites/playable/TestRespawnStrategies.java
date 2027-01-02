@@ -43,11 +43,8 @@ class TestRespawnStrategies {
         GameModuleRegistry.reset();
     }
 
-    static class TestableSprite extends AbstractPlayableSprite {
-        TestableSprite(String code) { super(code, (short) 0, (short) 0); }
-        @Override public void draw() {}
-        @Override public void defineSpeeds() {}
-        @Override protected void createSensorLines() {}
+    static class TestableSprite extends SidekickTestSprite {
+        TestableSprite(String code) { super(code); }
         public void setGameRulesForTest(GameRules featureSet) {
             super.setGameRulesForTest(featureSet);
         }
@@ -762,6 +759,29 @@ class TestRespawnStrategies {
 
         assertEquals(0x0510, strategy.diagnosticTargetY(0),
                 "TailsCPU_Respawn clamps target_y to Water_Level_1-$10, not the non-oscillated base level");
+    }
+
+    @Test
+    void sonicPartnerCoastsUnderNormalPhysicsWhenTheLeaderDies() {
+        var leader = new Sonic("sonic", (short) 120, (short) 80);
+        var partner = new Sonic("sonic_p2", (short) 80, (short) 80);
+        partner.setCpuControlled(true);
+        var cpu = new SidekickCpuController(partner, leader);
+        cpu.update(1);
+        partner.setAir(false);
+        partner.setOnObject(true);
+        partner.setGSpeed((short) 0x300);
+        leader.applyCrushDeath();
+
+        cpu.update(2);
+
+        assertEquals(SidekickCpuController.State.NORMAL, cpu.getState());
+        assertFalse(cpu.getInputLeft() || cpu.getInputRight() || cpu.getInputJump());
+        assertFalse(partner.isObjectControlSuppressesMovement());
+        assertTrue(partner.isOnObject());
+        assertFalse(partner.getAir());
+        assertEquals(0x300, partner.getGSpeed());
+        assertEquals(-1, partner.getForcedAnimationId());
     }
 
     @Test

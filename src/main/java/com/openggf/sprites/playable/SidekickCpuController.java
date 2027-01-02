@@ -8,11 +8,13 @@ import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.GameModule;
 import com.openggf.game.LevelEventProvider;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.internal.NativeTimedRun;
 import com.openggf.game.rules.CollisionRules;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.ObjectInteractionRules;
 import com.openggf.game.rules.SidekickCpuRules;
 import com.openggf.game.rewind.RewindTransient;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.level.LevelManager;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -286,15 +288,31 @@ public class SidekickCpuController {
     }
 
     private SidekickRespawnStrategy createDefaultRespawnStrategy() {
-        String code = sidekick.getCode();
-        String lowerCode = code != null ? code.toLowerCase(java.util.Locale.ROOT) : "";
-        if (sidekick instanceof Knuckles || lowerCode.startsWith("knuckles") || lowerCode.startsWith("knux")) {
-            return new KnucklesRespawnStrategy(this);
-        }
-        if (sidekick instanceof Sonic || lowerCode.startsWith("sonic")) {
-            return new SonicRespawnStrategy(this);
-        }
-        return new TailsRespawnStrategy(this);
+        SecondaryAbility ability = sidekick.getSecondaryAbility();
+        if (ability == SecondaryAbility.FLY) return new TailsRespawnStrategy(this);
+        if (ability == SecondaryAbility.GLIDE) return new KnucklesRespawnStrategy(this);
+        return new SonicRespawnStrategy(this);
+    }
+
+    // A mapped FLY can be a spring pose. Keep the old controller dispatch for
+    // manual P2, published races (including native time attack) and both ends of a recording.
+    private boolean usesAerialRecovery() {
+        SecondaryAbility ability = sidekick.getSecondaryAbility();
+        if (ability == SecondaryAbility.FLY || ability == SecondaryAbility.GLIDE) return true;
+        if (isUnderManualControl()) return true;
+        LevelManager level = sidekick.currentLevelManagerIfAvailable();
+        ObjectManager objects = level != null ? level.getObjectManager() : null;
+        if (objects != null && GameplayRunRouting.usesLegacyPartnerTouches(objects.getObjectServices())) return true;
+        GameModule module = sidekick.currentGameModule();
+        NativeTimedRun timed = module != null ? module.getGameService(NativeTimedRun.class) : null;
+        return timed != null && timed.active();
+    }
+
+    private boolean followingDeadLeader() {
+        if (leader.getDead()) return true;
+        if (sidekickCount <= 1) return false;
+        var root = getRootLeader();
+        return root != null && root.getDead();
     }
 
     private boolean usesS3kCatchUpMarker() {
@@ -415,6 +433,16 @@ public class SidekickCpuController {
         }
         if ((logicalController2Held() & MANUAL_HELD_MASK) != 0) {
             controlCounter = MANUAL_CONTROL_FRAMES;
+        }
+
+        // A walking partner has no equivalent of TailsCPU_Flying. Release the pad
+        // and let normal movement, platforms and gravity finish the current motion.
+        // A scripted jump-in still owns its rise until it hands back to physics.
+        if ((state == State.NORMAL || state == State.PANIC || state == State.SPAWNING
+                || (state == State.APPROACHING && respawnStrategy.approachMovementUsesPhysics()))
+                && followingDeadLeader() && !usesAerialRecovery()) {
+            clearController2LogicalLatch();
+            return;
         }
 
         switch (state) {
@@ -3549,7 +3577,8 @@ public class SidekickCpuController {
 
     private int resolveDeathAnimationId() {
         int deathAnimId = sidekick.resolveAnimationId(CanonicalAnimation.DEATH);
-        return deathAnimId >= 0 ? deathAnimId : flyAnimId;
+        if (deathAnimId >= 0) return deathAnimId;
+        return usesAerialRecovery() ? flyAnimId : sidekick.getAnimationId();
     }
 
     private void applyKillCharacterTouchFloorReset() {
@@ -3777,7 +3806,7 @@ public class SidekickCpuController {
         sidekick.setDeathCountdown(0);
         clearRespawnAnimationState();
         if (!s3kCatchUpMarker) {
-            sidekick.setForcedAnimationId(flyAnimId);
+            sidekick.setForcedAnimationId(usesAerialRecovery() ? flyAnimId : -1);
         }
         setRecoveryControlLock(true);
         ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
@@ -3900,7 +3929,10 @@ public class SidekickCpuController {
     }
 
     public void setRespawnStrategy(SidekickRespawnStrategy strategy) {
-        this.respawnStrategy = strategy;
+        // A creator can request the engine's Tails fly-in independently of the
+        // body's abilities. Leave creator-authored approaches in their own hands.
+        this.respawnStrategy = strategy instanceof TailsRespawnStrategy && !usesAerialRecovery()
+                ? new SonicRespawnStrategy(this) : strategy;
     }
 
     public SidekickRespawnStrategy getRespawnStrategy() {
