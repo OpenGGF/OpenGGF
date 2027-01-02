@@ -318,10 +318,13 @@ public class MasterTitleScreen {
     private AppUpdates appUpdates;
     private AppUpdatePage updatePage;
     private com.openggf.game.achievements.LocalAchievements achievements;
+    private AchievementPictures.Source achievementArt;
     private AchievementPage achievementPage;
 
-    public void setAchievements(com.openggf.game.achievements.LocalAchievements progress) {
+    public void setAchievements(com.openggf.game.achievements.LocalAchievements progress,
+                                AchievementPictures.Source artwork) {
         achievements = progress;
+        achievementArt = Objects.requireNonNull(artwork);
         navigation.setExtrasVisible(!extrasRows().isEmpty());
     }
 
@@ -998,7 +1001,7 @@ public class MasterTitleScreen {
         if (achievements != null) {
             if (index == titleEntries.size()) {
                 achievementPage = new AchievementPage(achievements,
-                        new AchievementPictures(configService, romCatalogue,
+                        new AchievementPictures(achievementArt, configService, romCatalogue,
                                 romCatalogue == null ? java.util.Set.of() : availableTeamMedia()));
                 childInputPending = true;
                 return;

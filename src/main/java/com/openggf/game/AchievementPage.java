@@ -1,6 +1,7 @@
 package com.openggf.game;
 
 import com.openggf.control.InputHandler;
+import com.openggf.game.AchievementPictures.Picture;
 import com.openggf.game.achievements.Achievement;
 import com.openggf.game.achievements.LocalAchievements;
 import com.openggf.graphics.PixelFont;
@@ -16,15 +17,11 @@ public final class AchievementPage {
     private static final int TAB_HEIGHT = 25;
     private static final int ROW = 23;
     private static final int TOP_ROW = TOP + TAB_HEIGHT + 8;
-    private static final int LIST_X = AchievementCard.WIDTH + 10;
+    private static final int LIST_X = Picture.WIDTH + 10;
     private final LocalAchievements progress;
     private final AchievementPictures pictures;
     private int highlighted;
     private int selected;
-
-    AchievementPage(LocalAchievements progress) {
-        this(progress, new AchievementPictures(null, null, java.util.Set.of()));
-    }
 
     AchievementPage(LocalAchievements progress, AchievementPictures pictures) {
         this.progress = progress;
@@ -76,10 +73,10 @@ public final class AchievementPage {
         }
         int top = TOP_ROW;
         int rowX = x + LIST_X, rowWidth = w - LIST_X;
-        MenuChrome.panel(font, x, top, AchievementCard.WIDTH + 4, AchievementCard.HEIGHT + 4);
+        MenuChrome.panel(font, x, top, Picture.WIDTH + 4, Picture.HEIGHT + 4);
         pictures.picture(game, goal()).draw(font, x + 2, top + 2);
         if (progress.earned(game, goal())) {
-            MenuChrome.outline(font, x, top, AchievementCard.WIDTH + 4, AchievementCard.HEIGHT + 4,
+            MenuChrome.outline(font, x, top, Picture.WIDTH + 4, Picture.HEIGHT + 4,
                     MenuChrome.GOLD, 1, 1);
         }
         for (int i = 0; i < GOALS.size(); i++) {
