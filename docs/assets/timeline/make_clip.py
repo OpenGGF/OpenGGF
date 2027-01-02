@@ -118,10 +118,10 @@ def main():
     print("\nmarkdown to paste into docs/project/development-timeline.md:")
     if args.audio:
         print(f'**YYYY-MM-DD** — <caption>.\n\n'
-              f'<audio controls src="assets/timeline/{args.slug}.mp3"></audio>\n\n'
-              f'> ▶ **[Listen (mp3)](assets/timeline/{args.slug}.mp3)**')
+              f'<audio controls src="../assets/timeline/{args.slug}.mp3"></audio>\n\n'
+              f'> ▶ **[Listen (mp3)](../assets/timeline/{args.slug}.mp3)**')
     else:
-        print(f'**YYYY-MM-DD** — <caption>.\n\n![{args.slug}](assets/timeline/{args.slug}.gif)')
+        print(f'**YYYY-MM-DD** — <caption>.\n\n![<describe the action>](../assets/timeline/{args.slug}.gif)')
 
 
 if __name__ == "__main__":

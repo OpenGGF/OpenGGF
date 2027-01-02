@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="222" viewBox="0 0 560 222" role="img" aria-labelledby="title desc">
+  <title id="title">Median audio time per frame, 6 September 2026</title>
+  <desc id="desc">Green Hill took 0.936 milliseconds with the accurate FM core and 0.170 with fast. Angel Island took 0.881 and 0.179 respectively.</desc>
+  <!-- 16b76f2171, fast FM release report, P7, first comparison. 280 px/ms. -->
+  <rect width="560" height="222" rx="8" fill="#10223b"/>
+  <g font-family="DejaVu Sans, sans-serif" font-size="14" fill="#fff">
+    <text x="18" y="29" font-weight="bold" font-size="18">Time spent on audio per frame</text>
+    <text x="18" y="52" fill="#bed1e3">Median of 3,000 frames per run · 6 September 2026</text>
+    <path stroke="#ffcd67" stroke-width="16" d="M196 84h262.1 M196 162h246.7"/>
+    <path stroke="#5bdfcf" stroke-width="16" d="M196 113h47.6 M196 191h50.1"/>
+    <text x="18" y="89" font-weight="bold">Green Hill</text>
+    <text x="18" y="167" font-weight="bold">Angel Island</text>
+    <g text-anchor="end">
+      <text x="187" y="89">accurate</text><text x="187" y="118">fast</text>
+      <text x="187" y="167">accurate</text><text x="187" y="196">fast</text>
+    </g>
+    <text x="464" y="89">0.936 ms</text><text x="254" y="118">0.170 ms</text>
+    <text x="450" y="167">0.881 ms</text><text x="257" y="196">0.179 ms</text>
+  </g>
+</svg>

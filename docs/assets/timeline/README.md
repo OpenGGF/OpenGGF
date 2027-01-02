@@ -3,8 +3,8 @@
 These are the GIFs and audio clips shown in
 [`docs/project/development-timeline.md`](../../project/development-timeline.md)
 (the visual companion to
-[`docs/project/ai-journey.md`](../../project/ai-journey.md)). Each one is a real
-dev-build screen recording, trimmed and converted to a small, consistent format.
+[`docs/project/ai-journey.md`](../../project/ai-journey.md)). The clips come from real
+builds. The gallery also includes stills, charts and linked thumbnails from the project’s films.
 
 If you're adding a clip, use [`make_clip.py`](make_clip.py) so it matches the rest of the
 gallery exactly — same size, frame rate, palette, and trim behaviour.
@@ -35,7 +35,9 @@ When a build is only interesting for its **sound** (early audio-engine work), sh
 
 ## Adding a clip
 
-1. Grab the source recording (`.mp4`).
+1. Grab the source recording. For a new recording on an isolated X11 display,
+   give FFmpeg's `x11grab` the game window's `-window_id`. Guessing the window
+   position cost us the bottom 32 pixels of Emerald Hill.
 2. Encode it to the house style:
    ```bash
    python make_clip.py --src "path/to/recording.mp4" --slug my-clip-name
@@ -45,15 +47,57 @@ When a build is only interesting for its **sound** (early audio-engine work), sh
    It writes `my-clip-name.gif` (or `.mp3`) into this folder and prints the exact
    markdown snippet to paste.
 3. Paste that snippet into the right chronological section of
-   [`docs/project/development-timeline.md`](../../project/development-timeline.md), filling in the date and caption.
-4. Keep the whole gallery in a **~15–30 MB** budget. If a clip is heavy, drop the frame
-   rate or length before reaching for a bigger size.
+   [`docs/project/development-timeline.md`](../../project/development-timeline.md), filling in the date, caption
+   and a description of the action in the alt text.
+4. Aim for **0.2–1.2 MB per GIF**. Use `--start` and `--len` in seconds to cut straight to
+   the action. Check the first, middle and last frames, including the loop back to the start.
+   Compare all four edges with the game window. Look for the lives counter, small
+   print on title screens and any unexpected strips of a single colour.
+
+## April to December 2026
+
+Use the recording from the time, or run the original build again. If neither
+is available, leave the entry without a picture. A release gets its own tag.
+For a bug, keep the last broken build as well as the fix. Write down the
+revision, source recording, time window and any positioned start in the PR.
+
+In December we went back to these builds to fill gaps in the recordings.
+
+| Picture | Build | How we got it |
+| --- | --- | --- |
+| Hydrocity | `v0.5.20260411` | Act 1 from the top of the waterfall |
+| Marble Garden, Carnival Night | `c2a8f0310a`, `158d1f4cbf` | Act 1, starting above the platforms and the barrel respectively |
+| Emerald Hill rewind | `077cee8534`, `235579e445` | Hold Right, then R, in the May and July builds |
+| Sonic 2 title | `b5138c65ac`, `e1aa0c3e30` | Set both builds to 16:9 and let the titles run |
+| IceCap | `3490f1d05f`, `1acf9fe66d` | Hold Right from the start of Act 1, then take the same four seconds from each run |
+| Sonic 1 title | `v0.6.20260911` | Published Java download |
+| Discover | `v0.8.20261228.1` | Open the live list in the released Mod Manager on 30 December |
+| Crabmeat | `v0.8.20261229`, `v0.8.20261229.1` | Green Hill Act 1 with Knuckles, frame 21 from the same start by the sunflower |
+| Tails | `v0.8.20261229.1`, `2b06406c37` | Green Hill Act 1, frame 59. The release picture matched the original test capture byte for byte. The second picture comes from the fix itself. |
+
+The April and IceCap clips use each build's game loop for tests and its own
+renderer. The title screens and Emerald Hill runs use the desktop game on an
+isolated display. The Green Hill stills use `GameplayCaptureTool`. Other
+gameplay clips come from the original development recordings, including
+positioned zone checks and the jump straight into a card battle.
+
+- For a comparison, put the earlier recording first and use the same time window for
+  both sides. The Sky Sanctuary pair, for example, uses `--start 1 --len 3` on each
+  of the two cloud captures.
+- Keep the MP3 link below the audio player. GitHub readers can follow the link even
+  when the player is hidden. All paths on the page start from `docs/project/`.
+- Link a film thumbnail to the public video. Describe the shot and say what the
+  link plays. Check for spoilers, personal details and clearance before using footage.
+- The two SVGs include the evidence commits and scales in comments. The replay
+  chart shows selected first disagreements. The FM chart uses the first pair of
+  measurements for each game in section P7 of the
+  [audio report](../../architecture/validation/audio/2026-09-06-fast-fm-release.md).
 
 ## Conventions
 
 - **Slugs** are kebab-case and double as the filename (`cnz-flipper` → `cnz-flipper.gif`).
 - Captions are short, plain, and honest — bugs and all. No self-congratulation.
-- The **prologue section** at the top of `DEVELOPMENT_TIMELINE.md` (the 2015/2024 clips that
+- The **prologue section** at the top of `development-timeline.md` (the 2015/2024 clips that
   also live in `../ai-journey/`) is **hand-maintained** — don't auto-regenerate over it.
 
 The original ~40-clip gallery was batch-generated from a manifest; that one-off script lives
