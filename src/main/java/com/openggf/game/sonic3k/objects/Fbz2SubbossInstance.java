@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.game.PlayableEntity;
@@ -355,7 +356,8 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
 
     private boolean cameraInActivationRange() {
         if (tryServices() == null || services().camera() == null) return true;
-        int cx=Short.toUnsignedInt(services().camera().getX());
+        // Obj_FBZ2Subboss (sonic3k.asm:148098-148106) checks the original window.
+        int cx = Short.toUnsignedInt(LevelFrameRuntimeAccess.eventTriggerX(services().camera()));
         int cy=Short.toUnsignedInt(services().camera().getY());
         return cameraInActivationRange(cx, cy);
     }
@@ -370,8 +372,13 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
     private void destroyRespawnableIfPastNativeCameraWindow() {
         if (tryServices() == null || services().camera() == null) return;
         int cameraX = Short.toUnsignedInt(services().camera().getX());
-        if (!nativeSpriteCheckDeleteXKeepsAlive(x, cameraX))
+        // Check_CameraInRange (sonic3k.asm:180524-180546) can reject an early
+        // placement. Keep it in the same window that loaded it until activation.
+        if (!initialized && LevelFrameRuntimeAccess.usesWideEventWindow(services().camera())) {
+            coarseXCullViewport(x);
+        } else if (!nativeSpriteCheckDeleteXKeepsAlive(x, cameraX)) {
             ObjectLifetimeOps.destroyRespawnableOffscreen(this);
+        }
     }
 
     private PlayerCharacter resolveCharacter() {
