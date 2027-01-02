@@ -103,7 +103,7 @@ vec4 crystal(vec2 at, ivec2 some)
     // It's milky towards the root.
     c = mix(c, pale * (0.25 + 0.80 * lit), 0.02 + 0.55 * smoothstep(0.52, 0.76, veil) * smoothstep(13.0, 1.0, up) + 0.30 * lit * lit);
     c += mirror * world(reflect(d, n)) + lit * vec3(0.012, 0.042, 0.12);
-    c += mix(vec3(0.25, 0.60, 1.0), pale, lit) * (exp(-sq(e / 0.16)) * (0.14 + 0.75 * lit) + exp(-e / 0.9) * (0.04 + 0.10 * lit));
+    c += mix(vec3(0.25, 0.60, 1.0), pale, lit) * (exp(-e * e / 0.0256) * (0.14 + 0.75 * lit) + exp(-e / 0.9) * (0.04 + 0.10 * lit));
     c += pow(max(dot(n, normalize(KEY - d)), 0.0), 60.0) * (0.54 + 0.54 * fine);
     c = mix(c, vec3(0.05, 0.16, 0.70), 0.60 * smoothstep(3.0, 0.0, up));               // the haze they stand in
     float l = clamp(dot(c, vec3(0.40, 0.45, 0.15)) * 1.20 * (0.80 + 0.35 * smoothstep(0.0, 26.0, up)), 0.0, 1.0);

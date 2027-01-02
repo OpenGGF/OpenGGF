@@ -628,16 +628,21 @@ was on, and adds what moves or shines. A pixel takes one to four reads.
 
 | Place | What the dots tell | What we make of it |
 | --- | --- | --- |
-| 1, space | Fifteen colours of the flowing light are heights, and the palette runs down them | `CdFlow` finds the smoothest slope that stays within half a step of them |
+| 1, space | Fifteen colours of the flowing light are heights, and the palette runs down them | `CdFlow` smooths them into one slope. The light that runs down it is spun of fine upright rays, as northern lights are. They lean with the disc's lines |
 | | Outline of the crystals | A peak is a stone of that height. The stones are ours: twelve planes each, with a ray followed through them |
-| | Ground of the planets | Noise bends its borders into coasts and clouds, on a ball in sunlight |
-| 2, clouds | A cloud's colour falls from white to blue on the way down. Where it turns white again, a nearer one begins | Three banks of a given height, as heaps of balls that the sun shines through |
+| | Ground of the planets | A ball in sunlight. Noise bends the borders of its land into coasts. Earth's pale blues are cloud, and wind draws their edges out. The moons' two tones are one slope with craters in it |
+| 2, clouds | A cloud's colour falls from white to blue on the way down. Where it turns white again, a nearer one begins | Three banks, paler and bluer the farther away. `CdClouds` fills each with round heads from its outline down, large ones first. `cumulus.glsl` follows the light through them, and smaller bumps sit only on some |
 | | The giant's seven browns are steps on one scale | Belts with curled borders. Its radius comes from its top and its width at the horizon |
 | 5, city | Two lines of three equal bright dots are a wall in full light. A bright dot by itself is a window | `cells5.frag` gives every dot a kind, and `city.frag` builds walls, panes and lamps from that. A stair of dots is a straight edge through the middle of its steps |
 | | The ribs stand as far apart in each line as a half ball is wide there | Steel boxes on that ball. They also go on where the disc's picture ends |
 
 The sea is one shader for all of them. It lies flat on the map, so it turns with the camera,
 and mirrors a picture of the sky with an eighth of the lines.
+
+**Noise in three directions** is dear when it is worked out on the spot: the three banks of
+cloud took 15 ms of a fast graphics card. `billows.frag` therefore paints a block of round
+bumps first, as 64 slices in one small texture. A read from it costs next to nothing, and the
+banks take 4 ms.
 
 **Time and motion.** The colours that cycle on the disc are worked out from the stage's time,
 blended between two steps. No picture needs to know the one before. Stage 1's planets and

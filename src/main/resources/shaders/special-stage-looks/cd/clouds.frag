@@ -2,21 +2,21 @@
 #include "modern/light.glsl"
 #include "modern/noise.glsl"
 #include "cd/plate.glsl"
-uniform highp sampler2D uBanks;    // how high each bank stands, far to near, 512 columns
+uniform highp sampler2D uHeads;    // for every 8 columns of each bank, far to near, the large heads around them
 uniform int uBank;
 
-vec2 top(float x)
-{
-    float i = floor(x - 0.5), f = x - 0.5 - i;
-    return mix(texelFetch(uBanks, ivec2(int(i) & 511, uBank), 0).rg, texelFetch(uBanks, ivec2(int(i) + 1 & 511, uBank), 0).rg, f);
-}
+vec4 head(int i) { return i > 39 ? vec4(0.0) : texelFetch(uHeads, ivec2(i, uBank * 64 + (int(here().x) & 511) / 8), 0); }
 
+#include "modern/billows.glsl"
 #include "modern/cumulus.glsl"
 
 void main()
 {
     vec2 at = here();
     at.y = 128.0 - at.y;
-    vec4 c = cumulus(at, 512.0, vec3(0.86, 0.77, 0.58), vec3(0.24, 0.40, 0.84), vec3(0.18, 0.32, 0.72));
+    vec3 rim = uBank == 0 ? vec3(0.72, 0.90, 1.0) : uBank == 1 ? vec3(0.95, 0.98, 1.0) : vec3(1.0, 0.99, 0.96);
+    vec3 body = uBank == 0 ? vec3(0.36, 0.56, 0.97) : uBank == 1 ? vec3(0.46, 0.64, 0.95) : vec3(0.55, 0.70, 0.93);
+    vec3 deep = uBank == 0 ? vec3(0.13, 0.26, 0.88) : uBank == 1 ? vec3(0.17, 0.31, 0.87) : vec3(0.24, 0.40, 0.86);
+    vec4 c = cumulus(at, rim, body, deep);
     outColour = vec4(sqrt(min(c.rgb, 1.0)), c.a);
 }

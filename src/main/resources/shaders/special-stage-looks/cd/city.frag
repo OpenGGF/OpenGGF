@@ -79,9 +79,13 @@ vec4 surface(ivec2 cell, vec2 at)
     }
     vec3 c = wall(family, all > 0.0 ? sum / all : own) * (0.80 + 0.40 * cloud(at * vec2(0.5, 0.12), 256.0, 5, 0.6));
     // Every surface is the side of a body: it turns away to the right, and has an edge where it ends.
-    int left = run(cell, ivec2(-1, 0), 12), right = run(cell, ivec2(1, 0), 12), up = run(cell, ivec2(0, -1), 3);
+    int left = run(cell, ivec2(-1, 0), 12), right = run(cell, ivec2(1, 0), 12), up = run(cell, ivec2(0, -1), 8);
     float l = float(left) + in_.x, r = float(right) + 1.0 - in_.x, u = float(up) + in_.y;
-    if (left + right > 1) {
+    if (left + right < 3 && up + run(cell, ivec2(0, 1), 8) > 6) {
+        // What is so narrow and tall is a pipe.
+        float round_ = 2.0 * l / (l + r) - 1.0;
+        c *= 0.35 + 1.05 * max(0.83 * sqrt(1.0 - round_ * round_) - 0.55 * round_, 0.0);
+    } else if (left + right > 1) {
         c *= 1.12 - 0.34 * l / (l + r);
         c *= 1.0 + 0.7 * smoothstep(0.34, 0.14, l) - 0.4 * smoothstep(0.55, 0.1, r);
     }

@@ -31,7 +31,7 @@ final class CdSkyPlates implements LookKit.Resource {
     private final List<String> layout = new ArrayList<>();
     private int numbers, lines;
     /** The strips, a thing that stands by itself, and a map of what each dot is or how high a wave is there. */
-    private int sheet, single, map, banks;
+    private int sheet, single, map, banks, bank;
     /** What is largest: stage 1's Earth, stage 2's giant or stage 5's dome. */
     private float[] ball = {0, 0, 1};
 
@@ -46,6 +46,7 @@ final class CdSkyPlates implements LookKit.Resource {
         int strips = 0;
         for (Plate each : place.plates) {
             if (!paints.containsKey(each.shader())) paints.put(each.shader(), new LookKit.Program("common/fullscreen.vert", each.shader()));
+            if (each.map()) continue;
             if (each.wide() < DOTS) layout.add("SINGLE vec3(" + each.from() + ", " + each.to() + ", " + each.wide() + ")");
             if (!each.strip()) continue;
             layout.add("STRIP" + strips++ + " vec4(" + each.from() + ", " + each.to() + ", "
@@ -98,7 +99,7 @@ final class CdSkyPlates implements LookKit.Resource {
         switch (plate.shader()) {
             case "cd/planets.frag" -> {
                 byte[] filled = dots.pixels.clone();
-                float[] balls = CdBalls.planets(dots.pixels, plate.from() + 4, plate.to(), filled);
+                float[] balls = CdBalls.planets(dots.pixels, 20, plate.to(), filled);
                 paint.array("uBalls", balls);
                 for (int i = 0; i < balls.length; i += 4) if (balls[i + 2] > ball[2]) ball = Arrays.copyOfRange(balls, i, i + 3);
                 seen = new LookImage(0, DOTS, dots.height, 0, 0, filled);
@@ -108,8 +109,8 @@ final class CdSkyPlates implements LookKit.Resource {
                 paint.texture("uStones", 1, numbers(CdCrystals.COLUMNS, crystals.lines(), crystals.data()));
             }
             case "cd/clouds.frag" -> {
-                if (banks == 0) banks = numbers(DOTS, 3, CdClouds.banks(dots.pixels));
-                paint.texture("uBanks", 1, banks).set("uBank", List.of(place.plates).indexOf(plate));
+                if (banks == 0) banks = numbers(CdClouds.MOST, 3 * DOTS / CdClouds.STRIP, CdClouds.banks(dots.pixels));
+                paint.texture("uBillows", 2, map).texture("uHeads", 1, banks).set("uBank", bank++);
             }
             case "cd/giant.frag" -> {
                 ball = CdBalls.giant(dots.pixels);
@@ -139,7 +140,7 @@ final class CdSkyPlates implements LookKit.Resource {
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, id);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
-        LookKit.filter(GL_NEAREST, GL_CLAMP_TO_EDGE);
+        LookKit.filter(GL_LINEAR, GL_CLAMP_TO_EDGE);
         return id;
     }
 
