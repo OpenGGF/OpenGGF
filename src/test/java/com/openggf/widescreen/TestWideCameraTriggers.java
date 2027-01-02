@@ -4,6 +4,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameServices;
+import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance;
@@ -57,6 +58,19 @@ class TestWideCameraTriggers {
         mode.endGameplayRun();
         GameplayRunRouting.beginUserRecording(mode.getWorldSession());
         assertEquals(0x3AF8, LevelFrameRuntimeAccess.eventTriggerX(camera));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void iceCapActTwoStartsWithTheOutdoorColoursInEdge() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(400, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_ICZ, 1, settings);
+            session.step(IDLE);
+            var background = GameServices.level().getCurrentLevel().getPalette(3);
+            // ICZ2_SetOutdoorsPal writes $EEA here. The Act 1 approach uses $CC6.
+            assertEquals(0xEEA, PaletteWriteSupport.segaWordFromColor(background.getColor(2)));
+        }
     }
 
     @Test

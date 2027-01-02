@@ -1,6 +1,7 @@
 package com.openggf.game.sonic1.objects.badniks;
 
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.DormantObjectFormation;
 import com.openggf.level.objects.AbstractBadnikInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
@@ -30,7 +31,8 @@ import java.util.List;
  * <p>
  * ROM reference: docs/s1disasm/_incObj/60 Orbinaut.asm
  */
-public class Sonic1OrbinautBadnikInstance extends AbstractBadnikInstance implements RewindRecreatable, ObjectVisualFacing.Source {
+public class Sonic1OrbinautBadnikInstance extends AbstractBadnikInstance implements RewindRecreatable, ObjectVisualFacing.Source,
+        DormantObjectFormation.Linked {
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         return facingLeft ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
     }
@@ -289,11 +291,33 @@ public class Sonic1OrbinautBadnikInstance extends AbstractBadnikInstance impleme
     }
 
     @Override
+    public List<Part> dormantParts() {
+        // Orb_Main and Orb_CircleSpikeball: the four starting phases are a
+        // quarter turn apart. Only a live Orbinaut advances or fires them.
+        return List.of(new Part(spawn, getPriorityBucket(), getTileOcclusionPaletteMask(), 16,
+                this::drawInitialGroup));
+    }
+
+    private void drawInitialGroup() {
+        var renderer = getRenderer(ObjectArtKeys.ORBINAUT);
+        if (renderer == null) return;
+        renderer.drawFrameIndex(0, currentX, currentY, !facingLeft, false);
+        for (int a = 0; a < 256; a += 0x40) {
+            renderer.drawFrameIndex(3, currentX + (TrigLookupTable.cosHex(a) >> 4),
+                    currentY + (TrigLookupTable.sinHex(a) >> 4), false, false);
+        }
+    }
+
+    @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         if (isDestroyed()) {
             return;
         }
 
+        if (!initialized && DormantObjectFormation.inMargin(services(), spawn.x())) {
+            drawInitialGroup();
+            return;
+        }
         PatternSpriteRenderer renderer = getRenderer(ObjectArtKeys.ORBINAUT);
         if (renderer == null) return;
 

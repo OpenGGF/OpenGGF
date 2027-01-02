@@ -4,6 +4,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.runtime.IczZoneRuntimeState;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
 import com.openggf.level.scroll.MovingBackgroundWindow;
+import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.compose.DeformationPlan;
 import com.openggf.level.scroll.compose.ScrollEffectComposer;
 import com.openggf.level.scroll.compose.ScrollValueTable;
@@ -320,7 +321,7 @@ public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.
     }
 
     @Override
-    public com.openggf.level.scroll.ScrollProjectionPhase captureProjection(
+    public ScrollProjectionPhase captureProjection(
             com.openggf.level.scroll.ScrollProjectionContext context) {
         int act = context.act();
         boolean indoor = act == 0 ? (context.cameraX() & 0xFFFF) >= ICZ1_INDOOR_X_THRESHOLD : indoor(context.cameraX(), context.cameraY());
@@ -328,7 +329,7 @@ public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.
         int sourceY = state != null ? state.introBgCameraYSource() : (short) context.cameraY();
         int autoPhase = state != null ? state.introAutoPhase() : context.frameCounter() * 0x800;
         int shake = context.nativeOutput().shakeY();
-        return view -> {
+        ScrollProjectionPhase phase = view -> {
             var output = new ScrollEffectComposer(view.height());
             output.setVscrollFactorFG((short) (context.nativeOutput().foregroundY() + view.cameraY() - context.cameraY()));
             short foreground = negWord(view.cameraX() + context.nativeOutput().shakeX());
@@ -372,6 +373,9 @@ public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.
                     context.nativeOutput().backgroundPeriod(), context.nativeOutput().shakeX(), shake,
                     context.nativeOutput().tilemapMode());
         };
+        // loc_53780 (sonic3k.asm:110244-110250) fills 32 blocks from $1880.
+        // The mountain bands move within that strip. Only the cave follows the BG camera.
+        return act == 0 && !indoor ? (ScrollProjectionPhase.FixedBackgroundWindow) phase::sample : phase;
     }
 
 }
