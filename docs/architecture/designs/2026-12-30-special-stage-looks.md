@@ -668,6 +668,52 @@ each of the three waits after a rail hit, switches from Original for the
 first time and rewinds from beyond the recoil. Each picture must agree
 with one drawn by Modern throughout the run.
 
+## Behind the course in Sonic CD's Modern
+
+`CdModernSky` draws what stands above the horizon, and the sea that runs out to it.
+The disc has two planes there, 512 dots wide and 128 lines high, and every line scrolls
+for itself. We read them once, when the display opens, and as facts: which colour number
+lies where, next to which, in what shape. The graphics card then paints each thing as what
+it is, with up to six texels to a dot. So the files hold rules, materials and light, and
+nothing of the disc's pictures.
+
+`CdSkyPlace` is the table of the places. A *plate* in it is a thing that is painted once.
+Whatever reaches all the way round is a strip of one large texture. A thing that stands by
+itself, such as a planet rising from the clouds, gets a texture of its own. The place's own
+shader puts them together in every picture. It moves each by the scroll of the lines that it
+was on, and adds what moves or shines. A pixel takes one to four reads.
+
+| Place | What the dots tell | What we make of it |
+| --- | --- | --- |
+| 1, space | Fifteen colours of the flowing light are heights, and the palette runs down them | `CdFlow` finds the smoothest slope that stays within half a step of them |
+| | Outline of the crystals | A peak is a stone of that height. The stones are ours: twelve planes each, with a ray followed through them |
+| | Ground of the planets | Noise bends its borders into coasts and clouds, on a ball in sunlight |
+| 2, clouds | A cloud's colour falls from white to blue on the way down. Where it turns white again, a nearer one begins | Three banks of a given height, as heaps of balls that the sun shines through |
+| | The giant's seven browns are steps on one scale | Belts with curled borders. Its radius comes from its top and its width at the horizon |
+| 5, city | Two lines of three equal bright dots are a wall in full light. A bright dot by itself is a window | `cells5.frag` gives every dot a kind, and `city.frag` builds walls, panes and lamps from that. A stair of dots is a straight edge through the middle of its steps |
+| | The ribs stand as far apart in each line as a half ball is wide there | Steel boxes on that ball. They also go on where the disc's picture ends |
+
+The sea is one shader for all of them. It lies flat on the map, so it turns with the camera,
+and mirrors a picture of the sky with an eighth of the lines.
+
+**Time and motion.** The colours that cycle on the disc are worked out from the stage's time,
+blended between two steps. No picture needs to know the one before. Stage 1's planets and
+crystals, for example, turn at different speeds because the disc has them that way. Only
+stage 2's middle bank is ours to place, and it goes at the mean speed of the two planes.
+
+**On a wide screen** the picture starts again after 512 dots. At 32:9 that would show two
+giants or two Earths at once. The one farther from the middle sinks behind the clouds, or
+turns into a crescent, between 250 and 400 dots out. At 16:9 nothing of that is in the picture.
+
+**Opening** has to be quick, because someone who always plays in Modern waits for it. What
+takes long is the driver's compiler. It works on threads of its own, so all programs are
+made before the first is used. A loop whose length it can see it writes out in full, and that
+took 0.1 s for the city. `once()` in `cd/plate.glsl` hides the length. Every plate is painted
+in eight parts, and a game that goes on meanwhile waits for one of them at most.
+
+`look.sh check scd` compares a sky that has been on through a whole stage with one that another
+thread has just opened.
+
 ## Try it
 
 Choose **S2 Special Stage display** or **S3K Special Stage display** under

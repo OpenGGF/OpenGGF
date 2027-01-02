@@ -30,7 +30,7 @@ final class CdCourseSky implements LookKit.Resource {
         fixed = stage == 7;
         screen = scene.screen;
         paint = scene.keep(new LookKit.Program("common/fullscreen.vert", "common/paint.frag"));
-        sky = scene.keep(new LookKit.Program("cd/behind.vert", "cd/sky.frag"));
+        sky = scene.keep(new LookKit.Program("common/fullscreen.vert", "cd/sky.frag"));
         entries = LookKit.entries(CdPlainLook.backed(art.sky()));
         offsets = glGenTextures();
         glBindTexture(GL_TEXTURE_2D, offsets);

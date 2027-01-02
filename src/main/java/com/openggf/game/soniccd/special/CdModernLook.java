@@ -35,7 +35,8 @@ final class CdModernLook extends ModernStage<CdLookFrame, CdScene> {
 
     private Brush machine, shade, effect;
     private LookKit.Canvas mirror;
-    private CdCourseSky sky;
+    private CdModernSky sky;
+    private CdCourseSky planes;
     private CdMachines machines;
     private CdSigns signs;
     private CdEffects effects;
@@ -59,7 +60,12 @@ final class CdModernLook extends ModernStage<CdLookFrame, CdScene> {
     }
 
     @Override protected void furnish(LookArt art) throws IOException {
-        sky = scene.keep(new CdCourseSky(scene, art, stage));
+        var places = CdSkyPlace.values();
+        if (stage < places.length && places[stage].shader != null) {
+            sky = new CdModernSky(scene, art, stage + 1);
+        } else {
+            planes = scene.keep(new CdCourseSky(scene, art, stage));
+        }
         mirror = scene.keep(new LookKit.Canvas(true));
         machines = scene.keep(new CdMachines(scene.course, widths));
         effects = scene.keep(new CdEffects());
@@ -107,8 +113,13 @@ final class CdModernLook extends ModernStage<CdLookFrame, CdScene> {
     }
 
     @Override protected void prepare() {
-        sky.prepare(frame, target);
-        scene.environment(sky.mirrored());
+        if (sky != null) {
+            sky.prepare(frame, target);
+            scene.environment(sky.mirrored());
+        } else {
+            planes.prepare(frame, target);
+            scene.environment(planes.mirrored());
+        }
         // A half-size view of the solid objects from beneath the water.
         scene.solid();
         glEnable(GL_DEPTH_TEST);
@@ -121,10 +132,15 @@ final class CdModernLook extends ModernStage<CdLookFrame, CdScene> {
     }
 
     @Override protected void paint() {
+        if (planes != null) {
+            glDisable(GL_DEPTH_TEST);
+            planes.draw(frame, target);
+            glEnable(GL_DEPTH_TEST);
+        }
         scene.use(machine).set("uMirror", 0);
         machines.draw(false);
         scene.road(reflection);
-        sky.draw(frame, target);
+        if (sky != null) sky.draw(frame, target);
 
         scene.clear();
         scene.use(shade);

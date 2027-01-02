@@ -1,0 +1,185 @@
+package com.openggf.game.soniccd.special;
+
+import com.openggf.game.soniccd.special.CdSkyPlace.Plate;
+import com.openggf.game.specialstage.look.LookImage;
+import com.openggf.game.specialstage.look.LookKit;
+import com.openggf.platform.gl.GlAside;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static com.openggf.game.soniccd.special.CdSkyPlace.*;
+import static com.openggf.platform.gl.GL.*;
+
+/** Everything in a backdrop that stays as it is, painted once when the display opens. */
+final class CdSkyPlates implements LookKit.Resource {
+    private static final int GL_RGBA32F = 0x8814;
+    /** Lines at either edge of a strip that repeat it, so that its neighbours don't show through where it is drawn small. */
+    private static final int ROOM = 3;
+
+    private final CdSkyPlace place;
+    private final LookImage dots;
+    private final int fine;
+    private final Map<String, LookKit.Program> paints = new HashMap<>();
+    private final List<Integer> textures = new ArrayList<>();
+    private final List<String> layout = new ArrayList<>();
+    private int numbers, lines;
+    /** The strips, a thing that stands by itself, and a map of what each dot is or how high a wave is there. */
+    private int sheet, single, map, banks;
+    /** What is largest: stage 1's Earth, stage 2's giant or stage 5's dome. */
+    private float[] ball = {0, 0, 1};
+
+    /**
+     * The driver goes on translating the shaders on threads of its own. So they all come first, with those that stay
+     * right behind them, and {@link #paint} last.
+     */
+    CdSkyPlates(CdSkyPlace place, LookImage dots) throws IOException {
+        this.place = place;
+        this.dots = dots;
+        fine = Math.min(place.fine, isEmbedded() ? 4 : 6);
+        int strips = 0;
+        for (Plate each : place.plates) {
+            if (!paints.containsKey(each.shader())) paints.put(each.shader(), new LookKit.Program("common/fullscreen.vert", each.shader()));
+            if (each.wide() < DOTS) layout.add("SINGLE vec3(" + each.from() + ", " + each.to() + ", " + each.wide() + ")");
+            if (!each.strip()) continue;
+            layout.add("STRIP" + strips++ + " vec4(" + each.from() + ", " + each.to() + ", "
+                    + (lines + ROOM - each.from() / (float) each.far()) + ", " + each.far() + ")");
+            lines += high(each);
+        }
+        layout.add("SHEET " + (float) lines);
+    }
+
+    /** Where the strips lie in the sheet, for cd/behind.glsl. */
+    String[] layout() { return layout.toArray(String[]::new); }
+
+    void paint(LookKit.Screen screen) {
+        int line = 0;
+        numbers = keep(LookKit.entries(dots));
+        sheet = picture(DOTS * fine, lines * fine);
+        for (Plate each : place.plates) {
+            int its = each.map() ? 1 : fine, picture = each.strip() ? sheet : picture(each.wide() * its, high(each) * its);
+            var paint = paints.get(each.shader()).use();
+            int left = facts(paint, each);
+            paint(screen, paint, each, picture, left, each.strip() ? line : 0, its);
+            if (each.strip()) {
+                line += high(each);
+            } else if (each.map()) {
+                map = picture;
+            } else {
+                single = picture;
+                halve(single, GL_CLAMP_TO_EDGE);
+            }
+        }
+        halve(sheet, GL_REPEAT);
+        if (place == SPACE) map = CdFlow.slope(keep(glGenTextures()), dots.pixels);
+        paints.values().forEach(LookKit.Program::close);
+        paints.clear();
+    }
+
+    private static int high(Plate plate) {
+        return (plate.to() - plate.from()) / plate.far() + (plate.strip() ? 2 * ROOM : 0);
+    }
+
+    private int keep(int texture) {
+        textures.add(texture);
+        return texture;
+    }
+
+    /** What a plate's shader can't find out for itself. Returns the plate's first column. */
+    private int facts(LookKit.Program paint, Plate plate) {
+        int left = 0;
+        LookImage seen = dots;
+        switch (plate.shader()) {
+            case "cd/planets.frag" -> {
+                byte[] filled = dots.pixels.clone();
+                float[] balls = CdBalls.planets(dots.pixels, plate.from() + 4, plate.to(), filled);
+                paint.array("uBalls", balls);
+                for (int i = 0; i < balls.length; i += 4) if (balls[i + 2] > ball[2]) ball = Arrays.copyOfRange(balls, i, i + 3);
+                seen = new LookImage(0, DOTS, dots.height, 0, 0, filled);
+            }
+            case "cd/crystals.frag" -> {
+                var crystals = new CdCrystals(dots.pixels, plate.from());
+                paint.texture("uStones", 1, numbers(CdCrystals.COLUMNS, crystals.lines(), crystals.data()));
+            }
+            case "cd/clouds.frag" -> {
+                if (banks == 0) banks = numbers(DOTS, 3, CdClouds.banks(dots.pixels));
+                paint.texture("uBanks", 1, banks).set("uBank", List.of(place.plates).indexOf(plate));
+            }
+            case "cd/giant.frag" -> {
+                ball = CdBalls.giant(dots.pixels);
+                left = Math.round(ball[0]) - plate.wide() / 2;
+            }
+            case "cd/rib.frag" -> {
+                ball = CdBalls.dome(dots.pixels);
+                left = -plate.wide() / 2;
+            }
+            default -> { }
+        }
+        paint.texture("uDots", 0, seen == dots ? numbers : keep(LookKit.entries(seen))).texture("uMap", 2, map).set("uBall", ball[0], ball[1], ball[2]);
+        return left;
+    }
+
+    private int numbers(int width, int height, FloatBuffer data) {
+        int id = keep(glGenTextures());
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, width, height, 0, GL_RGBA, GL_FLOAT, data);
+        LookKit.filter(GL_NEAREST, GL_CLAMP_TO_EDGE);
+        return id;
+    }
+
+    private int picture(int width, int height) {
+        int id = keep(glGenTextures());
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
+        LookKit.filter(GL_NEAREST, GL_CLAMP_TO_EDGE);
+        return id;
+    }
+
+    /** From a line of the texture on, in eight parts. A game that goes on meanwhile waits for one of them at most. */
+    private static void paint(LookKit.Screen screen, LookKit.Program paint, Plate plate, int texture, int left, int line, int fine) {
+        int width = plate.wide() * fine, height = high(plate) * fine, parts = plate.map() ? 1 : 8, room = plate.strip() ? ROOM * plate.far() : 0;
+        int buffer = glGenFramebuffers();
+        glBindFramebuffer(GL_FRAMEBUFFER, buffer);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+        glViewport(0, line * fine, width, height);
+        paint.set("uPart", left, plate.from() - room, plate.wide() * plate.far(), plate.to() - plate.from() + 2 * room)
+                .set("uEnds", plate.from(), plate.to()).set("uTexel", (float) plate.far() / fine);
+        glEnable(GL_SCISSOR_TEST);
+        for (int i = 0; i < parts; i++) {
+            glScissor(width / parts * i, line * fine, width / parts, height);
+            screen.draw();
+            if (GlAside.here()) glFinish();
+            else glFlush();
+        }
+        glDisable(GL_SCISSOR_TEST);
+        glDeleteFramebuffers(buffer);
+    }
+
+    private static void halve(int texture, int sideways) {
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, texture);
+        LookKit.filter(GL_LINEAR, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, sideways);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+
+    /** @param pixel how many lines there are to one */
+    void show(LookKit.Program sky, double pixel) {
+        sky.texture("uSheet", 0, sheet).texture("uSingle", 1, single).texture("uMap", 2, map).set("uBall", ball[0], ball[1], ball[2])
+                .set("uFine", (float) (Math.log(fine * pixel) / Math.log(2)));
+    }
+
+    @Override public void close() {
+        paints.values().forEach(LookKit.Program::close);
+        for (int each : textures) glDeleteTextures(each);
+    }
+}
