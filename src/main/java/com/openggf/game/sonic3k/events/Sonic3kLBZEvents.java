@@ -29,6 +29,7 @@ import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.camera.Camera;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.data.Rom;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelReloadPreparationAccess;
 import com.openggf.level.AbstractLevel;
 import com.openggf.level.Chunk;
@@ -774,7 +775,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     }
 
     /**
-     * ROM: LBZ1_ScreenInit (sonic3k.asm:110892-110918). Knuckles branches
+     * ROM: LBZ1_ScreenInit (sonic3k.asm:110884-110918). Knuckles branches
      * straight to loc_53F06 and always applies LBZ1_ModEndingLayout, which
      * "doubles as the layout used by Knuckles in his version of the level"
      * (111116-111142): the cleared building strip, the staging rows copied
@@ -801,7 +802,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
             applyEndingLayout();
             return;
         }
-        if ((camera().getX() & 0xFFFF) < RESTART_ENDING_LAYOUT_CAMERA_X) {
+        if ((LevelFrameRuntimeAccess.eventTriggerX(camera()) & 0xFFFF) < RESTART_ENDING_LAYOUT_CAMERA_X) {
             return;
         }
         endingCollapseFinished = true;

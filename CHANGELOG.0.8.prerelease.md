@@ -12,7 +12,19 @@ under the matching area heading; see the
   try or after losing a life. The screen now stops at the entrance, like the left edge of a
   normal level. Mushroom Hill's first fight also starts with the camera already on you.
   Thanks to Enixoy for reporting it!
-
+- The pipe under Eggman’s ship in **Star Light** now flashes with the ship when
+  you hit it. Thanks to Amar Aliji for spotting the black patch! We also corrected
+  the colours of Spring Yard’s spike, Final Zone’s plasma balls and boss effects
+  in Angel Island, Hydrocity and Launch Base.
+- **Heroes mode:** your shield now always stays with the character you control, even if you
+  switch before it leaves the monitor. It used to get stuck on a teammate. Other items still
+  rising when you switch go to you as well. Thanks to SYM for reporting this!
+- In Edge widescreen, the ground and lava rise in both **Hill Top** acts.
+  The floor appears in time in **Spring Yard 3** and **Scrap Brain 2**.
+  You can get past the tower in **Launch Base 1** and take the spring to
+  Final Zone in **Scrap Brain 3**. Knuckles and Eggman turn up in
+  **Hydrocity 2**, **Carnival Night 2** and **Flying Battery 2**, and the
+  last star post in Flying Battery restores the scenery when you restart.
 - **Solid ground before the bar in Boss Rush:** stopping just left of the bar
   and jumping no longer drops you through the floor before Angel Island 1 or 2.
   Other entrances with solid ground underneath now catch fast falls too. Thanks
@@ -20,14 +32,49 @@ under the matching area heading; see the
 - In **Sonic 3 & Knuckles**, Sonic borrowed from **Sonic 1**, **Sonic 2** or
   **Sonic CD** now hangs from Tails’ hands instead of walking in mid-air.
   Thanks to SuperSpongy for spotting this!
+- In **Heroes mode**, you can change character again as soon as a **Sonic 2** boss
+  or Spring Yard’s boss in **Sonic 1** is beaten. Thanks to SYM for reporting this!
 - In native widescreen, the game uses less temporary memory at the start of a
   level when it prepares objects at the sides of the screen. Thanks to Ralsei
   peluche for testing on the Galaxy Tab A7 Lite!
+- Sonic and Tails no longer stop too early at the top of a fast loop in
+  Chemical Plant. They can still lose their speed further round, just as in
+  the original. The same fix applies to Sonic 1. Time Attack, races, Boss Rush,
+  mod scenes and OpenGGF recordings keep the earlier behaviour for now.
+  Thanks to SYM for reporting this (#1991).
+- Fixed Sonic CD’s shield flashing the wrong pictures and the invincibility
+  stars flickering out. Both now stay in front of the scenery on the near
+  path in Metallic Madness. Thanks to SYM for reporting both glitches!
+- Sonic 1’s invincibility stars now leave the original gaps in the trail
+  behind Sonic. Four-picture star replacements from 0.7 still work.
+- Ordinary shields now turn with the player. In Sonic 1 and Sonic CD, the
+  invincibility stars turn too.
+- In Sonic 1, Sonic CD and Sonic 3 & Knuckles, picking up invincibility
+  no longer freezes a teammate’s stars.
+- When the leader dies, Sonic and other partners who can't fly now slow down
+  or land, and stand still on paused platforms and bridges. They leave rings
+  and enemies alone until play resumes. Thanks to SYM for reporting this (#1976).
+- **Sonic CD** plays the level music again when the Speed Shoes wear off.
+  Thanks to SYM for reporting this!
+- **Sonic CD's rolling sound** stops when you stop rolling, even with moves
+  from another game. Thanks to SYM for reporting this!
 
 - In widescreen, Sonic CD monitors now show the right item at the edge of the
   screen instead of briefly showing a 1-up. Thanks to SYM for reporting this!
+- **Heroes mode:** the lives counter in Sonic 1 and Sonic CD now shows the character you
+  control, as it already did in Sonic 2 and Sonic 3 & Knuckles. Mod and Character Workshop
+  characters with their own icon show it too. A borrowed character you start as now has
+  their own game's icon from the beginning. Thanks to SYM for reporting this!
 
 ## Mods
+
+- You can now use **Stageplay Demo** and **Sonic Air Dash & Boost** together
+  in Sonic 2. Once the opening scene finishes, you can dash and boost as usual.
+  If two mods need sole control, the games menu names both and leaves your
+  choices alone. Thanks to Amar Aliji for reporting this (#2007)!
+- **Infinite Sonic** does less work on every picture and pauses for less time when it
+  lays out the next stretch of ground. We're still looking into the lag some of you
+  see on Windows (#1533). Thanks to Amar Aliji, MILES, Flowery and Wafi for the reports!
 
 ## Setup
 
@@ -41,3 +88,7 @@ under the matching area heading; see the
 ## Playback
 
 ## Routes and Stageplay
+
+- Live **Stageplay** scenes run more smoothly, and the pause before Stageplay
+  Demo’s opening scene is shorter. Thanks to Amar Aliji for reporting the
+  slowdown!

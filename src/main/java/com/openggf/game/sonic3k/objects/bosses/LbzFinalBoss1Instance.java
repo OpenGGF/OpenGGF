@@ -633,6 +633,8 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             // loc_735B6 (sonic3k.asm:153107-153115) resolves this ship before the next phase.
             services().gameState().setBossDefeatConfirmedThisStep(true);
             services().gameState().setHostedBossArena(false);
+            // The cartridge keeps Boss_flag set here: the launch, or Big Arm for Knuckles, comes next.
+            com.openggf.game.NativeGameStateOps.continueBossFight(services().gameState());
             services().gameState().addScore(DEFEAT_SCORE);
         }
         mappingFrame = DEFEAT_FRAME;

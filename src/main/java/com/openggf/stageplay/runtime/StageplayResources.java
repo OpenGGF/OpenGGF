@@ -12,6 +12,12 @@ import com.openggf.mods.scene.host.SceneRomLibrary;
 import com.openggf.stageplay.StageplayDocument;
 import com.openggf.stageplay.StageplayTimeline;
 import com.openggf.sprites.playable.PlayablePuppet;
+import com.openggf.platform.EngineThreads;
+import com.openggf.stageplay.StageplayScene;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -58,11 +64,11 @@ public final class StageplayResources implements AutoCloseable {
     public List<String> availableGames() { requireOpen(); return available; }
     public void setProjectRoot(Path root) {
         requireOpen(); projectRoot = root == null ? null : root.toAbsolutePath().normalize(); sets.clear();
-        assetReader = null; terrains.clear(); entryTerrains.clear(); resetWorld(); livePreview = null; clearDialogue();
+        assetReader = null; terrains.clear(); entryTerrains.clear(); resetWorld(); clearDialogue();
     }
     /** A bounded owner snapshot reader, used by registered cutscenes without filesystem access. */
     public void setAssetReader(StageplayAssets.Reader reader) {
-        requireOpen(); assetReader = Objects.requireNonNull(reader); sets.clear(); terrains.clear(); entryTerrains.clear(); resetWorld(); livePreview = null; clearDialogue();
+        requireOpen(); assetReader = Objects.requireNonNull(reader); sets.clear(); terrains.clear(); entryTerrains.clear(); resetWorld(); clearDialogue();
     }
     private void clearDialogue() {
         preparedDialogue = null; dialogueImages = Map.of(); dialogueLayouts = Map.of();
@@ -149,12 +155,75 @@ public final class StageplayResources implements AutoCloseable {
         return liveWorld == null ? view : liveWorld.pictureCamera(view);
     }
 
+    /** The detached entry request owns a single preview until admission or cancellation.
+     * Only its isolated world evaluates a picture early. Gameplay and audio still start on hold. */
+    public static final class Opening implements AutoCloseable {
+        private final StageplayScene scene;
+        private final StageplayPreviewAssets.Source assets;
+        private StageplayOfflinePreview preview;
+        private CompletableFuture<Void> ready;
+        private boolean retired;
+
+        public Opening(StageplayScene scene, StageplayAssets.Reader reader) {
+            this.scene = scene;
+            assets = StageplayPreviewAssets.source(null, reader);
+        }
+
+        public void start() {
+            if (retired || preview != null || "Dalvik".equals(System.getProperty("java.vm.name"))) return;
+            var worker = new StageplayOfflinePreview(assets);
+            ready = CompletableFuture.runAsync(
+                    () -> worker.resolve(scene, StageplayTimeline.sample(scene.document(), 0)),
+                    task -> EngineThreads.start("stageplay-opening", task));
+            preview = worker;
+        }
+
+        /** Only wait when a normal frame-zero request would already block. */
+        private StageplayOfflinePreview take() {
+            if (preview == null) return null;
+            try {
+                ready.get(90, TimeUnit.SECONDS);
+                if (!preview.running()) return null;
+                var result = preview;
+                preview = null;
+                return result;
+            } catch (ExecutionException | TimeoutException unavailable) {
+                return null; // The ordinary synchronous request retries and reports persistent failures.
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted starting Stageplay", interrupted);
+            } finally {
+                close();
+            }
+        }
+
+        @Override public void close() {
+            retired = true;
+            var worker = preview;
+            preview = null;
+            if (worker != null) {
+                worker.retire();
+                ready.whenComplete((ignored, failure) -> worker.close());
+            }
+            ready = null;
+        }
+    }
+
+    public void adoptOpening(Opening opening) {
+        requireOpen();
+        livePreview = opening.take();
+    }
+
     /** Exact owned preview PID for lifecycle diagnostics, or zero before launch/after release. */
     public long previewProcessId() { return livePreview == null ? 0 : livePreview.processId(); }
     /** Captured native no-device SFX for this sampled frame; the editor decides forward-playback admission. */
     public com.openggf.audio.StreamedMusicPort.SfxPcm previewSound(int frame) { return livePreview==null ? null : livePreview.sound(frame); }
     SceneImage livePreviewImage() { return livePreview == null ? null : livePreview.image(); }
-    public void resetWorld() { if (liveWorld != null) liveWorld.reset(); if (livePreview != null) livePreview.close(); }
+    public void resetWorld() {
+        if (liveWorld != null) liveWorld.reset();
+        if (livePreview != null) livePreview.close();
+        livePreview = null;
+    }
 
     public java.util.List<StageplayObjectInspection> objectInspection() {
         if (liveWorld != null) return liveWorld.objectInspection();

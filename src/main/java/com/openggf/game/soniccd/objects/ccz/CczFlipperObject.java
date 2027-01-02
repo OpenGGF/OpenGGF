@@ -128,7 +128,7 @@ public final class CczFlipperObject extends CczObject implements CczFlipper, Obj
         }
     }
 
-    /** .NoCollide: GetOffObject (common/solid_object.asm:3-46) for a player this flipper holds (charge-stop SFX unmodelled). */
+    /** .NoCollide: GetOffObject (common/solid_object.asm:3-46) for a player this flipper holds. */
     private boolean noCollide(AbstractPlayableSprite p) {
         if (holding && p.isOnObject()) {
             var objects = services().objectManager();
@@ -148,6 +148,7 @@ public final class CczFlipperObject extends CczObject implements CczFlipper, Obj
                 p.setInteractSlotIndex(-1);
                 // GetOffObject's player writes (common/solid_object.asm:28-44): no stick, in the air, off the object,
                 // object control released unless hidden or drowning, and a boredom ($2B) player stays grounded.
+                com.openggf.sprites.playable.PlayerAbilityAudio.leavingPlatform(p);
                 p.setStickToConvex(false);
                 p.setAir(true);
                 p.setOnObject(false);

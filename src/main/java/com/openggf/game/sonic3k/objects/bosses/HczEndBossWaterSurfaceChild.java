@@ -110,7 +110,7 @@ final class HczEndBossWaterSurfaceChild extends AbstractBossChild implements Rew
             // first underflow selects the second frame, then $FC restarts
             // the sequence (sonic3k.asm:142333-142334,177432-177443,177456-177472).
             int frame = ((animationTick - 1) & 2) == 0 ? 0x23 : 0x1A;
-            renderer.drawFrameIndex(frame, currentX, currentY, false, false);
+            renderer.drawFrameIndex(frame, currentX, currentY, false, false, HczEndBossWaterColumn.WATER_PALETTE);
         }
     }
 }

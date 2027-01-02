@@ -11,6 +11,7 @@ import com.openggf.audio.rewind.AudioCommand;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.IntPredicate;
 import java.util.function.IntUnaryOperator;
 
 /**
@@ -56,9 +57,13 @@ public final class CdFmSoundRequestService implements AudioRequestService, GameP
     }
 
     /** The request pipeline and shared FM driver state form one rewind and rollback unit. */
-    public record ServiceSnapshot(Snapshot pipeline, int ringChannel, int trackQueued, boolean jumpCondition)
+    public record ServiceSnapshot(Snapshot pipeline, int ringChannel, int trackQueued, boolean jumpCondition,
+                                  boolean rollStopPending)
             implements AudioPresentationForwardService.Snapshot { }
 
+    private static final int ROLL_STOP = 0xAB; // FM_CHARGESTOP
+    private final IntPredicate replacesRoll;
+    private boolean rollStopPending;
     private final IntUnaryOperator priorities;
     private final CdSubCpuAudio subCpu;
     private final CdFmDriverState driver;
@@ -71,6 +76,12 @@ public final class CdFmSoundRequestService implements AudioRequestService, GameP
      * @param subCpu     the sub CPU's audio owner
      */
     public CdFmSoundRequestService(IntUnaryOperator priorities, CdSubCpuAudio subCpu, CdFmDriverState driver) {
+        this(priorities, subCpu, driver, id -> id == ROLL_STOP);
+    }
+
+    CdFmSoundRequestService(IntUnaryOperator priorities, CdSubCpuAudio subCpu, CdFmDriverState driver,
+                            IntPredicate replacesRoll) {
+        this.replacesRoll = replacesRoll;
         this.priorities = Objects.requireNonNull(priorities, "priorities");
         this.subCpu = Objects.requireNonNull(subCpu, "subCpu");
         this.driver = Objects.requireNonNull(driver, "driver");
@@ -98,7 +109,10 @@ public final class CdFmSoundRequestService implements AudioRequestService, GameP
     @Override
     public void submitSecondarySound(int nativeRequestId, AudioCommand command) {
         subCpu.awaitPresentation();
-        if (nativeRequestId == CdSoundRequests.RESULTS_CHIME) {
+        if (nativeRequestId == ROLL_STOP) {
+            // An interrupted charge or mixed roll can coincide with another effect.
+            rollStopPending = true;
+        } else if (nativeRequestId == CdSoundRequests.RESULTS_CHIME) {
             // FMDrvQueue1 is the driver's pending request, downstream of the three stage queues.
             Snapshot s = state;
             state = new Snapshot(s.queue1(), s.queue2(), s.queue3(), nativeRequestId,
@@ -120,7 +134,7 @@ public final class CdFmSoundRequestService implements AudioRequestService, GameP
     @Override
     public ServiceSnapshot snapshot() {
         subCpu.awaitPresentation();
-        return new ServiceSnapshot(state, driver.ringChannel(), driver.trackQueued(), driver.jumpCondition());
+        return new ServiceSnapshot(state, driver.ringChannel(), driver.trackQueued(), driver.jumpCondition(), rollStopPending);
     }
 
     @Override
@@ -137,6 +151,7 @@ public final class CdFmSoundRequestService implements AudioRequestService, GameP
 
     private void restoreState(ServiceSnapshot selected) {
         state = selected.pipeline();
+        rollStopPending = selected.rollStopPending();
         driver.setRingChannel(selected.ringChannel());
         driver.setTrackQueued(selected.trackQueued());
         driver.setJumpCondition(selected.jumpCondition());
@@ -253,6 +268,19 @@ public final class CdFmSoundRequestService implements AudioRequestService, GameP
                 driver.setTrackQueued(0);
             }
             Dispatch dispatch = CdFmSoundRequestService.service(s, priorities);
+            // The native queue picks one winner. A jump replaces FM1 itself, but
+            // hurt (FM2) and springs (FM6) leave the mixed roll sounding. In that
+            // case keep its one release for the next free service.
+            if (rollStopPending) {
+                if (dispatch.consequence() == null) {
+                    dispatch = new Dispatch(dispatch.after(), new AudioCommand.PlaySfx(
+                            ROLL_STOP, null, AudioCommand.SfxRoute.BASE_SMPS_ID, 1.0f, null));
+                    rollStopPending = false;
+                } else if (dispatch.consequence() instanceof AudioCommand.StopAllSfx
+                        || dispatch.consequence() instanceof AudioCommand.PlaySfx effect && replacesRoll.test(effect.sfxId())) {
+                    rollStopPending = false;
+                }
+            }
             state = dispatch.after();
             if (dispatch.consequence() != null) {
                 staged = dispatch.consequence();

@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
@@ -194,10 +195,15 @@ public class CutsceneKnucklesCnz2AInstance extends AbstractObjectInstance
         storedMaxYTarget = camera.getMaxYTarget() & 0xFFFF;
 
         services().fadeOutMusic();
-        cameraGate.begin(camera,
-                new S3kSharedBossCameraGate.LockBounds(
-                        CAMERA_LOCK_Y, CAMERA_LOCK_Y, CAMERA_LOCK_X, CAMERA_LOCK_X),
-                MUSIC_FADE_WAIT);
+        // loc_622E4 (sonic3k.asm:129121-129128) closes the room at $1D00.
+        // The solid in front of Knuckles stops even a 352px left edge short.
+        var bounds = new S3kSharedBossCameraGate.LockBounds(
+                CAMERA_LOCK_Y, CAMERA_LOCK_Y, CAMERA_LOCK_X, CAMERA_LOCK_X);
+        if (LevelFrameRuntimeAccess.usesWideEventWindow(camera)) {
+            cameraGate.beginArena(camera, bounds, MUSIC_FADE_WAIT);
+        } else {
+            cameraGate.begin(camera, bounds, MUSIC_FADE_WAIT);
+        }
         activeInstance = this;
         phase = Phase.CAMERA_LOCK;
         // ObjSlot_CutsceneKnux supplies mapping_frame=$16. loc_622E4 installs
@@ -218,8 +224,10 @@ public class CutsceneKnucklesCnz2AInstance extends AbstractObjectInstance
 
     private void routineCameraLock() {
         animateRaw();
-        if (!cameraGate.update(services().camera(),
-                () -> S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.KNUCKLES.id))) {
+        Camera camera = services().camera();
+        if (!cameraGate.update(camera,
+                () -> S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.KNUCKLES.id),
+                LevelFrameRuntimeAccess.eventTriggerX(camera) & 0xFFFF)) {
             return;
         }
         timer = PRE_JUMP_WAIT;
@@ -388,7 +396,8 @@ public class CutsceneKnucklesCnz2AInstance extends AbstractObjectInstance
 
     private boolean isCameraInActivationRange() {
         Camera camera = services().camera();
-        int cameraX = camera.getX() & 0xFFFF;
+        // word_6228E (sonic3k.asm:129091-129101) selects the first encounter.
+        int cameraX = LevelFrameRuntimeAccess.eventTriggerX(camera) & 0xFFFF;
         int cameraY = camera.getY() & 0xFFFF;
         return cameraX >= CAMERA_RANGE_MIN_X && cameraX <= CAMERA_RANGE_MAX_X
                 && cameraY >= CAMERA_RANGE_MIN_Y && cameraY <= CAMERA_RANGE_MAX_Y;
@@ -406,7 +415,9 @@ public class CutsceneKnucklesCnz2AInstance extends AbstractObjectInstance
     }
 
     private boolean isOutsideNativeDeleteRange(Camera camera) {
-        return ObjectRangeOps.outOfRangeX(currentX, camera.getX());
+        int range = LevelFrameRuntimeAccess.usesWideEventWindow(camera)
+                ? coarseXCullRange() : ObjectRangeOps.OUT_OF_RANGE_BOUND;
+        return isCoarseXOutOfRange(currentX, camera.getX(), range);
     }
 
     private void startJump(int newXVel, int newYVel) {

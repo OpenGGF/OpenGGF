@@ -180,6 +180,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 	private java.util.function.Consumer<InputHandler> frameBoundaryHook;
 	/** Heroes mode: whether this session's team may switch leaders (session wiring, like the hooks). */
 	private java.util.function.BooleanSupplier teamSwitchSource;
+	/** Heroes mode: whether the leader can switch in this run, at this moment and with this team. */
+	private java.util.function.BooleanSupplier leaderSwitchSource;
 	/** Heroes mode presentation owner: draws a playable's body and any team effect around it. */
 	private java.util.function.BiConsumer<AbstractPlayableSprite, Runnable> playableDrawHook;
 
@@ -210,8 +212,13 @@ public class SpriteManager implements PlayableSstDispatcher {
 		playableDrawHook = hook;
 	}
 
-	void setTeamSwitchSource(java.util.function.BooleanSupplier source) {
-		teamSwitchSource = source;
+	void setTeamSwitchSource(java.util.function.BooleanSupplier enabled, java.util.function.BooleanSupplier active) {
+		teamSwitchSource = enabled;
+		leaderSwitchSource = active;
+	}
+
+	boolean leaderCanSwitch() {
+		return leaderSwitchSource != null && leaderSwitchSource.getAsBoolean();
 	}
 
 	boolean teamSwitchEnabled() {
@@ -2534,7 +2541,12 @@ public class SpriteManager implements PlayableSstDispatcher {
 		if (superStateBeforeMove != null && !nativeDeathDispatch) {
 			superStateBeforeMove.checkTransformationBeforeMove();
 		}
-		if (playable instanceof CustomPlayablePhysics customPhysics) {
+		boolean waitingForLeader = PlayableSpriteInternalAccess.waitsForDeadLeader(playable);
+		if (waitingForLeader && !hurtAtTickStart && !deadAtTickStart
+				&& PlayableSpriteInternalAccess.standsOnPausedSupport(playable)
+				&& playable.getMovementManager() instanceof PlayableSpriteMovement movement) {
+			movement.standOnPausedSupport();
+		} else if (playable instanceof CustomPlayablePhysics customPhysics) {
 			customPhysics.tickCustomPhysics(up, down, left, right, jump, test, speedUp, slowDown,
 					levelManager, frameCounter);
 		} else {
@@ -2626,7 +2638,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// Obj02_Dead (s2.asm:41131-41137) also owns the deferred CPU fall
 		// before the marker warp, which can run with the sprite's dead flag clear.
 		boolean deferredCpuDeath = cpuController != null && cpuController.isDeferredDespawnDeadFallContinuingThisFrame();
-		if (!hurtAtTickStart && !playable.getDead() && !deferredCpuDeath && stageObjectCollisionEnabled(playable)) {
+		// Match the flying partner's touch exclusion for both rings and objects,
+		// without setting object_control and taking movement away from gravity.
+		if (!hurtAtTickStart && !playable.getDead() && !deferredCpuDeath && !waitingForLeader
+				&& stageObjectCollisionEnabled(playable)) {
 			levelManager.applyTouchResponses(playable);
 		}
 		levelManager.applyPlaneSwitchers(playable);

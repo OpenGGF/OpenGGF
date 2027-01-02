@@ -143,10 +143,15 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
      * collapsing floor object and advances to routine 4.
      */
     private void updateSBZ2Boss() {
-        // A positioned approach can expose the pit before the wide viewport's
-        // left edge reaches the trigger. Use the runner's native window there.
-        int camX = (LevelFrameRuntimeAccess.enteringEncounter(levelManager())
-                ? LevelFrameRuntimeAccess.bossTriggerX(levelManager()) : camera().getX()) & 0xFFFF;
+        // DLE_SBZ2_Blocks (_inc/DynamicLevelEvents.asm:705-714) lays the floor
+        // before Sonic can cross the gap. A hosted runway keeps its own trigger.
+        int camX = camera().getX() & 0xFFFF;
+        if (LevelFrameRuntimeAccess.enteringEncounter(levelManager())) {
+            camX = LevelFrameRuntimeAccess.bossTriggerX(levelManager()) & 0xFFFF;
+        } else if (LevelFrameRuntimeAccess.usesWideEventWindow(camera())) {
+            // The signpost holds the original window until the results open the corridor.
+            camX = Math.min(camera().getMaxX() & 0xFFFF, LevelFrameRuntimeAccess.eventTriggerX(camera()) & 0xFFFF);
+        }
 
         // cmpi.w #boss_sbz2_x-$1A0,(v_screenposx).w = 0x1EB0
         if (camX < (BOSS_SBZ2_X - 0x1A0)) {
@@ -229,9 +234,9 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
             return;
         }
 
-        int camX = camera().getX() & 0xFFFF;
-
-        // cmpi.w #$D00,(v_screenposx).w
+        // DLE_SBZ3 (_inc/DynamicLevelEvents.asm:271-275) tests the original
+        // window while Sonic is above the spring. The wide left edge can stay below $D00.
+        int camX = LevelFrameRuntimeAccess.eventTriggerX(camera()) & 0xFFFF;
         if (camX < 0xD00) {
             return; // locret_6F8C
         }
