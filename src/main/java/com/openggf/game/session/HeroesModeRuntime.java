@@ -151,7 +151,7 @@ public final class HeroesModeRuntime {
             if (everActive) {
                 releaseTeamSuper(sprites);
                 // A zone can retire the followers but keep the switched leader and build a fresh HUD.
-                if (SpriteManagerInternalAccess.controlledLeaderOverride(sprites) != null) syncLifeIcon(sprites);
+                syncLifeIcon(sprites);
             }
             return;
         }
@@ -167,7 +167,12 @@ public final class HeroesModeRuntime {
     // HUD life icon
     // ------------------------------------------------------------------
 
-    /** Without art keep the starting character's icon. Nothing is loaded until the leader changes. */
+    /** A restore can change the leader, and held rewind draws without running a level frame. */
+    void afterRewindRestore() {
+        if (everActive) syncLifeIcon(gameplay.getSpriteManager());
+    }
+
+    /** Without art keep the starting character's icon. Nothing is loaded for a native starter who keeps the lead. */
     private void syncLifeIcon(SpriteManager sprites) {
         var level = gameplay.getLevelManager();
         var module = level != null ? level.getGameModule() : null;
@@ -176,17 +181,20 @@ public final class HeroesModeRuntime {
         Object hud = drawn != null ? drawn.lifeIconIdentity() : LevelHudCoverAccess.hudIdentity(level);
         if (hud == null) return;
         AbstractPlayableSprite main = SpriteManagerInternalAccess.builtInMainBody(sprites);
+        // The level load can give a borrowed starter the host's own face, so theirs is always applied.
+        boolean borrowedStart = main != null && main.characterKey().isBuiltin()
+                && CrossGameFeatureInternalAccess.artGame(main) != null;
         if (hud != iconHud) {
             // A fresh HUD shows the starting character's icon, as the level load cached it.
             iconHud = hud;
             startHudArt = LevelHudCoverAccess.staticArt(level);
-            iconLeader = main;
+            iconLeader = borrowedStart ? null : main;
         }
         AbstractPlayableSprite leader = sprites.getMainPlayable();
         if (leader == null || leader == iconLeader) return;
         iconLeader = leader;
         // Two Sonics can come from different games.
-        boolean starting = main != null && leader.characterKey().equals(main.characterKey())
+        boolean starting = main != null && !borrowedStart && leader.characterKey().equals(main.characterKey())
                 && Objects.equals(CrossGameFeatureInternalAccess.artGame(leader), CrossGameFeatureInternalAccess.artGame(main));
         boolean shown = !starting && showLeaderIcon(level, drawn, leader);
         iconRefusal = starting || shown ? null : "no-icon:" + leader.characterKey();

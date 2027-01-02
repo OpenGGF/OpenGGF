@@ -219,8 +219,9 @@ leader, or cuts when it is far away.
 
 Rings, lives and score belong to the team. In every game the lives counter shows
 whoever you control. Borrowed characters bring the icon from their own game, and
-mod or Character Workshop characters use theirs. If no icon is available, you
-keep the one you started with.
+mod or Character Workshop characters use theirs. Sonic CD’s icon isn’t lent to
+other games, so its Sonic shows the icon of the game you’re playing. If no icon is
+available, you keep the one you started with.
 
 In Sonic 2 the signpost, act results and Continue icons also follow the leader.
 Sonic and Tails still appear together on the Continue screen. If Tails leads

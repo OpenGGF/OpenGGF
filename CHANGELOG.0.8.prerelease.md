@@ -23,7 +23,8 @@ under the matching area heading; see the
   screen instead of briefly showing a 1-up. Thanks to SYM for reporting this!
 - **Heroes mode:** the lives counter in Sonic 1 and Sonic CD now shows the character you
   control, as it already did in Sonic 2 and Sonic 3 & Knuckles. Mod and Character Workshop
-  characters with their own icon show it too. Thanks to SYM for reporting this!
+  characters with their own icon show it too. A borrowed character you start as now has
+  their own game's icon from the beginning. Thanks to SYM for reporting this!
 
 ## Mods
 
