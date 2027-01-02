@@ -1,6 +1,6 @@
 package com.openggf.game.soniccd.special;
 
-import org.lwjgl.BufferUtils;
+import com.openggf.game.specialstage.look.LookKit;
 
 import java.nio.FloatBuffer;
 
@@ -168,7 +168,7 @@ final class CdBalls {
      * nearest string, its top, its foot, and 1 if it comes near.
      */
     static FloatBuffer strings(byte[] dots) {
-        var out = BufferUtils.createFloatBuffer(DOTS / 8 * 4);
+        FloatBuffer out = LookKit.floats(DOTS / 8 * 4);
         int first = -1, last = -1, top = HORIZON, foot = 0;
         for (int x = 0; x < DOTS; x++) {
             int high = HORIZON, low = 0;
@@ -187,7 +187,9 @@ final class CdBalls {
             if (first < 0 || x - last < 5 && x < DOTS - 1) continue;
             float middle = (first + last + 1) / 2f;
             for (int each = (int) middle / 8 - 1; each < middle / 8 + 1; each++) {
-                if (Math.abs(each * 8 + 4 - middle) < 8) out.put((each & DOTS / 8 - 1) * 4, new float[] {middle, top, foot, 1});
+                if (Math.abs(each * 8 + 4 - middle) >= 8) continue;
+                int at = (each & DOTS / 8 - 1) * 4;
+                out.put(at, middle).put(at + 1, top).put(at + 2, foot).put(at + 3, 1);
             }
             first = -1;
             top = HORIZON;

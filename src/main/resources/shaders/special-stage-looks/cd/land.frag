@@ -135,9 +135,10 @@ vec4 ground(vec2 at)
     }
     vec4 mist = vec4(0.0);
     if (haze > 0.0) {
-        // A thin cloud, so soft that one sees through it.
-        float thick = smoothstep(0.30, 0.80, 0.7 * billow(vec3(at / 128.0, 0.13)) + 0.3 * billow(vec3(at.yx / 64.0, 0.61)));
-        mist = vec4(mix(vec3(0.44, 0.63, 0.96), vec3(0.93, 0.97, 1.0), thick), 1.0) * smoothstep(0.02, 0.40, haze / all) * (0.25 + 0.45 * thick);
+        // Spray in the sun, dense where the water lands and thinning to nothing above. It adds light, so the rock behind it never looks grey.
+        float drift = 0.7 * billow(vec3(at / 64.0, 0.13)) + 0.3 * billow(vec3(at.yx / 32.0, 0.61));
+        float dense = smoothstep(0.02, 0.55, haze / all) * (1.0 - smoothstep(-0.1, 0.8, (238.0 - at.y) / 18.0 + 0.9 * (0.62 - drift)));
+        mist = vec4(1.0, 0.985, 0.95, 0.8) * dense * smoothstep(0.0, 0.7, dense);
     }
     if (there < 0.1) return mist;
     float stone_ = (dark / rock - 1.4) * 1.35 + 1.5 + (h[0].x - h[1].x) * 1.5 + h[0].y * 1.5;
@@ -158,7 +159,7 @@ vec4 ground(vec2 at)
             float far = float(i) + 0.5 - fract(at.x);
             spray += dot_(ivec2(int(floor(at.x)) + i, 100)).b * exp(-far * far * 0.08);
         }
-        c = mix(c, vec3(0.62, 0.80, 1.0), min(0.24 * spray, 0.85) * smoothstep(94.0, 108.0, at.y + 7.0 * (billow(vec3(at / 64.0, 0.13)) - 0.5)));
+        c = mix(c, vec3(0.94, 0.97, 1.0), min(0.24 * spray, 0.95) * smoothstep(94.0, 108.0, at.y + 7.0 * (billow(vec3(at / 64.0, 0.13)) - 0.5)));
     }
     return vec4(c, 1.0) * there + mist * (1.0 - there);
 }

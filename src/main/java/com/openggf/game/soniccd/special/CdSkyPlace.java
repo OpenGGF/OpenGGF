@@ -8,17 +8,18 @@ enum CdSkyPlace {
             map("modern/billows.frag", 528, 528),
             strip("cd/clouds.frag", 50, 128, 1), strip("cd/clouds.frag", 84, 128, 1), strip("cd/clouds.frag", 88, 128, 1),
             single("cd/giant.frag", 60, 128, 128)),
-    DEEP("cd/deep.frag", 6, new float[] {0, 0.05f, 0.60f, 0.20f, 0.42f, 1}, new int[] {121, 151, 191, 200, 240},
+    DEEP("cd/deep.frag", 6, new float[] {0, 0.02f, 0.30f, 0, 0.03f, 1}, new int[] {121, 151, 191, 200, 240},
             map("cd/cells3.frag", CdSkyPlace.DOTS, CdSkyPlace.HORIZON), tile("modern/ripples.frag", 256),
             strip("cd/ridges.frag", 46, 72, 2), strip("cd/ridges.frag", 69, 83, 2), strip("cd/ridges.frag", 78, 112, 2),
             strip("cd/base.frag", 86, 128, 1), strip("cd/ridges.frag", 110, 128, 1)),
-    ISLANDS("cd/islands.frag", 5, new float[] {0.28f, 0.43f, 1, 0.28f, 0.43f, 1}, new int[] {101, 120, 200},
+    ISLANDS("cd/islands.frag", 5, new float[] {0.04f, 0.20f, 1, 0, 0.14f, 1}, new int[] {101, 120, 200},
             map("modern/billows.frag", 528, 528), map("cd/dots4.frag", CdSkyPlace.DOTS, 2 * CdSkyPlace.HORIZON), map("cd/cells4.frag", CdSkyPlace.DOTS, 2 * CdSkyPlace.HORIZON),
             strip("cd/land.frag", 24, 112, 1), strip("cd/clouds.frag", 84, 118, 1), strip("cd/land.frag", CdSkyPlace.BACK + 86, CdSkyPlace.BACK + 128, 1),
             single("cd/land.frag", CdSkyPlace.BACK + 24, CdSkyPlace.BACK + 72, 208)),
     CITY("cd/night.frag", 6, new float[] {0.02f, 0.06f, 0.10f, 0, 0, 0.02f}, new int[] {48, 255},
             map("cd/cells5.frag", CdSkyPlace.DOTS, CdSkyPlace.HORIZON), strip("cd/city.frag", 20, 128, 1), strip("cd/skyline.frag", 84, 128, 2),
-            single("cd/rib.frag", 0, 128, 40));
+            single("cd/rib.frag", 0, 128, 40)),
+    DREAM("cd/dream.frag", 6, new float[] {1, 0.71f, 1, 0.43f, 0, 0.29f}, new int[] {200}, map("modern/billows.frag", 528, 528), strip("cd/castle.frag", 80, 128, 1));
 
     /** The disc's picture is so many dots wide, and ends at this line. The farther plane's lines come right after the nearer one's. */
     static final int DOTS = 512, HORIZON = 128, BACK = 128;

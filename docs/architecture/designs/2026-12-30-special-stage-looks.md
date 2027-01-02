@@ -704,6 +704,10 @@ adds what moves or shines. A pixel takes one to five reads.
 | | A blue strip whose colours run downwards, along the whole horizon | A curtain of falling water |
 | 5, city | Two lines of three equal bright dots are a wall in full light. A bright dot by itself is a window | Walls of slabs, with a pane in each window and lamps on top |
 | | The ribs stand as far apart in each line as a half ball is wide there | Steel boxes on that ball. They also go on where the disc's picture ends |
+| 6, dream | Thirteen colours of the field form a ring, and the palette turns it | `CdFlow` lays the ring out as one height that can be read between the dots. The field hangs in folds like silk, with the light on its right. A stripe thinner than half a line runs into one colour with the next |
+| | Each line of the field is moved by up to 16 dots against the one above it | That is a wave running up the picture, so we draw the wave |
+| | Each square of 8 dots is a part of a building, such as a dome, a pier or a row of arches | `CdCastle` tells them apart by how many of their dots are dark, bright or empty. `castle.frag` builds them in dressed stone. The towers are round, and the arches are open |
+| | Green half rounds on straight stems | Clipped hedges, with bumps of leaves in three sizes |
 
 **What people have built** has one painter, `built.glsl`, for all places. A small map says
 what each dot is, such as a wall, a window or the dark between two houses, and how much light

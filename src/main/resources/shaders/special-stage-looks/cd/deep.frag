@@ -1,7 +1,7 @@
 // Stage 3. On the sea bed: the light comes down from the surface, ridges stand in the haze, and bubbles rise from a base.
+// uSingle holds light that waves gather, as modern/ripples.frag paints it.
 #include "modern/light.glsl"
 #include "cd/behind.glsl"
-uniform sampler2D uSingle; // light that waves gather, as modern/ripples.frag paints it
 uniform sampler2D uMap;    // the strings of bubbles: for every eight columns the middle of the nearest one, its top, its foot, and 1
 uniform vec3 uEye;         // where Sonic is on the map, and how high the camera stands
 uniform vec2 uAngle;       // sine and cosine of its turn

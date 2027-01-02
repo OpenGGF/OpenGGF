@@ -69,8 +69,9 @@ final class CdModernSky {
 
     /** In a picture of so many of the disc's lines, and as many pixels high. */
     private void sky(CdLookFrame frame, LookTarget target, int lines, int height) {
-        float[] moved = new float[8];
+        float[] moved = new float[place == CdSkyPlace.DREAM ? 65 : 8];
         for (int i = 0; i < place.moved.length; i++) moved[i] = frame.scroll[place.moved[i]];
+        if (place == CdSkyPlace.DREAM) CdFlow.sway(frame.scroll, moved, 1);
         plates.show(lines(sky, frame, target, 0, CdSkyPlace.HORIZON, lines, height).array("uMoved", moved), lines / (double) height);
         scene.screen.draw();
     }
