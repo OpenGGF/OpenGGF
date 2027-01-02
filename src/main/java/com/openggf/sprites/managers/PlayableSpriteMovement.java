@@ -1662,6 +1662,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// loc_11C5E: addq.w #5,y_pos, and subi.w #5*2 under Reverse_gravity_flag
 		// (sonic3k.asm:23732-23737; Tails loc_1527C :28788).
 		applyRollRadiusShift(preReleaseCentreY, true);
+		com.openggf.sprites.playable.PlayerAbilityAudio.forgetCharge(sprite);
 		sprite.setSpindash(false);
 		// The explicit release write is distinct from a transferred spindash flag.
 		NativeDustDisplayInternalAccess.chargeReleased(sprite);
@@ -3794,10 +3795,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	}
 
 	private void stopStandingChargeSound() {
-		if (chargeTimer != 0) {
-			com.openggf.sprites.playable.PlayerAbilityAudio.stopCharge(sprite);
-		} else if (!borrowedTimedCharge() && !com.openggf.game.CrossGameFeatureProvider.isActive()) {
+		if (!borrowedTimedCharge() && !com.openggf.game.CrossGameFeatureProvider.isActive()) {
 			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager);
+		} else if (chargeTimer != 0) {
+			com.openggf.sprites.playable.PlayerAbilityAudio.stopCharge(sprite);
 		}
 	}
 
@@ -4158,7 +4159,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			}
 			if (chargeTimer != TIMED_SPINDASH_FULL) {
 				// .ChargeNotFull: stop charging, zero every velocity, .StopRolling.
-				cancelTimedCharge(); // FM_CHARGESTOP (Main.asm:1413)
+				stopStandingChargeSound(); // FM_CHARGESTOP (Main.asm:1413)
+				chargeTimer = 0;
 				sprite.setGSpeed((short) 0);
 				sprite.setXSpeed((short) 0);
 				sprite.setYSpeed((short) 0);

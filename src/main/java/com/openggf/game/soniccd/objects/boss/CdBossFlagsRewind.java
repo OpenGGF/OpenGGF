@@ -17,6 +17,7 @@ public final class CdBossFlagsRewind implements RewindSnapshottable<Integer> {
     private static final int BOSS_MUSIC = 1 << 8;
     private static final int BOSS_TRACK_PLAYING = 1 << 9;
     private static final int BORROWED_REVERT = 1 << 10;
+    private static final int STAGE_RESTORED_DURING_SHOES = 1 << 11;
     private final Supplier<LevelManager> levels;
 
     public CdBossFlagsRewind(Supplier<LevelManager> levels) {
@@ -37,7 +38,8 @@ public final class CdBossFlagsRewind implements RewindSnapshottable<Integer> {
         var flags = level.flags();
         return (flags.bossFlags & 0xFF) | (flags.bossMusic ? BOSS_MUSIC : 0)
                 | (flags.bossTrackPlaying ? BOSS_TRACK_PLAYING : 0)
-                | (flags.borrowedRevert ? BORROWED_REVERT : 0);
+                | (flags.borrowedRevert ? BORROWED_REVERT : 0)
+                | (flags.stageRestoredDuringShoes ? STAGE_RESTORED_DURING_SHOES : 0);
     }
 
     @Override
@@ -49,6 +51,7 @@ public final class CdBossFlagsRewind implements RewindSnapshottable<Integer> {
             level.flags().bossMusic = (state & BOSS_MUSIC) != 0;
             level.flags().bossTrackPlaying = (state & BOSS_TRACK_PLAYING) != 0;
             level.flags().borrowedRevert = (state & BORROWED_REVERT) != 0;
+            level.flags().stageRestoredDuringShoes = (state & STAGE_RESTORED_DURING_SHOES) != 0;
         }
     }
 

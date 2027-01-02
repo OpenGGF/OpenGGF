@@ -419,6 +419,30 @@ class TestTeamDonations {
         assertTrue(audio.captureLogicalSnapshot().presentation().voices().isEmpty());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void clearingSpindashStopsTheCdChargeUnlessTheDashReleases(boolean launch) throws Exception {
+        CdTestMedia.usaCue();
+        var fixture = boot(List.of("sonic"), "s3k+sound=scd");
+        var audio = GameServices.audio();
+        var module = GameServices.module();
+        AudioManagerInternalAccess.installMatchedSource(audio, GameServices.rom().getRom(),
+                module.getAudioProfile(), module.getPolicies().audio());
+        fixture.stepIdleFrames(60);
+        var timeline = audio.commandTimeline();
+        int start = timeline.entryCount();
+        fixture.stepFrame(false, true, false, false, false);
+        fixture.stepFrame(false, true, false, false, true);
+        assertTrue(fixture.sprite().getSpindash());
+        if (launch) fixture.sprite().setSpindash(false); // Catapult, plunger and cloud launch.
+        fixture.stepIdleFrames(3);
+        assertFalse(fixture.sprite().getSpindash());
+        assertEquals(List.of(0x9C, launch ? 0xAB : 0x91), timeline.entries().stream().skip(start)
+                .map(entry -> entry.command()).filter(AudioCommand.PlaySfx.class::isInstance)
+                .map(AudioCommand.PlaySfx.class::cast).filter(effect -> "scd".equals(effect.donorGameId()))
+                .map(AudioCommand.PlaySfx::sfxId).toList());
+    }
+
     @Test
     void borrowedPeelOutStopsOnceOnCancellationAndLeavesIdleMusicAlone() throws Exception {
         CdTestMedia.usaCue();
@@ -838,8 +862,20 @@ class TestTeamDonations {
                     assertFalse(wearer.hasSpeedShoes());
                     assertEquals(List.of(), requests);
                 }
+                // The reverse order must not start the stage a second time.
+                team.getLast().giveSpeedShoes(12);
+                leader.giveSpeedShoes(8);
                 leader.getSuperStateController().debugDeactivate();
                 assertEquals(List.of(GameServices.level().getCurrentLevelMusicId()), requests);
+                var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+                var restored = rewind.capture();
+                for (int pass = 0; pass < 2; pass++) {
+                    if (pass != 0) rewind.restore(restored);
+                    requests.clear();
+                    for (int i = 0; i < 14; i++) loop.step();
+                    assertFalse(team.getLast().hasSpeedShoes());
+                    assertTrue(requests.isEmpty(), "The stage song must continue across both expiries");
+                }
             } finally {
                 audio.setRequestObserver(null);
             }

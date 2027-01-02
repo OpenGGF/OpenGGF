@@ -2826,6 +2826,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
 
         @EngineOnly
         public void setSpindash(boolean spindash) {
+                if (this.spindash && !spindash) PlayerAbilityAudio.stopCharge(this);
                 this.spindash = spindash;
         }
 

@@ -24,6 +24,45 @@ class TestCdPowerUpMusic {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
+    void stockChargeRingsThroughHurtOrStopsOnCurledLanding(boolean hurt) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var game = new GameplayCaptureSession(settings)) {
+            game.enableAudio();
+            game.boot(DISC.borrow(), new SonicCdGameModule(), 0, 0, settings);
+            for (int i = 0; i < 180; i++) game.step(null);
+            int direction = hurt ? 1 : 2;
+            var held = new Bk2FrameInput(0, direction, 0, false, "");
+            for (int i = 0; i < 8; i++) game.step(held);
+            game.step(new Bk2FrameInput(0, direction | 16, 1, false, ""));
+            for (int i = 0; i < 12; i++) game.step(held);
+            var player = game.player();
+            assertTrue(com.openggf.sprites.managers.SpinDashState.chargeUnderWay(player));
+            var effects = new ArrayList<Integer>();
+            var audio = GameServices.audio();
+            audio.setRequestObserver((kind, id) -> effects.add(id));
+            try {
+                if (hurt) {
+                    player.addRings(3);
+                    assertTrue(player.applyHurt(player.getCentreX() + 10));
+                } else {
+                    player.setCentreY((short) (player.getCentreY() - 40));
+                    player.setAir(true);
+                }
+                for (int i = 0; i < 90 && player.getAir(); i++) game.step(hurt ? null : held);
+                assertFalse(player.getAir());
+                assertEquals(hurt ? 0 : 1, effects.stream().filter(id -> id == 0xAB).count());
+                if (hurt) {
+                    game.step(null);
+                    assertTrue(effects.contains(0xAB));
+                }
+            } finally {
+                audio.setRequestObserver(null);
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
     void nativeJumpLandingAndRollStopEachRequestOneStop(boolean jump) throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
         try (var game = new GameplayCaptureSession(settings)) {

@@ -43,8 +43,23 @@ final class CdLevelEventProvider implements LevelEventProvider,
     public void afterSpeedShoes(AbstractPlayableSprite player) {
         var level = player.currentLevelManagerIfAvailable();
         if (level == null) return;
+        if (level.getCurrentLevel() instanceof CdLevel cd && cd.flags().stageRestoredDuringShoes) {
+            cd.flags().stageRestoredDuringShoes = anySpeedShoes(player);
+            return;
+        }
         int music = resumeStageMusic(player, level.getCurrentLevelMusicId());
         if (music >= 0) player.currentAudioManager().playMusic(music);
+    }
+
+    static boolean anySpeedShoes(AbstractPlayableSprite player) {
+        if (player.hasSpeedShoes()) return true;
+        var sprites = player.currentSpriteManagerOrNull();
+        if (sprites != null) {
+            for (var member : SpriteManagerInternalAccess.teamOrder(sprites)) {
+                if (!member.getDead() && member.hasSpeedShoes()) return true;
+            }
+        }
+        return false;
     }
 
     // ObjSonic_Display (Level/_Objects/Sonic/Main.asm:397-438). Both timers
