@@ -163,12 +163,13 @@ class TestLookHost {
             Host host = new Host(() -> three, () -> modern, null);
             for (String each : List.of("3D_HIGH", "MODERN")) {
                 host.choice = each;
-                host.draw(host.graphics, false, 400);
+                hidden(host);
             }
             host.close(host.graphics);
             three.openedOn = modern.openedOn = null;
-            assertTrue(host.draw(host.graphics, false, 400), "the next stage");
-            assertNull(three.openedOn);
+            hidden(host);
+            assertNull(three.openedOn, "the one before comes first in the next stage");
+            assertSame(Thread.currentThread(), modern.openedOn);
             assertEquals(128, seen(host));
             host.close(host.graphics);
         });
@@ -237,6 +238,11 @@ class TestLookHost {
             host.draw(host.graphics, phone.visible, 400);
             host.graphics.flushWithCamera((short) 0, (short) 0, (short) 400, (short) 224);
         }
+    }
+
+    private static void hidden(Host host) {
+        host.draw(host.graphics, false, 400);
+        host.graphics.flushWithCamera((short) 0, (short) 0, (short) 400, (short) 224);
     }
 
     private static int seen(Host host) {
