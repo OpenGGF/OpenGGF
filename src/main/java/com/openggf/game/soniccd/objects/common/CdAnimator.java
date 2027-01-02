@@ -130,6 +130,8 @@ public final class CdAnimator {
         return 0;
     }
 
+    boolean hasStarted() { return prevAnim >= 0; }
+
     public int mapFrame() { return mapFrame; }
 
     /**
