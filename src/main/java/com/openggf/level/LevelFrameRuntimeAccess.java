@@ -3,6 +3,7 @@ package com.openggf.level;
 import com.openggf.camera.Camera;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.configuration.SimulationViewport;
+import com.openggf.game.GameServices;
 import com.openggf.game.LevelRingDisplay;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.RewindRegistry;
@@ -163,10 +164,13 @@ public final class LevelFrameRuntimeAccess {
         return (short) NativeViewportFraming.nativeLeft(camera.getX(), camera.getWidth());
     }
 
-    /** Published attempts and movies keep the event and placement checks they ran with. */
+    /** Published attempts and movies keep the event and placement checks they ran with.
+     * A fight the host starts beside the boss uses the original window, except on its
+     * strip, which owns the full picture. */
     public static boolean usesWideEventWindow(Camera camera) {
-        return camera != null && camera.getWidth() > SimulationViewport.NATIVE_WIDTH
-                && !GameplayRunRouting.usesPublishedRunRules();
+        if (camera == null || camera.getWidth() <= SimulationViewport.NATIVE_WIDTH) return false;
+        LevelManager level = GameServices.levelOrNull();
+        return !GameplayRunRouting.usesPublishedEventGates(enteringEncounter(level) && !onRunwayStrip(level));
     }
 
     /** A scripted gate reads the original picture, including its travel inside a fitted room. */
@@ -311,6 +315,20 @@ public final class LevelFrameRuntimeAccess {
 
     public static boolean releasesLaunchArea(LevelManager level) {
         return level != null && level.runway != null && level.runway.releasesLaunchArea();
+    }
+
+    /** The left end of the ground a moving arrival still crosses, until that ground has scrolled away. */
+    public static java.util.OptionalInt approachLeft(LevelManager level) {
+        return level.runway == null || level.runway.approach == null ? java.util.OptionalInt.empty()
+                : java.util.OptionalInt.of(level.runway.approach.left);
+    }
+
+    /** Whether the runner has dropped below the entrance, where only the closed act leads back up. */
+    public static boolean belowEntrance(LevelManager level, int centreX, int centreY) {
+        var module = level.activeGameModule();
+        return module != null && module.getLevelEventProvider()
+                instanceof com.openggf.game.internal.HostedEncounterEntry owner
+                && owner.belowEncounterEntrance(centreX, centreY);
     }
 
     /** Common entry point for a fresh fight, a prepared approach and a death retry. */
