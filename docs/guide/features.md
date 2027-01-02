@@ -129,6 +129,10 @@ See the [audio system guide](contributing/audio-system.md).
   cover several updates after a delay. Exact uses the system clock.
   See [display timing](playing/configuration.md#how-do-i-switch-between-ntsc-and-pal).
 
+- **Special stages.** In 0.9, try a glass half-pipe in Sonic 2, a globe of
+  cut glass in Blue Spheres or reflective pools in Sonic CD. You can
+  [switch displays](playing/configuration.md#how-do-i-switch-special-stage-displays)
+  while paused to compare the same scene. **Original** is the default.
 - **Widescreen.** New in 0.7. The original games are 320 pixels wide. OpenGGF
   supports 352 and 400 pixel wide modes, and wider modes of 528 and 800 pixels are
   experimental. Our accuracy tests still use the original 320 pixel picture. See

@@ -34,8 +34,10 @@ accessible, then restart before saving any changes.
 - [How do I enable live rewind?](#how-do-i-enable-live-rewind)
 - [How do I mute audio?](#how-do-i-mute-audio)
 - [How do I make colors less bright?](#how-do-i-make-colors-less-bright)
+- [How do I switch special stage displays?](#how-do-i-switch-special-stage-displays)
 - [How do I make Sonic 2's special stage smoother?](#how-do-i-make-sonic-2s-special-stage-smoother)
 - [How do I make Blue Spheres smoother?](#how-do-i-make-blue-spheres-smoother)
+- [How do I make Sonic CD’s UFO stages smoother?](#how-do-i-make-sonic-cds-ufo-stages-smoother)
 - [How do I use a wider display aspect?](#how-do-i-use-a-wider-display-aspect)
 - [How do I switch between NTSC and PAL?](#how-do-i-switch-between-ntsc-and-pal)
 - [How do I use different ROM filenames?](#how-do-i-use-different-rom-filenames)
@@ -514,6 +516,30 @@ Accepted values are `"RAW_RGB"`, `"MD_ANALOG"`, and `"NTSC_SOFT"`. During play, 
 confirmation appears in the bottom-left corner. The key can be rebound with
 `display.colorProfileToggleKey`.
 
+## How do I switch special stage displays?
+
+Open **Settings → Display → Picture** and choose a display for
+[Sonic 2’s half-pipe](#how-do-i-make-sonic-2s-special-stage-smoother),
+[Blue Spheres](#how-do-i-make-blue-spheres-smoother) or
+[Sonic CD’s UFO stages](#how-do-i-make-sonic-cds-ufo-stages-smoother).
+Each starts on **Original**. OpenGGF remembers your choices separately.
+
+To compare the same scene, pause a stage and switch displays. You can
+also use the keyboard or controller while you play.
+
+| Device | How to switch |
+|--------|---------------|
+| Keyboard | Press `H`. You can change this key under **Controls**. |
+| Controller | Tap **View** (Back, Share or Select). |
+| Phone or tablet | Tap **Special stage** in the pause menu. |
+
+The three **3D** settings and **Modern** can follow a 120 or 144 Hz screen
+on a computer, even with interpolation off. On phones and tablets the
+default target is 60 frames a second. **Modern** uses up to 720 lines
+for the scene to save power. If your device struggles with **3D (H)** or
+**Modern**, OpenGGF can draw fewer pixels or show each picture twice.
+The counters stay sharp and the stage plays at the same speed.
+
 ## How do I make Sonic 2's special stage smoother?
 
 Sonic 2's half-pipe is a set of 56 pictures, so it moves in steps. Choose
@@ -527,16 +553,6 @@ Sonic 2's half-pipe is a set of 56 pictures, so it moves in steps. Choose
 | **3D (M)** | The same track with twice the detail, so its dots match the characters' |
 | **3D (H)** | The same track, sharp at your window's full resolution |
 | **Modern** | A new look for the whole stage: a glass track with glowing lamps, solid rings and bombs, smoother characters and sharp counters |
-
-On a 120 or 144 Hz screen, the 3D choices and Modern show that many pictures a second.
-Phones and tablets show 60. If 3D (H) or Modern is too much for your device, the
-track gets fewer pixels until it keeps up. On the slowest devices it moves 30 times
-a second instead of 60. The counters stay sharp.
-
-Press `H` during a special stage to go from one to the next. You can do that at any
-moment, even while the game is paused. The choice is saved, and you can rebind the
-key under **Controls**. On a controller, tap **View** (Back, Share or Select). On a
-phone or tablet, pause and tap **Special stage**. This works in all three games.
 
 Only the picture changes. The stage plays exactly the same, and so do recordings
 and rewinds. All five fill a wide screen. In two-player Competition, the special
@@ -568,11 +584,7 @@ scene. In Modern you can see the crystals glowing inside the blue and red
 spheres, and watch red spread through a blue one once you've run over it. Look
 for the little springs on the yellow ones that launch you into the air.
 
-The game saves your choice separately from Sonic 2's. In 3D and Modern
-the ball moves at your screen's refresh rate, even at 120 or 144 Hz.
-Phones and tablets show 60 pictures a second. On slower devices 3D (H)
-and Modern can reduce the resolution of the ball while keeping the
-counters and messages sharp. The slowest ones show 30. Jumps, turns and pickups work the same in all five displays.
+Jumps, turns and pickups work the same in all five displays.
 
 ## How do I make Sonic CD’s UFO stages smoother?
 
@@ -588,11 +600,9 @@ saves this choice separately from Sonic 2 and Blue Spheres.
 | **3D (H)** | The floor at the full resolution of your window | `"3D_HIGH"` |
 | **Modern** | A solid course with moving bumpers, springs, fans and trapdoors. Each stage has its own materials and new scenery. | `"MODERN"` |
 
-In 3D and Modern, the ground, scenery and UFOs move at your screen’s refresh rate,
-even at 120 or 144 Hz. You can leave interpolation off. Phones and tablets
-show 60 pictures a second. On slower devices 3D (H) and Modern can use
-fewer pixels for the floor, or show 30 pictures a second. Sonic and the
-counters stay sharp. Jumps, hits and the clock work the same in every display.
+In 3D and Modern the ground, scenery and UFOs move smoothly. Sonic and
+the counters stay sharp even if the game draws the floor at a lower
+resolution. Jumps, hits and the clock work the same in every display.
 
 ## How do I use a wider display aspect?
 
