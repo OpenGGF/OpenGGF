@@ -356,6 +356,19 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         }
     }
 
+    /** Star Light has the shortest exit. The widest picture and one repeat of its floor must both fit. */
+    @Test
+    void starLightExitFitsTheWidestPicture() throws Exception {
+        screenWidth = 800;
+        boot(false, List.of("s1"));
+        open(new BossRushTestDriver("SLZ", "FZ").withPitStops("OFF"));
+        approach("SLZ");
+        resolve("SLZ");
+        input.handleKeyEvent(right, GLFW_PRESS);
+        var level = GameServices.level();
+        advanceUntil(() -> com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(level), 1_200, "the floor repeats");
+    }
+
     @ParameterizedTest
     @CsvSource({"320,GHZ,EHZ", "426,GHZ,EHZ", "320,EHZ,GHZ", "426,EHZ,GHZ"})
     void holdingRightFromTheHitKeepsTheEscapeOnScreen(int width, String first, String next) throws Exception {

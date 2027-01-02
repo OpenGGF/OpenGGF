@@ -329,8 +329,9 @@ public final class TerrainLibrary {
     public Block block(int index) { return blocks.get(index); }
 
     /** Plan ids for {@link #memo}. */
-    static final int ROUTE_PLAN = 0, HAZARD_PLAN = 1, ENCOUNTER_PLAN = 2;
-    private static final int PLAN_COUNT = 3;
+    static final int ROUTE_PLAN = 0, HAZARD_PLAN = 1, ENCOUNTER_PLAN = 2,
+            RING_PLAN = 3, STONE_PLAN = 4, MONITOR_PLAN = 5, BOUNCER_PLAN = 6;
+    private static final int PLAN_COUNT = 7;
     private static final int MEMO_LIMIT = 8192;
     /** Seeded plans are pure functions of the section; the controller asks every tick until a
      * section's object spawns, so their terrain scans are kept (derived data, not rewound). */

@@ -31,6 +31,8 @@ under the matching area heading; see the
   the pillars in Final Zone and the floor blocks in Spring Yard. Lava Reef's lava
   cools to dark rock when you win, as it does in the original game. Thanks to
   Enixoy for the report.
+- **Star Light in Boss Rush** no longer ends the run with an error after you beat
+  its boss in 32:9 widescreen.
 - In **Sonic 3 & Knuckles**, Sonic borrowed from **Sonic 1**, **Sonic 2** or
   **Sonic CD** now hangs from Tails’ hands instead of walking in mid-air.
   Thanks to SuperSpongy for spotting this!
@@ -61,6 +63,8 @@ under the matching area heading; see the
 - **Sonic CD's rolling sound** stops when you stop rolling, even with moves
   from another game. Thanks to SYM for reporting this!
 
+- **Sonic CD:** opening a Special Stage with the debug key and letting it run out of time
+  now takes you back to the level. It used to stop the game.
 - In widescreen, Sonic CD monitors now show the right item at the edge of the
   screen instead of briefly showing a 1-up. Thanks to SYM for reporting this!
 - **Heroes mode:** the lives counter in Sonic 1 and Sonic CD now shows the character you
@@ -74,6 +78,9 @@ under the matching area heading; see the
   in Sonic 2. Once the opening scene finishes, you can dash and boost as usual.
   If two mods need sole control, the games menu names both and leaves your
   choices alone. Thanks to Amar Aliji for reporting this (#2007)!
+- **Infinite Sonic** does less work on every picture and pauses for less time when it
+  lays out the next stretch of ground. We're still looking into the lag some of you
+  see on Windows (#1533). Thanks to Amar Aliji, MILES, Flowery and Wafi for the reports!
 
 ## Setup
 
