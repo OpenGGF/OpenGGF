@@ -222,6 +222,18 @@ class TestCdLook {
     }
 
     @Test
+    void secretCourseDoesNotPutRailsInTheEmptyBorder() {
+        byte[] types = new byte[512];
+        types[2] = types[511] = 1;
+        short[] cells = new short[128 * 128];
+        cells[0] = (short) 0xffff;
+        cells[1] = 2 << 2;
+        var map = new CdLookMap(new byte[CdStampFloor.stampSpaceBytes()], types, cells, new int[0][], new int[0][]);
+        var course = new CdCourse(map, 7);
+        assertEquals(List.of(new CdCourse.Machine(CdCourse.Part.RAIL, 48, 16, 0)), course.machines);
+    }
+
+    @Test
     void warningStripesFaceOneAnotherOnMirroredBanks() throws Exception {
         // Two copies of the same fitting as on the two banks in the first course.
         // The right-hand stamp is mirrored before the turn. An inverse turn

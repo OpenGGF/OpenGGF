@@ -55,8 +55,9 @@ final class CdCourse {
     CdCourse(CdLookMap art, int stage) {
         // Both animations will run in the mesh. Read a known step even on a mid-game switch.
         map = art.at(0, 0);
-        var courses = Ground.values();
-        ground = stage < courses.length ? courses[stage] : Ground.CONCRETE;
+        // The secret stage uses the first course's concrete, lawn and
+        // fittings on its own map, with its own palette and machines.
+        ground = stage == 7 ? Ground.CONCRETE : Ground.values()[stage];
         var places = CdSkyPlace.values();
         place = stage < places.length ? places[stage] : null;
         fittings();
@@ -187,7 +188,11 @@ final class CdCourse {
     }
 
     private Cell read(int x, int y) {
-        int stamp = map.entry(x, y) >> 2 & 511, orientation = map.direction(x, y);
+        // The blank border has entry $FFFF. Its type byte happens to
+        // be 1 on the secret course, but there is no rail to draw.
+        int stamp = CdStampFloor.artNumber(map.entry(x, y)) >> 2;
+        if (stamp == 0) return PLAIN;
+        int orientation = map.direction(x, y);
         // Inverse of the stamp's turn after mirroring. For arrows this gives
         // ObjSonic_BigBooster (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:749-771).
         boolean flip = orientation >= 4;
