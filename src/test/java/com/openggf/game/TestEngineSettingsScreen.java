@@ -132,6 +132,25 @@ class TestEngineSettingsScreen {
     }
 
     @Test
+    void specialStageDisplaysRunFromTheOriginalToTheSharpest() {
+        Fixture f = new Fixture();
+        f.focus(S2_SPECIAL_STAGE_DISPLAY);
+        for (String next : List.of("Original", "3D (L)", "3D (M)", "3D (H)", "Original", "3D (L)")) {
+            assertTrue(f.texts().contains(next), next);
+            f.press(GLFW_KEY_RIGHT);
+        }
+        f.assertTextBounds(320);
+        f.assertTextBounds(400);
+        f.press(GLFW_KEY_ENTER);
+        var texts = f.texts();
+        assertTrue(texts.indexOf("Original") < texts.indexOf("3D (L)") && texts.indexOf("3D (L)") < texts.lastIndexOf("3D (M)")
+                && texts.lastIndexOf("3D (M)") < texts.lastIndexOf("3D (H)"), texts.toString());
+        f.press(GLFW_KEY_ESCAPE, 2);
+        f.press(GLFW_KEY_ENTER);
+        assertEquals("3D_MEDIUM", SonicConfigurationService.createStandalone(directory).getString(S2_SPECIAL_STAGE_DISPLAY));
+    }
+
+    @Test
     void choosingFillOnDisplayPreservesTheGameSetupOverride() {
         var f = new Fixture(EngineSettingsScreen.Scope.MAIN,
                 config -> config.setConfigValue(LAUNCH_S2_ASPECT, "WIDE_16_9"));

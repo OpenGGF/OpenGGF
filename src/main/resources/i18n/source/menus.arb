@@ -5775,6 +5775,16 @@
   "@menu.display_toast.colour_ntsc_soft": {
     "description": "Gameplay toast after the colour profile shortcut selects the soft NTSC television profile. Use the same profile name as settings.value.NTSC_SOFT. One line over gameplay."
   },
+  "menu.display_toast.special_stage": "Special stage: {display}",
+  "@menu.display_toast.special_stage": {
+    "description": "Gameplay toast after the shortcut changes how the special stage on screen is drawn. display is the choice's name, such as settings.value.ORIGINAL or settings.value.3D_HIGH. One line over gameplay.",
+    "placeholders": {
+      "display": {
+        "type": "String",
+        "example": "3D (H)"
+      }
+    }
+  },
   "menu.display_toast.shader": "Shader: {name}",
   "@menu.display_toast.shader": {
     "description": "Gameplay toast after the next/previous shader shortcut selects a display shader preset (CRT, scanlines and so on). name is the preset's file name and stays untranslated.",

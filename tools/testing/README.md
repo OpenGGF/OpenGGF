@@ -58,7 +58,7 @@ drivers still need testing on hardware.
 ```bash
 python3 tools/testing/maven_queue.py --no-roms -Dmse=off -Dopenggf.headless.egl.api=es \
   -Dopenggf.surefire.reports=target/gles-reports \
-  "-Dtest=TestSceneRenderer,TestEncounterDissolve,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay" test
+  "-Dtest=TestSceneRenderer,TestEncounterDissolve,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay,TestHalfpipeLook" test
 ```
 
 On Linux, `HeadlessGameBoot`, `GameplayCaptureSession` and

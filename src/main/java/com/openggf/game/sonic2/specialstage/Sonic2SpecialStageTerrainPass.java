@@ -56,7 +56,7 @@ final class Sonic2SpecialStageTerrainPass {
     private Object atlasGeneration;
     private Object glContext;
     private GlState pendingRestoration;
-    private boolean configured;
+    private boolean configured, wide;
     private int backgroundPatternBase, trackPatternBase;
     private long stageGeneration, configurationGeneration;
 
@@ -89,6 +89,12 @@ final class Sonic2SpecialStageTerrainPass {
         this.trackPatternBase = trackPatternBase;
         this.stageGeneration = stageGeneration;
         configured = true;
+    }
+
+    /** Fill the whole screen instead of the console's 256 columns. */
+    void setWide(boolean wide) {
+        this.wide = wide;
+        background.setWide(wide);
     }
 
     /** The four sources stay unfaded; the GPU recipe applies source-line fade before native intensity. */
@@ -130,7 +136,7 @@ final class Sonic2SpecialStageTerrainPass {
     }
 
     void queueBackdrop(byte[] bgMappings, Palette[] palettes, int hScroll, int vScroll,
-                       int trackFrame, int[] trackTiles, boolean planeB, boolean planeA) {
+                       int trackFrame, int[] trackTiles, boolean planeB, boolean planeA, SideDraw sides) {
         if (!configured) throw new IllegalStateException("S2 terrain pass has not been configured");
         if (graphics.isHeadlessMode()) return;
         graphics.flushPatternBatch();
@@ -138,10 +144,15 @@ final class Sonic2SpecialStageTerrainPass {
         ensureResources();
         var command = new BackdropCommand(bgMappings == null ? null : bgMappings.clone(),
                 palettes, hScroll, vScroll, trackFrame,
-                trackTiles == null ? null : trackTiles.clone(), planeB, planeA);
+                trackTiles == null ? null : trackTiles.clone(), planeB, planeA, sides);
         submitted.add(command);
         try { graphics.registerCommand(command); }
         catch (RuntimeException | Error failure) { command.discard(); throw failure; }
+    }
+
+    /** Draws the track beside the console's 256 columns, in the four palette lines that start at a row. */
+    interface SideDraw {
+        void draw(int paletteTexture, int paletteRow);
     }
 
     /** Fill the current MAIN target from the same known native-shadow color-0 recipe as the companion. */
@@ -336,11 +347,12 @@ final class Sonic2SpecialStageTerrainPass {
         private final int hScroll, vScroll, trackFrame;
         private final int[] trackTiles;
         private final boolean planeB, planeA;
+        private final SideDraw sides;
         private final int preparedBankBase = paletteReader.base(paletteBank);
         private final int preparedPaletteTexture = paletteTexture();
 
         BackdropCommand(byte[] mappings, Palette[] palettes, int hScroll, int vScroll,
-                        int trackFrame, int[] trackTiles, boolean planeB, boolean planeA) {
+                        int trackFrame, int[] trackTiles, boolean planeB, boolean planeA, SideDraw sides) {
             this.mappings = mappings;
             this.palettes = palettes;
             this.hScroll = hScroll;
@@ -349,6 +361,7 @@ final class Sonic2SpecialStageTerrainPass {
             this.trackTiles = trackTiles;
             this.planeB = planeB;
             this.planeA = planeA;
+            this.sides = sides;
         }
 
         @Override void draw(int cameraX, int cameraY, int cameraWidth, int cameraHeight) {
@@ -368,6 +381,8 @@ final class Sonic2SpecialStageTerrainPass {
                         if (planeB) graphics.registerCommand(backgroundCommands.obtainShader(background, hScroll, vScroll));
                         if (planeA && trackTiles != null && trackTiles.length > 0)
                             terrain.renderTrack(trackFrame, trackTiles);
+                        if (sides != null)
+                            graphics.registerCommand((x, y, w, h) -> sides.draw(preparedPaletteTexture, preparedBankBase));
                     } catch (RuntimeException | Error producerFailure) {
                         try { graphics.flushPatternBatch(); }
                         catch (RuntimeException | Error flushFailure) { producerFailure.addSuppressed(flushFailure); }
@@ -414,8 +429,8 @@ final class Sonic2SpecialStageTerrainPass {
         glUniform1i(backdropRowLocation, preparedBankBase);
         glUniform4f(backdropViewportLocation, physical[0], physical[1], physical[2], physical[3]);
         glUniform1f(backdropLogicalWidthLocation, viewport.logicalWidth());
-        glUniform2f(backdropH32Location, viewport.innerH32OriginX(),
-                viewport.innerH32OriginX() + SpecialStageViewport.H32_WIDTH);
+        glUniform2f(backdropH32Location, wide ? 0 : viewport.innerH32OriginX(),
+                wide ? viewport.logicalWidth() : viewport.innerH32OriginX() + SpecialStageViewport.H32_WIDTH);
         try { backdropQuad.draw(0, 0, viewport.logicalWidth(), SpecialStageViewport.NATIVE_HEIGHT); }
         finally { PatternRenderCommand.resetFrameState(); }
     }
@@ -517,7 +532,7 @@ final class Sonic2SpecialStageTerrainPass {
     }
 
     /** Each successful restoration retires independently; failed writes remain owned for cleanup retry. */
-    private static final class GlState {
+    static final class GlState {
         private final ArrayDeque<Runnable> pending = new ArrayDeque<>();
 
         static GlState capture(GraphicsManager graphics) {

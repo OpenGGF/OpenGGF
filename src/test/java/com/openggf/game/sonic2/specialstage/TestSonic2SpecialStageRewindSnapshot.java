@@ -155,6 +155,7 @@ class TestSonic2SpecialStageRewindSnapshot {
         assertEquals(true, get(manager, "emeraldCollected"));
         assertEquals(123, get(manager, "frameCounter"));
         assertEquals(87, get(manager, "renderFrameCounter"));
+        assertEquals(64, get(manager, "updateCount"));
         assertEquals(6, get(manager, "starPhase"));
         assertEquals(0x11, get(manager, "heldButtons"));
         assertEquals(0x22, get(manager, "pressedButtons"));
@@ -449,6 +450,7 @@ class TestSonic2SpecialStageRewindSnapshot {
         set(manager, "emeraldCollected", true);
         set(manager, "frameCounter", 123);
         set(manager, "renderFrameCounter", 87);
+        set(manager, "updateCount", 64);
         set(manager, "starPhase", 6);
         set(manager, "heldButtons", 0x11);
         set(manager, "pressedButtons", 0x22);
@@ -524,6 +526,7 @@ class TestSonic2SpecialStageRewindSnapshot {
         set(manager, "emeraldCollected", false);
         set(manager, "frameCounter", 999);
         set(manager, "renderFrameCounter", 999);
+        set(manager, "updateCount", 999);
         set(manager, "starPhase", 0);
         set(manager, "heldButtons", 999);
         set(manager, "pressedButtons", 999);

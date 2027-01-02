@@ -933,6 +933,8 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS, false);
 		putDefault(SonicConfiguration.DISPLAY_SPRITE_SCANLINE_LIMIT, false);
 		putDefault(SonicConfiguration.DISPLAY_HUB_SCREENSAVER, true);
+		putDefault(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
+		putDefaultKey(SonicConfiguration.SPECIAL_STAGE_DISPLAY_TOGGLE_KEY, GLFW_KEY_H);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE, true);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_MODE, "WINDOWED");
 		putDefault(SonicConfiguration.DISPLAY_SCALING, "INTEGER");

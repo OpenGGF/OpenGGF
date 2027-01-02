@@ -1,0 +1,92 @@
+#!/bin/bash
+# Purpose: compile, film and check Sonic 2's special stage displays in seconds, without Maven.
+# Inputs: one Maven compile of this worktree, and the Sonic 2 ROM the Maven queue already finds.
+# Origin: issue #1718. Run it from the worktree's root.
+#
+#   look.sh build                          compile the special stage and its tools
+#   look.sh sheet DISPLAY                  the moments that matter: target/look-sheets/DISPLAY/*.png
+#   look.sh strip DISPLAY ROW [RECORDING]  sixteen consecutive frames, to judge motion
+#   look.sh check                          everything the displays must pass, in about a minute
+#   look.sh film OPTIONS                   film a stage; SpecialStageLookCaptureTool lists the options
+#   look.sh cameras                        after a change to the pipe: the table that joins the wide original's sides on
+#
+# DISPLAY is a value of display.s2SpecialStage, such as 3D_HIGH.
+OUT=${LOOK_CLASSES:-target/look-classes}; CP=target/look-cp.txt; TRACES=src/test/resources/traces/s2
+RUN=$TRACES/runs/s2-sonic-tails-complete-emeralds; STAGE1=$TRACES/special_stage
+[ -d target/classes/com/openggf ] || { echo "Compile once first: python3 tools/testing/maven_queue.py -Dmse=off compile"; exit 1; }
+if [ ! -s $CP ]; then
+  mvn -q -B -Dmse=off dependency:build-classpath -Dmdep.outputFile="$PWD/$CP" -Dmdep.includeScope=test || exit 1
+fi
+CLASSPATH_="$OUT:src/main/resources:target/classes:$(cat $CP)"
+
+run() { # ES or desktop GL, class, arguments
+  local api=$1; shift
+  agent-run --cores 3 --mem 640M --vram 256M --est "${TAKES:-8s}" --label "Half-pipe displays" -- \
+    java -Xmx900m -XX:ActiveProcessorCount=3 --enable-native-access=ALL-UNNAMED -Dopenggf.headless.gl=surfaceless-egl \
+    -Dopenggf.headless.egl.api="$api" -cp "$CLASSPATH_" "$@" 2>&1 \
+    | grep -v "^WARNING\|^INFO\|^Picked up\|^[A-Z][a-z][a-z] [0-9]*, 20\|^agent-run: requested\|SmpsPhysicalDevice\|^$"
+}
+film() { run desktop com.openggf.tools.SpecialStageLookCaptureTool "$@"; }
+stills() { # folder, recording, rows, view, size
+  film --recording "$2" --display "$name" --view "$4" --size "$5" --no-video --stills "$3" --out "$work/$1" | grep -v "stage finished"
+}
+
+case "$1" in
+  build)
+    mkdir -p $OUT
+    javac -proc:none -nowarn -d $OUT -cp "target/classes:$(cat $CP)" \
+      $(find src/main/java/com/openggf/game/sonic2/specialstage -name '*.java') src/main/java/com/openggf/tools/SpecialStage*.java \
+      src/test/java/com/openggf/tools/PresentationOffscreenTestContext.java \
+      src/test/java/com/openggf/tools/HalfpipeLookCheck.java 2>&1 | grep -v "^Note:\|^Picked up"
+    exit "${PIPESTATUS[0]}" ;;
+  film)
+    shift; film "$@" ;;
+  cameras)
+    javac -proc:none -nowarn -d $OUT -cp "$CLASSPATH_" -sourcepath src/test/java \
+      src/test/java/com/openggf/game/sonic2/specialstage/HalfpipeCameraFit.java 2>&1 | grep -v "^Note:\|^Picked up"
+    TAKES=40s run desktop com.openggf.game.sonic2.specialstage.HalfpipeCameraFit ;;
+  strip)
+    name=${2:?a display}; row=${3:?a row}; work=target/look-sheets/$name; mkdir -p "$work"; rm -rf "$work/strip"
+    stills strip "${4:-$STAGE1}" "$(seq -s, "$row" $((row + 15)))" display 960x540
+    magick montage "$work"/strip/*.png -tile 4x -geometry 640x+4+4 "$work/strip-$row.png"; ls "$work/strip-$row.png" ;;
+  sheet)
+    name=${2:?a display}; work=target/look-sheets/$name; rm -rf "$work"; mkdir -p "$work"
+    # Fade in, banner, first rings, right wall, bend, checkpoint, rise, drop, bombs, left bend, loop of rings, emerald, fade out.
+    stills stage1 $STAGE1 146,330,780,960,1590,1780,2310,2400,2620,3120,4560,5120,5186 both 960x540 &
+    # Drop with a bomb, bomb close up, both on the walls, bombs ahead, rise, jump through a ring of bombs, bend and rise, knocked-out rings.
+    stills stage7 $RUN/ss_7 2010,2270,2660,3570,5390,6040,6820,6950 both 960x540 &
+    for n in 2 3 4 5 6; do stills colours$n $RUN/ss_$n 1500,2600 display 960x540 & done
+    stills narrow $STAGE1 330,960,2400 display 640x448 &
+    stills wide $STAGE1 330,960,2400 display 1320x560 &
+    stills widest $STAGE1 330,960,2400 display 2000x560 &
+    wait
+    for s in stage1 stage7; do magick montage "$work/$s"/*.png -tile 2x -geometry 1200x+4+4 "$work/$s.png" & done
+    magick montage "$work"/colours?/*.png -tile 4x -geometry 600x+4+4 "$work/colours.png" &
+    magick \( "$work"/narrow/*.png -resize 800x +append \) \( "$work"/wide/*.png -resize 800x +append \) \
+      \( "$work"/widest/*.png -resize 800x +append \) -append "$work/shapes.png" &
+    wait
+    ls "$work"/*.png ;;
+  check)
+    work=target/look-check; rm -rf "$work"; mkdir -p "$work"; bad=0
+    for api in desktop es; do run $api com.openggf.tools.HalfpipeLookCheck > "$work/$api.txt" & done
+    film --recording $STAGE1 --display ORIGINAL --view display --size 320x224 --no-video --states --out "$work/original" > "$work/original.txt" &
+    film --recording $STAGE1 --display ORIGINAL --display 3D_LOW --display 3D_MEDIUM --display 3D_HIGH --swap 45 \
+      --view display --size 640x360 --no-video --states --out "$work/swapped" > "$work/swapped.txt" &
+    wait
+    for api in desktop es; do
+      head -12 "$work/$api.txt"; grep -q "^Passed on" "$work/$api.txt" || { echo "FAILED on $api"; bad=1; }
+    done
+    if [ -s "$work/original/states.csv" ] && cmp -s "$work/original/states.csv" "$work/swapped/states.csv" && grep -q "stage finished" "$work/swapped.txt" \
+      && ! grep -q ", 0 pictures" "$work/original.txt" "$work/swapped.txt"; then
+      echo "The whole stage plays the same with the displays taking turns every 45 rows"
+    else
+      echo "FAILED, the stage changed or the film stopped"; tail -12 "$work/swapped.txt"; bad=1
+    fi
+    for name in ORIGINAL 3D_LOW 3D_MEDIUM 3D_HIGH; do
+      echo "$name: $(film --recording $STAGE1 --display $name --view display --size 2560x1440 --no-video --timings --rows 2200-3100 \
+        --out "$work/time" | grep "processor median")"
+    done
+    film --recording $STAGE1 --view display --size 2560x1440 --no-video --timings --rows 2200-3100 --swap 45 --out "$work/time" | grep "switches"
+    exit $bad ;;
+  *) sed -n 2,13p "$0"; exit 1 ;;
+esac

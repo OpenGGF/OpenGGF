@@ -26,7 +26,7 @@ class TestUiCatalogUsageGuard {
     private static final Set<String> DYNAMIC_ADAPTERS = Set.of(
             "EngineSettingLabels.java", "EditorLabels.java", "EditorCommandPalette.java", "MasterTitleScreen.java",
             "StageplayWorkspace.java", "EngineSettingsScreen.java", "HubSetupChips.java", "LaunchConfigPanel.java",
-            "EditorLevelTeams.java", "ObjectPropertyText.java", "SessionText.java");
+            "EditorLevelTeams.java", "ObjectPropertyText.java", "SessionText.java", "DisplayHotkeyToasts.java");
 
     @Test
     void everyLiteralMessageAndNamedArgumentMatchesTheCanonicalCatalog() throws Exception {

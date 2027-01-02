@@ -465,6 +465,11 @@ public class Sonic2TrackAnimator {
         stageComplete = snapshot.stageComplete();
     }
 
+    /** One byte per segment: the type, plus $80 when mirrored. Do not change it. */
+    byte[] stageLayout() {
+        return stageLayout;
+    }
+
     public int getCurrentSegmentIndex() {
         return currentSegmentIndex;
     }

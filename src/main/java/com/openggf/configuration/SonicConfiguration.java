@@ -813,6 +813,11 @@ public enum SonicConfiguration {
 	@EngineOnly LAUNCH_S3K_KNUCKLES_INTRO,
 
 	/** Running game's Knuckles opening choice, independent of edits made while suspended. */
-	@EngineOnly S3K_KNUCKLES_INTRO;
+	@EngineOnly S3K_KNUCKLES_INTRO,
+
+	/** How Sonic 2's special stage is drawn. It plays the same either way. */
+	@EngineOnly S2_SPECIAL_STAGE_DISPLAY,
+	/** Key that changes how the special stage on the screen is drawn. */
+	@EngineOnly SPECIAL_STAGE_DISPLAY_TOGGLE_KEY;
 
 }
