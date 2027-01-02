@@ -275,7 +275,7 @@ class TestCdLook {
         var frame = CdLookMotion.between(tick, tick, 0, List.of());
         try (var ignored = PresentationOffscreenTestContext.openConfigured(800, 224,
                 PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
-             var scene = new CdScene(new CdCourse(map, 0), new short[16]);
+             var scene = new CdScene(new CdCourse(map, 1), new short[16]);
              var sea = new LookKit.Canvas(false);
              var output = new LookKit.Canvas(false)) {
             sea.begin(400, 112);
@@ -286,8 +286,16 @@ class TestCdLook {
             glClearColor(0, 0, 0, 0);
             glClear(GL_COLOR_BUFFER_BIT);
             scene.begin(frame, new LookTarget(0, 0, 0, 800, 224, 800, 0, 1));
-            scene.environment(scene.track.distant);
+            scene.environment(reflection);
             scene.road(reflection);
+            // Near the camera the second course's deep blue must show
+            // through the reflection, on both sides of the stamp boundary.
+            var near = ByteBuffer.allocateDirect(24 * 4);
+            glReadPixels(388, 8, 24, 1, GL_RGBA, GL_UNSIGNED_BYTE, near);
+            for (int i = 0; i < near.capacity(); i += 4) {
+                int red = near.get(i) & 255, blue = near.get(i + 2) & 255;
+                assertTrue(blue > 150 && 4 * red < blue, "Water lost its blue at " + i / 4 + ": " + red + ", " + blue);
+            }
             var top = ByteBuffer.allocateDirect(800 * 12 * 4);
             glReadPixels(0, 84, 800, 12, GL_RGBA, GL_UNSIGNED_BYTE, top);
             for (int i = 0; i < top.capacity(); i += 4) {

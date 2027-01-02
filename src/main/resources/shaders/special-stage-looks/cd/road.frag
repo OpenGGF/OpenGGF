@@ -1,6 +1,7 @@
 #include "cd/circuit.glsl"
 uniform sampler2D uGrid, uEdges, uNatural, uReflection;
 uniform vec2 uPictureSize;
+uniform mediump vec3 uPool; // deep water, from the same palette as cd/sea.frag
 uniform vec3 uSweep;          // translation and turn over the shutter interval
 in vec2 vScreen;
 out vec4 outColour;
@@ -260,23 +261,26 @@ mediump vec3 pool(vec2 p, vec2 ray, float bank, float low, vec3 view)
 #ifndef PHONE
     net *= 0.55 + 0.75 * grain(WAVES, dive.yx - 0.69 * uTime, 53.0).r;
 #endif
+    mediump vec3 deep = lin(uPool);
     mediump vec3 own = lin(textureLod(uNatural, p / 4096.0, 0.0).rgb);
 #ifdef STAGE_2
     // The wide, deep channels have a dark bottom. Reflected clouds
     // and a little green light from the rails move over it.
-    mediump vec3 bottom = own * (0.55 + 0.37 * net * detail);
-    bottom += vec3(0.003, 0.014, 0.22) * smoothstep(0.0, 14.0 * low + 1.0, bank);
+    mediump vec3 bottom = deep * (0.84 + 0.56 * swell.x + 0.37 * net * detail);
+    bottom *= 0.42 + 0.58 * smoothstep(0.0, 14.0 * low + 1.0, bank);
 #elif defined(STAGE_3)
     // Points of sky in the deep blue. Filter both the glints and their
     // reflections through the same moving footprint as the waves.
-    mediump vec3 bottom = own * (0.67 + 0.39 * net * detail);
+    mediump vec3 bottom = mix(own, deep, 0.36) * (0.72 + 0.39 * net * detail);
     bottom += vec3(0.21, 0.68, 0.88) * caustic.a * (0.38 + 1.55 * net) * detail;
 #else
-    mediump vec3 bottom = own * (0.41 + 2.45 * mix(0.18, net, detail)) * mix(0.4, 1.0, smoothstep(0.0, 14.0 * low + 1.0, bank));
+    mediump vec3 bottom = mix(own, deep, 0.23) * (0.41 + 2.45 * mix(0.18, net, detail)) * mix(0.4, 1.0, smoothstep(0.0, 14.0 * low + 1.0, bank));
 #endif
     vec3 n = normalize(vec3(swell * 0.22, 1.0)), r = reflect(view, n);
     mediump float fresnel = pow(1.0 - clamp(dot(-view, n), 0.0, 1.0), 5.0);
-    mediump vec3 sky = overhead(r, 0.48);
+    // Let the colour at depth come through even under white clouds.
+    // The quay and lamp reflections are on the surface, above the tint.
+    mediump vec3 sky = overhead(r, 0.48) * (0.034 + 0.966 * deep);
 #ifndef PHONE
     // The opposite quay, upside down. Only look as high as the lip.
     vec2 run = r.xy / max(r.z, 0.05);
@@ -319,6 +323,7 @@ void main()
     float deep = length(dy), farMix = smoothstep(2.5, 7.0, deep);
     vec3 view = normalize(vec3(ray, -1.0));
     mediump vec3 colour = vec3(0.0);
+    mediump float haze = 0.14;
     if (farMix < 1.0) {
         pixel = max(0.75 * (wide + 0.5 * deep), 0.06);
         detail = 1.0 - smoothstep(0.35, 1.5, deep);
@@ -335,19 +340,20 @@ void main()
 #else
         else colour = raised(part, p, ray, shape, z, low);
 #endif
-        if (part != POOL && shape.a >= -0.5) {
+        if (part == POOL) haze = 0.012;
+        else if (shape.a >= -0.5) {
             float nearMetal = max(0.0, shape.a) / low;
             mediump float light = max(0.0, exp(-nearMetal / 5.0) - 0.08);
             colour *= 1.0 - 0.66 * exp(-nearMetal / 2.2);
             colour += lin(uLamp) * (colour + 0.03) * light * 0.16;
         }
     }
-    mediump float haze = pow(1.0 + view.z, 6.0);
+    mediump float distanceHaze = pow(1.0 + view.z, 6.0);
     mediump vec3 sky = horizon(vScreen.x);
-    colour = shown(mix(colour, sky, 0.14 * haze));
+    colour = shown(mix(colour, sky, haze * distanceHaze));
     if (farMix > 0.0) {
         mediump vec4 far = distanceColour(floorAt, dy, wide, deep);
-        mediump vec3 land = mix(lin(far.rgb), sky, 0.06 + 0.10 * haze + 0.44 * exp(-down * 0.25));
+        mediump vec3 land = mix(lin(far.rgb), sky, 0.06 + 0.10 * distanceHaze + 0.44 * exp(-down * 0.25));
         // The reflection has already passed through shown(). Rolling off
         // its lights a second time leaves a faint edge in a white sky.
         mediump vec3 sea = textureLod(uReflection, vScreen, 0.0).rgb;

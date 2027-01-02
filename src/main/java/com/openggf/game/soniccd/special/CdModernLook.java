@@ -60,8 +60,7 @@ final class CdModernLook extends ModernStage<CdLookFrame, CdScene> {
     }
 
     @Override protected void furnish(LookArt art) throws IOException {
-        var places = CdSkyPlace.values();
-        if (stage < places.length && places[stage].shader != null) {
+        if (scene.course.place != null && scene.course.place.shader != null) {
             sky = new CdModernSky(scene, art, stage + 1);
         } else {
             planes = scene.keep(new CdCourseSky(scene, art, stage));

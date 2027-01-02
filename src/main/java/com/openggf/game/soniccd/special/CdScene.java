@@ -33,6 +33,12 @@ final class CdScene extends ModernScene<CdLookFrame> {
         fact("uSweep", (p, name) -> p.set(name, (float) (frame.dx * SHUTTER), (float) (frame.dy * SHUTTER),
                 (float) (frame.turn * SHUTTER)));
         fact("uFlash", (p, name) -> p.set(name, 1, 1, 0, 0));
+        if (course.place == null || course.place.sea == null) {
+            colour("uPool", 16);
+        } else {
+            float[] sea = course.place.sea;
+            fact("uPool", (p, name) -> p.set(name, sea[3], sea[4], sea[5]));
+        }
         colour("uStone", 16 + 5);
         colour("uShade", 16 + 6);
         colour("uYellow", 16 + 2);

@@ -49,12 +49,15 @@ final class CdCourse {
     final List<Machine> machines = new ArrayList<>();
     final CdLookMap.Cells map;
     final Ground ground;
+    final CdSkyPlace place;
 
     CdCourse(CdLookMap art, int stage) {
         // Both animations will run in the mesh. Read a known step even on a mid-game switch.
         map = art.at(0, 0);
         var courses = Ground.values();
         ground = stage < courses.length ? courses[stage] : Ground.CONCRETE;
+        var places = CdSkyPlace.values();
+        place = stage < places.length ? places[stage] : null;
         fittings();
         for (int y = 0; y < MAP_STAMPS; y++) for (int x = 0; x < MAP_STAMPS; x++) {
             if (at(x, y) != null) continue;
