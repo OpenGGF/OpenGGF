@@ -62,7 +62,10 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
         map.put(GameSound.BADNIK_HIT, 0x96);        // FM_DESTROY, Palmtree Panic/Player Object Collision.asm:174
         map.put(GameSound.SPRING, 0x98);            // FM_SPRING, Level/_Objects/Spring/Main.asm:275
         map.put(GameSound.CHECKPOINT, 0xAE);        // FM_CHECKPOINT, Level/_Objects/Checkpoint/Main.asm:139
-        map.put(GameSound.ROLLING, 0x9C);           // FM_9C "roll", Level/_Objects/Sonic/Main.asm:2598
+        // Only for borrowed sounds or moves. ObjSonic_StartRoll (Level/_Objects/Sonic/Main.asm:1744-1777)
+        // is silent. ObjSonic_SpecialChunks requests FM_9C for tunnels only outside the USA build
+        // (Level/_Objects/Sonic/Main.asm:2594-2603). The charge has its own request below.
+        map.put(GameSound.ROLLING, 0x9C);
         map.put(GameSound.SPINDASH_CHARGE, 0x9C);   // FM_9C "charge", Level/_Objects/Sonic/Main.asm:1023
         map.put(GameSound.SPINDASH_RELEASE, 0x91);  // FM_91 "charge release", Level/_Objects/Sonic/Main.asm:1041
         map.put(GameSound.CHARGE_STOP, 0xAB);       // FM_CHARGESTOP, Level/_Objects/Sonic/Main.asm:908, :1033, :1413

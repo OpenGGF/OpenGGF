@@ -2,11 +2,11 @@ package com.openggf.sprites.playable;
 
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.AudioManagerInternalAccess;
+import com.openggf.audio.GameSound;
 import com.openggf.audio.NativeAudioEffectCues;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.managers.SpriteManagerInternalAccess;
-import com.openggf.audio.GameSound;
-import com.openggf.game.CrossGameFeatureInternalAccess;
 
 /** Internal ability-sound routing for an explicitly owned native performer. Ordinary players keep their native route. */
 public interface PlayerAbilityAudio {
@@ -32,9 +32,13 @@ public interface PlayerAbilityAudio {
         if (CrossingMoves.playSound(player, ordinaryAudio, sound)) return;
         if (sound == GameSound.JUMP) stopRoll(player);
         if (sound == GameSound.ROLLING && ordinaryAudio != null
-                && SpinDashState.timedChargeFrames(player) == 0
                 && CrossGameFeatureInternalAccess.rollSoundProfile(player, ordinaryAudio)
                         instanceof NativeAudioEffectCues.HeldRoll) {
+            // A timed charge has already started its own cue. Keep the movement
+            // observation above even when native roll entry is silent.
+            if (SpinDashState.timedChargeFrames(player) != 0
+                    || (ordinaryAudio.getAudioProfile() instanceof NativeAudioEffectCues.HeldRoll
+                        && CrossGameFeatureInternalAccess.movesFor(player) == null)) return;
             holdRoll(player);
         }
         if (!CrossGameFeatureInternalAccess.playDonatedAbilitySound(player, ordinaryAudio, sound)) {
