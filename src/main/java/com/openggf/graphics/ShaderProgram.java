@@ -118,7 +118,13 @@ public class ShaderProgram {
      */
     public ShaderProgram(String vertexShaderPath, String fragmentShaderPath) throws IOException {
         int vertexShaderId = ShaderLoader.loadShader(vertexShaderPath, GL_VERTEX_SHADER);
-        int fragmentShaderId = ShaderLoader.loadShader(fragmentShaderPath, GL_FRAGMENT_SHADER);
+        int fragmentShaderId;
+        try {
+            fragmentShaderId = ShaderLoader.loadShader(fragmentShaderPath, GL_FRAGMENT_SHADER);
+        } catch (ShaderLoader.Rejected | IOException failure) {
+            glDeleteShader(vertexShaderId);
+            throw failure;
+        }
 
         programId = glCreateProgram();
         glAttachShader(programId, vertexShaderId);
@@ -135,7 +141,7 @@ public class ShaderProgram {
             glDeleteProgram(programId);
             programId = 0;
             LOGGER.severe("Shader linking failed:\n" + log);
-            throw new RuntimeException("Shader linking failed: " + log);
+            throw new ShaderLoader.Rejected("Shader linking failed: " + log);
         }
 
         int opacity = glGetUniformLocation(programId, "PresentationOpacity");

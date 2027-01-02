@@ -8,6 +8,11 @@ import java.util.logging.Logger;
 import static com.openggf.platform.gl.GL.*;
 
 public class ShaderLoader {
+    /** The driver rejected the source or linked program of an optional or required shader. */
+    static final class Rejected extends RuntimeException {
+        Rejected(String message) { super(message); }
+    }
+
     private static final Logger LOGGER = Logger.getLogger(ShaderLoader.class.getName());
 
     public static int loadShader(String filePath, int shaderType) throws IOException {
@@ -30,7 +35,7 @@ public class ShaderLoader {
             String log = glGetShaderInfoLog(shaderId);
             glDeleteShader(shaderId);
             LOGGER.severe("Shader compilation failed:\n" + log);
-            throw new RuntimeException("Shader compilation failed: " + log);
+            throw new Rejected("Shader compilation failed: " + log);
         }
 
         return shaderId;

@@ -45,8 +45,7 @@ public class InstancedPatternRenderer {
     private ScreenBandBatch screenBands;
 
     ScreenBandBatch beginScreenBands() {
-        if (triangles != null) return null;
-        if (screenBands == null) screenBands = new ScreenBandBatch(graphicsManager);
+        if (screenBands == null) return null;
         screenBands.begin();
         return screenBands;
     }
@@ -181,6 +180,13 @@ public class InstancedPatternRenderer {
 
         if (isEmbedded() && SoftwarePatternBatch.supports(glGetString(GL_RENDERER))) {
             triangles = new SoftwarePatternBatch();
+        } else {
+            try {
+                screenBands = new ScreenBandBatch(graphicsManager);
+            } catch (ShaderLoader.Rejected rejected) {
+                LOGGER.warning("Using scissored tile batches because the screen band shader failed: "
+                        + rejected.getMessage());
+            }
         }
         initBuffers();
         configureVertexArray();
@@ -429,10 +435,7 @@ public class InstancedPatternRenderer {
 
     public void cleanup() {
         cancelBatch();
-        if (screenBands != null) {
-            screenBands.cleanup();
-            screenBands = null;
-        }
+        if (screenBands != null) screenBands.cleanup();
         if (vaoId != 0) {
             glDeleteVertexArrays(vaoId);
         }
@@ -489,6 +492,10 @@ public class InstancedPatternRenderer {
 
     /** Release the native staging buffers even when the context has already gone away. */
     private void releaseBatchStorage() {
+        if (screenBands != null) {
+            screenBands.releaseBuffer();
+            screenBands = null;
+        }
         if (triangles != null) {
             triangles.close();
             triangles = null;

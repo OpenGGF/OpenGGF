@@ -605,6 +605,7 @@ public class GraphicsManager {
 		PatternRenderCommand.cleanupHeadless();
 		if (batchedRenderer != null) batchedRenderer.cleanupHeadless();
 		batchedRenderer = null;
+		forgetInstancedRenderer();
 		backgroundRenderer = null;
 		arenaMaskRenderer.forgetObjectsOfPreviousContext();
         stockLevelQueued = false;
@@ -625,7 +626,12 @@ public class GraphicsManager {
 			this.patternAtlas = createPatternAtlas(false);
 		}
 		this.tilemapGpuRenderer = null;
-		this.instancedPatternRenderer = null;
+		forgetInstancedRenderer();
+	}
+
+	private void forgetInstancedRenderer() {
+		if (instancedPatternRenderer != null) instancedPatternRenderer.cleanupHeadless();
+		instancedPatternRenderer = null;
 	}
 
 	/**
@@ -1152,7 +1158,7 @@ public class GraphicsManager {
                 || isVerticalWrapAdjustEnabled() || isUseSpritePriorityShader() || nativeSpriteOwnershipActive()
                 || isUseUnderwaterPaletteForBackground() || isGhostRenderEffectActive()
                 || getShaderProgram() instanceof WaterShaderProgram || getProjectionMatrixBuffer() == null
-                || getViewportHeight() < 224 || getProjectionWidth() > 16368) return null;
+                || getViewportHeight() < 224 || getProjectionWidth() < 320 || getProjectionWidth() > 16368) return null;
         return renderer.beginScreenBands();
     }
 
@@ -1717,6 +1723,8 @@ public class GraphicsManager {
 			if (instancedPatternRenderer != null) {
 				instancedPatternRenderer.cleanup();
 			}
+		} else {
+			forgetInstancedRenderer();
 		}
 		backgroundRenderer = null;
 		tilemapGpuRenderer = null;
@@ -1771,9 +1779,7 @@ public class GraphicsManager {
 			if (batchedRenderer != null) {
 				batchedRenderer.cleanupHeadless();
 			}
-			if (instancedPatternRenderer != null) {
-				instancedPatternRenderer.cleanupHeadless();
-			}
+			forgetInstancedRenderer();
 			clearPaletteTextures();
             paletteTextures().bindRenderThread(null);
 			PatternRenderCommand.cleanupHeadless();
