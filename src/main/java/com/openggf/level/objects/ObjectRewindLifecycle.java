@@ -614,7 +614,11 @@ final class ObjectRewindLifecycle {
         callbacks.registerOwnerIfAbsent(object, captured.ownerModId());
         if (captured.objectId() != null) {
             population.restoreCapturedIdentity(object, captured.objectId());
-            ObjectLifetimeOps.addDynamicAtReservedSlot(manager, object, captured.slotIndex());
+            if (captured.rewindableAuxiliary()) {
+                manager.addRewindableAuxiliaryDynamicObject(object);
+            } else {
+                ObjectLifetimeOps.addDynamicAtReservedSlot(manager, object, captured.slotIndex());
+            }
             population.restoreCapturedOrder();
             manager.bindRestoredCollisionObject(captured.objectId(), object);
         } else {
