@@ -8,9 +8,11 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -42,8 +44,28 @@ public final class LookKit {
         return isEmbedded() && !thin ? 1 : 4;
     }
 
+    /** Something on the graphics card that has to be deleted. */
+    public interface Resource extends AutoCloseable {
+        @Override void close();
+    }
+
+    /** Deletes everything that it was given to keep. */
+    public static class Keeper implements Resource {
+        private final List<Resource> kept = new ArrayList<>();
+
+        public final <R extends Resource> R keep(R resource) {
+            kept.add(resource);
+            return resource;
+        }
+
+        @Override public void close() {
+            kept.forEach(Resource::close);
+            kept.clear();
+        }
+    }
+
     /** A linked vertex and fragment shader. */
-    public static final class Program implements AutoCloseable {
+    public static final class Program implements Resource {
         private final int id;
         private final Map<String, Integer> locations = new HashMap<>();
 
@@ -107,6 +129,11 @@ public final class LookKit {
             return locations.computeIfAbsent(name, n -> glGetUniformLocation(id, n));
         }
 
+        /** Whether the shaders use a uniform of this name. */
+        public boolean has(String name) {
+            return at(name) >= 0;
+        }
+
         public Program set(String name, int x) {
             glUniform1i(at(name), x);
             return this;
@@ -130,6 +157,11 @@ public final class LookKit {
         public Program set(String name, float x, float y, float z, float w) {
             glUniform4f(at(name), x, y, z, w);
             return this;
+        }
+
+        /** A place or a direction. */
+        public Program vector(String name, double[] v) {
+            return set(name, (float) v[0], (float) v[1], (float) v[2]);
         }
 
         /** A {@code uniform float name[n]}. */
@@ -171,7 +203,7 @@ public final class LookKit {
      * Vertices made of floats, at attribute locations 0, 1, 2 and so on, and optionally a second
      * set that steps once per instance and takes the locations after them.
      */
-    public static final class Mesh implements AutoCloseable {
+    public static final class Mesh implements Resource {
         private final int[] sizes, instanceSizes;
         private final int stride, instanceStride;
         private final int vertexBuffer, instanceBuffer;
@@ -263,7 +295,7 @@ public final class LookKit {
      * A vertex array: where a shader's inputs come from. It works only in the context that made it, and so for one
      * thread. Another thread that draws gets a new one, and the old one goes with its context.
      */
-    public static final class Inputs implements AutoCloseable {
+    public static final class Inputs implements Resource {
         private Thread maker;
         private int array;
 
@@ -299,7 +331,7 @@ public final class LookKit {
     }
 
     /** An off-screen picture. It can have smooth edges, and a depth buffer. */
-    public static final class Canvas implements AutoCloseable {
+    public static final class Canvas implements Resource {
         private static final int[] COLOUR = {GL_COLOR_ATTACHMENT0}, DEPTH = {GL_DEPTH_ATTACHMENT}, ALL = {GL_COLOR_ATTACHMENT0, GL_DEPTH_ATTACHMENT};
         private final boolean solid;
         private int width, height, samples;
@@ -399,7 +431,7 @@ public final class LookKit {
     }
 
     /** Covers the current viewport with one shader. Pair with {@code common/fullscreen.vert}. */
-    public static final class Screen implements AutoCloseable {
+    public static final class Screen implements Resource {
         private final Inputs none = new Inputs();
 
         public void draw() {
@@ -422,7 +454,7 @@ public final class LookKit {
      * Draws the ROM's pictures, any number of them in one draw call, crisp at any size. They go
      * through the current palette, so they fade and cycle with the stage.
      */
-    public static final class Sprites implements AutoCloseable {
+    public static final class Sprites implements Resource {
         private static final int ATLAS = 1024, FLOATS = 20;
         private final boolean raw;
         private final Program program;
@@ -608,6 +640,17 @@ public final class LookKit {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
+    }
+
+    /** {@code a} times {@code b}, column-major. */
+    public static void multiply(float[] a, float[] b, float[] out) {
+        for (int c = 0; c < 4; c++) {
+            for (int r = 0; r < 4; r++) {
+                float sum = 0;
+                for (int k = 0; k < 4; k++) sum += a[k * 4 + r] * b[c * 4 + k];
+                out[c * 4 + r] = sum;
+            }
+        }
     }
 
     public static FloatBuffer floats(int count) {

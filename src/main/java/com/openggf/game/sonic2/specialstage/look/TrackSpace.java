@@ -18,7 +18,7 @@ final class TrackSpace implements AutoCloseable {
     private final int texture = glGenTextures();
     private final FloatBuffer poses;
     private final HalfpipeTrack.Pose pose = new HalfpipeTrack.Pose();
-    private final float[] rotation = new float[16], projection = new float[16], viewProjection = new float[16];
+    private final float[] viewProjection = new float[16];
     private double first;
 
     /** How many pictures behind and ahead of the camera to cover. */
@@ -47,15 +47,7 @@ final class TrackSpace implements AutoCloseable {
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, samples, 4, 0, GL_RGBA, GL_FLOAT, poses);
-        frame.camera.viewRotation(rotation);
-        HalfpipeCamera.projection(target.logicalWidth, NEAR, FAR, projection);
-        for (int c = 0; c < 4; c++) {
-            for (int r = 0; r < 4; r++) {
-                float sum = 0;
-                for (int k = 0; k < 4; k++) sum += projection[k * 4 + r] * rotation[c * 4 + k];
-                viewProjection[c * 4 + r] = sum;
-            }
-        }
+        frame.camera.viewProjection(target.logicalWidth, viewProjection);
     }
 
     private void put(int sample, int row, double x, double y, double z) {

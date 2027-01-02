@@ -2,30 +2,26 @@ package com.openggf.game.sonic2.specialstage.look.modern;
 
 import com.openggf.game.sonic2.specialstage.look.HalfpipeCamera;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
+import com.openggf.game.specialstage.look.LookArt;
 import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
+import com.openggf.game.specialstage.look.modern.Brush;
 import com.openggf.game.specialstage.look.modern.ModernScene;
-
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
+import com.openggf.game.specialstage.look.modern.Noise;
 
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.PIPE;
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.RINGS;
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.STRIPE;
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.YELLOW;
-import static com.openggf.platform.gl.GL.*;
 
-/** What every part of the picture shares: the frame, where it is counted from, and the ways to lay things over each other. */
-final class Scene extends ModernScene {
+/** The half-pipe's camera, and its track for shaders that include {@code modern/scene.glsl}. */
+final class Scene extends ModernScene<HalfpipeFrame> {
     /** How much track there is, in pictures behind and ahead of the camera, and into how many rows each is cut. */
     static final int BEHIND = 1, AHEAD = 32, PER_PICTURE = 4;
     /** From here on the track comes out of the night: it is drawn over the sky, and clearer the nearer it is. */
     static final int LAST = 25;
 
-    final Path path = new Path(BEHIND + 1, AHEAD + 4);
-    HalfpipeFrame frame;
-    LookTarget target;
+    final Path path = keep(new Path(BEHIND + 1, AHEAD + 4));
     /** Shaders measure along the track from here, a little before the camera, to keep their numbers small. */
     double base;
     /** True while the last stretch of the track is drawn. */
@@ -39,88 +35,56 @@ final class Scene extends ModernScene {
      */
     double widen;
 
-    private final List<Brush> brushes = new ArrayList<>();
-    private final int[] shared = new int[3];
+    private final SkyRamp sky;
+    private final int beyond;
 
-    /** A program of the scene, closed with it. */
-    Brush brush(String vertex, String fragment) throws IOException {
-        Brush brush = new Brush(vertex, fragment);
-        brushes.add(brush);
-        return brush;
-    }
-
-    void rehearse(boolean solid, Brush brush, Runnable draw) {
-        rehearse(solid, () -> {
-            brush.program.use();
-            draw.run();
-        });
-    }
-
-    void begin(HalfpipeFrame newFrame, LookTarget newTarget) {
-        frame = newFrame;
-        target = newTarget;
-        base = Math.floor(frame.s * PER_PICTURE) / PER_PICTURE;
-        widen = target.logicalWidth / 224.0 * target.height / target.width;
-        path.update(frame, target, base);
-        for (Brush each : brushes) each.told = false;
-    }
-
-    /** The textures that belong to the whole scene: the sky's colours, the noise, and the sky as it is seen through glass. */
-    void share(int skyRamp, int noise, int beyond) {
-        shared[0] = skyRamp;
-        shared[1] = noise;
-        shared[2] = beyond;
-        for (int i = 0; i < shared.length; i++) {
-            glActiveTexture(GL_TEXTURE0 + 1 + i);
-            glBindTexture(GL_TEXTURE_2D, shared[i]);
+    Scene(LookArt art) {
+        sky = keep(new SkyRamp(art.sky()));
+        texture("uPath", path.texture);
+        texture("uSkyRamp", sky.texture);
+        texture("uNoise", keep(new Noise()).texture);
+        beyond = texture("uBeyond", 0);
+        fact("uTrackRange", (program, name) -> program.set(name, path.first, Path.FINE, path.samples - 1));
+        fact("uNow", (program, name) -> program.set(name, (float) (frame.s - base)));
+        fact("uEnd", (program, name) -> program.set(name, (float) (frame.s - base + AHEAD - 0.3)));
+        fact("uWave", (program, name) -> program.set(name, (float) wave, (float) waveLight));
+        fact("uFlash", this::flash);
+        for (int i = 0; i < 3; i++) {
+            colour("uPipe" + i, PIPE[i]);
+            colour("uStripe" + i, STRIPE[i]);
         }
+        colour("uYellow", YELLOW);
     }
 
-    LookKit.Program use(Brush brush) {
-        LookKit.Program program = brush.program.use();
-        path.bind();
-        if (brush.asksLast) program.set("uLast", last ? 1f : 0f);
-        if (brush.told) return program;
-        brush.told = true;
-        for (String name : brush.asks) {
-            switch (name) {
-                case "uTrackRange" -> program.set(name, path.first, Path.FINE, path.samples - 1);
-                case "uViewProjection" -> program.matrix(name, path.viewProjection);
-                case "uRight" -> along(program, name, frame.camera.right);
-                case "uUp" -> along(program, name, frame.camera.up);
-                case "uForward" -> along(program, name, frame.camera.forward);
-                case "uNow" -> program.set(name, (float) (frame.s - base));
-                case "uEnd" -> program.set(name, (float) (frame.s - base + AHEAD - 0.3));
-                case "uTime" -> program.set(name, (float) frame.time);
-                case "uLens2" -> program.set(name, (float) (widen * HalfpipeCamera.FOCAL / (target.logicalWidth / 2)), (float) (HalfpipeCamera.FOCAL / 112));
-                case "uWave" -> program.set(name, (float) wave, (float) waveLight);
-                case "uFlash" -> flash(program, name);
-                case "uPipe0" -> program.colour(name, frame, PIPE[0]);
-                case "uPipe1" -> program.colour(name, frame, PIPE[1]);
-                case "uPipe2" -> program.colour(name, frame, PIPE[2]);
-                case "uStripe0" -> program.colour(name, frame, STRIPE[0]);
-                case "uStripe1" -> program.colour(name, frame, STRIPE[1]);
-                case "uStripe2" -> program.colour(name, frame, STRIPE[2]);
-                case "uYellow" -> program.colour(name, frame, YELLOW);
-                default -> throw new IllegalStateException(name);
-            }
+    @Override public void begin(HalfpipeFrame newFrame, LookTarget newTarget) {
+        base = Math.floor(newFrame.s * PER_PICTURE) / PER_PICTURE;
+        widen = newTarget.logicalWidth / 224.0 * newTarget.height / newTarget.width;
+        lensWide = widen * HalfpipeCamera.FOCAL / (newTarget.logicalWidth / 2);
+        lensHigh = HalfpipeCamera.FOCAL / 112;
+        HalfpipeCamera camera = newFrame.camera;
+        camera.viewProjection(newTarget.logicalWidth, viewProjection);
+        for (int i = 0; i < 3; i++) {
+            right[i] = camera.right[i];
+            up[i] = camera.up[i];
+            forward[i] = camera.forward[i];
         }
-        return program;
+        path.update(newFrame, base);
+        sky.mix(newFrame.plainPalette);
+        super.begin(newFrame, newTarget);
     }
 
-    private static void along(LookKit.Program program, String name, double[] way) {
-        program.set(name, (float) way[0], (float) way[1], (float) way[2]);
+    /** The sky as it is seen through the pipe's glass. */
+    void beyond(int texture) {
+        share(beyond, texture);
+    }
+
+    @Override public LookKit.Program use(Brush brush) {
+        return super.use(brush).set("uLast", last ? 1f : 0f);
     }
 
     /** Rings have a gold of their own for the ROM's yellow; any other colour of its rings is a checkpoint's. */
     private void flash(LookKit.Program program, String name) {
         float r = frame.plainPalette[RINGS * 3], g = frame.plainPalette[RINGS * 3 + 1], b = frame.plainPalette[RINGS * 3 + 2];
         program.set(name, r, g, b, r > 0.5 && g > 0.5 && b < 0.5 ? 0 : 1);
-    }
-
-    @Override public void close() {
-        for (Brush each : brushes) each.close();
-        path.close();
-        super.close();
     }
 }

@@ -10,13 +10,13 @@ import java.util.List;
 import static com.openggf.platform.gl.GL.*;
 
 /** Draw the scene into a canvas. Alpha holds how much shines through into successively wider haloes. */
-public final class Glow implements AutoCloseable {
-    private final ModernScene scene;
+public final class Glow implements LookKit.Resource {
+    private final ModernScene<?> scene;
     private final LookKit.Canvas canvas = new LookKit.Canvas(true);
     private final LookKit.Canvas[] small = new LookKit.Canvas[4];
     private final LookKit.Program glow, spread, finish;
 
-    public Glow(ModernScene scene) throws IOException {
+    public Glow(ModernScene<?> scene) throws IOException {
         this.scene = scene;
         glow = new LookKit.Program("common/fullscreen.vert", "modern/glow.frag");
         spread = new LookKit.Program("common/fullscreen.vert", "modern/spread.frag");

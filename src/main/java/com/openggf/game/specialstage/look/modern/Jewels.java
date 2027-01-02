@@ -10,10 +10,6 @@ public final class Jewels {
 
     private Jewels() { }
 
-    public static Copies rings(int room) {
-        return new Copies(new int[] {3, 3}, ring(36, 12, 0.22), new int[] {4, 3}, room);
-    }
-
     public static LookKit.Mesh emerald() {
         return gem(6, 0.89, 0.62);
     }
@@ -78,7 +74,7 @@ public final class Jewels {
     }
 
     /** A ring standing up, facing z: position, then its normal. Its wire is a little flatter than round. */
-    private static float[] ring(int around, int through, double wire) {
+    static float[] ring(int around, int through, double wire) {
         double flat = 0.84;
         double[][][] sections = new double[around + 1][through + 1][];
         for (int i = 0; i <= around; i++) {

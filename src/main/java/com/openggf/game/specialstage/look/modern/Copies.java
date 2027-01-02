@@ -13,7 +13,7 @@ import static com.openggf.platform.gl.GL.*;
  * <p>The same amount goes to the graphics card every time, however few copies there are. A driver that is
  * asked for more than ever before may have to stop and find the memory, and that can cost a picture.</p>
  */
-public final class Copies implements AutoCloseable {
+public final class Copies implements LookKit.Resource {
     private final int[] sizes, eachSizes;
     private final int shape, numbers, vertices, each;
     private final LookKit.Inputs inputs = new LookKit.Inputs();

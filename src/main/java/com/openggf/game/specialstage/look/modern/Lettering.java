@@ -9,7 +9,7 @@ import java.io.IOException;
 import static com.openggf.platform.gl.GL.*;
 
 /** Sharp shapes laid on the finished picture, first the outlines and then the ink. */
-public abstract class Lettering implements AutoCloseable {
+public abstract class Lettering {
     protected static final int WRITING = 0, FLAG = 1, WINGS = 2, HAND = 3;
     protected static final double TALL = Drawings.TALL, WIDE = Drawings.WIDE;
     protected static final double[] WHITE = {1, 1, 1}, GREY = {0.72, 0.76, 0.86};
@@ -19,10 +19,10 @@ public abstract class Lettering implements AutoCloseable {
     private final Copies copies;
     protected final Floats list = new Floats();
 
-    protected Lettering(ModernScene scene) throws IOException {
-        drawings = new Drawings();
-        program = new LookKit.Program("modern/sign.vert", "modern/sign.frag");
-        copies = new Copies(new int[0], new float[0], new int[] {4, 4, 4, 4, 4, 4}, 96);
+    protected Lettering(ModernScene<?> scene) throws IOException {
+        drawings = scene.keep(new Drawings());
+        program = scene.keep(new LookKit.Program("modern/sign.vert", "modern/sign.frag"));
+        copies = scene.keep(new Copies(new int[0], new float[0], new int[] {4, 4, 4, 4, 4, 4}, 96));
         scene.rehearse(false, () -> {
             program.use().texture("uDrawings", 0, drawings.sheet);
             copies.rehearse(GL_TRIANGLE_STRIP);
@@ -94,11 +94,5 @@ public abstract class Lettering implements AutoCloseable {
 
     protected void hand(double x, double y, double wide, double high, double[] colour, double outline, double[] shade) {
         put(drawings.hand, HAND, x, y, wide, high, colour, outline, shade, 0);
-    }
-
-    @Override public void close() {
-        drawings.close();
-        program.close();
-        copies.close();
     }
 }

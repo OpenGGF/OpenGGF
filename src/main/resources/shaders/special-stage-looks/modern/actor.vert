@@ -5,6 +5,7 @@ layout(location = 3) in vec4 aRect;    // corner in the atlas, width and height,
 layout(location = 4) in vec4 aLight;   // where the light comes from (y down), its strength, fine dark edge
 layout(location = 5) in vec2 aOutline; // the strength of a broad outline, 0 for a dark one to 1 for a light one
 uniform float uOutlines;               // 1 while the broad outlines are drawn
+uniform float uDepth;
 out vec2 vPart;
 flat out ivec4 vRect;
 out vec2 vSeen;
@@ -18,7 +19,7 @@ void main()
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         return;
     }
-    gl_Position = vec4(aPlace + aBasis.xy * vPart.x + aBasis.zw * vPart.y, -1.0, 1.0);
+    gl_Position = vec4(aPlace + aBasis.xy * vPart.x + aBasis.zw * vPart.y, uDepth, 1.0);
     vRect = ivec4(aRect + 0.5);
     vSeen = vec2(aSeen.x, aSeen.y + aSeen.z * vPart.x + aSeen.w * vPart.y);
     vLight = aLight;

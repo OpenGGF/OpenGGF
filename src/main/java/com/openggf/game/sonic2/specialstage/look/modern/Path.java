@@ -1,10 +1,8 @@
 package com.openggf.game.sonic2.specialstage.look.modern;
 
-import com.openggf.game.sonic2.specialstage.look.HalfpipeCamera;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
 import com.openggf.game.specialstage.look.LookKit;
-import com.openggf.game.specialstage.look.LookTarget;
 
 import java.nio.FloatBuffer;
 import java.util.Arrays;
@@ -16,7 +14,7 @@ import static com.openggf.platform.gl.GL.*;
  * worked out once, when it first comes within reach. A picture mostly copies what is there already, which is quick even
  * on a phone that has been busy with something else.
  */
-final class Path implements AutoCloseable {
+final class Path implements LookKit.Resource {
     private static final int GL_RGBA32F = 0x8814;
     /** Samples to a picture of track, and how many pictures before its start the path begins. */
     static final int FINE = 8;
@@ -24,8 +22,7 @@ final class Path implements AutoCloseable {
     /** The rows of the texture, four numbers to a sample: position, right, up, forward, hoops, arrows and rails. */
     private static final int ROWS = 7, HOOPS = 4, ARROWS = 5, RAILS = 6;
 
-    final float[] viewProjection = new float[16];
-    final int samples;
+    final int samples, texture = glGenTextures();
     /** The first sample's place, past the picture's base. */
     float first;
     /** Every hoop from the start of the path to the end of the second lap, and how many pipe radii there are to a picture at each. */
@@ -33,10 +30,9 @@ final class Path implements AutoCloseable {
     /** Every rail: where it starts, then where it ends. */
     double[] rails;
 
-    private final int behind, texture = glGenTextures();
+    private final int behind;
     private final float[] stretch;
     private final FloatBuffer upload;
-    private final float[] rotation = new float[16], projection = new float[16];
     private final HalfpipeTrack.Pose pose = new HalfpipeTrack.Pose();
     private HalfpipeTrack track;
     private boolean[] known;
@@ -58,7 +54,7 @@ final class Path implements AutoCloseable {
     }
 
     /** {@code base} is where the shaders count from. */
-    void update(HalfpipeFrame frame, LookTarget target, double base) {
+    void update(HalfpipeFrame frame, double base) {
         if (frame.track != track) begin(frame.track);
         int at = (int) Math.floor((frame.s - behind) * FINE);
         first = (float) ((double) at / FINE - base);
@@ -74,17 +70,9 @@ final class Path implements AutoCloseable {
         beside(base);
         upload.clear();
         upload.put(stretch).flip();
-        bind();
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, texture);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, samples, ROWS, 0, GL_RGBA, GL_FLOAT, upload);
-        frame.camera.viewRotation(rotation);
-        HalfpipeCamera.projection(target.logicalWidth, LookKit.NEAR, LookKit.FAR, projection);
-        for (int c = 0; c < 4; c++) {
-            for (int r = 0; r < 4; r++) {
-                float sum = 0;
-                for (int k = 0; k < 4; k++) sum += projection[k * 4 + r] * rotation[c * 4 + k];
-                viewProjection[c * 4 + r] = sum;
-            }
-        }
     }
 
     private void begin(HalfpipeTrack newTrack) {
@@ -145,11 +133,6 @@ final class Path implements AutoCloseable {
         stretch[at + 1] = (float) b;
         stretch[at + 2] = (float) c;
         stretch[at + 3] = (float) d;
-    }
-
-    void bind() {
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, texture);
     }
 
     @Override public void close() {

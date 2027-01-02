@@ -16,7 +16,7 @@ import static com.openggf.platform.gl.GL.*;
  * <p>They are kept as distances to their lines, which the graphics card works out once. A line is then sharp at any size,
  * and an outline, a bevel or a shadow is only another distance from it.</p>
  */
-final class Drawings implements AutoCloseable {
+final class Drawings implements LookKit.Resource {
     /** How far a distance reaches to both sides of a line, in units of the drawing, and how finely it is kept. */
     static final double REACH = 4, PER_UNIT = 5;
     /** Capitals and figures are drawn this high, and most of them this wide. */

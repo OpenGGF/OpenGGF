@@ -1,10 +1,15 @@
 package com.openggf.game.sonic2.specialstage.look;
 
+import com.openggf.game.specialstage.look.LookKit;
+
+import static com.openggf.game.specialstage.look.LookKit.FAR;
+import static com.openggf.game.specialstage.look.LookKit.NEAR;
+
 /**
  * The original's camera, moving smoothly between the ROM's pictures.
  *
  * <p>Everything is in the world of {@link HalfpipeTrack}. A stage is over a thousand units
- * long, so send vertices to the GPU relative to {@link #eye} and use {@link #viewRotation}.</p>
+ * long, so send vertices to the GPU relative to {@link #eye} and use {@link #viewProjection}.</p>
  */
 public final class HalfpipeCamera {
     /** Focal length in screen pixels when the screen is 224 pixels high. */
@@ -36,6 +41,7 @@ public final class HalfpipeCamera {
     public double heading, pitch;
 
     private final HalfpipeTrack.Pose pose = new HalfpipeTrack.Pose();
+    private final float[] rotation = new float[16], projection = new float[16];
 
     HalfpipeCamera() { }
 
@@ -124,31 +130,21 @@ public final class HalfpipeCamera {
         return out;
     }
 
-    /** Column-major rotation for vertices given relative to {@link #eye}. GL view space: −z ahead. */
-    public float[] viewRotation(float[] m) {
+    /** For vertices given relative to {@link #eye}. It puts the pipe exactly where the ROM drew it. Column-major. */
+    public void viewProjection(double logicalWidth, float[] out) {
         for (int i = 0; i < 3; i++) {
-            m[i * 4] = (float) right[i];
-            m[i * 4 + 1] = (float) up[i];
-            m[i * 4 + 2] = (float) -forward[i];
-            m[i * 4 + 3] = 0;
+            rotation[i * 4] = (float) right[i];
+            rotation[i * 4 + 1] = (float) up[i];
+            rotation[i * 4 + 2] = (float) -forward[i];
         }
-        m[12] = 0;
-        m[13] = 0;
-        m[14] = 0;
-        m[15] = 1;
-        return m;
-    }
-
-    /** Column-major GL projection that puts the pipe exactly where the ROM drew it. */
-    public static float[] projection(double logicalWidth, double near, double far, float[] m) {
-        java.util.Arrays.fill(m, 0);
-        m[0] = (float) (FOCAL / (logicalWidth / 2));
-        m[5] = (float) (FOCAL / 112);
-        m[9] = (float) ((CENTRE_Y - 112) / 112);
-        m[10] = (float) ((far + near) / (near - far));
-        m[11] = -1;
-        m[14] = (float) (2 * far * near / (near - far));
-        return m;
+        rotation[15] = 1;
+        projection[0] = (float) (FOCAL / (logicalWidth / 2));
+        projection[5] = (float) (FOCAL / 112);
+        projection[9] = (float) ((CENTRE_Y - 112) / 112);
+        projection[10] = (float) ((FAR + NEAR) / (NEAR - FAR));
+        projection[11] = -1;
+        projection[14] = (float) (2 * FAR * NEAR / (NEAR - FAR));
+        LookKit.multiply(projection, rotation, out);
     }
 
     private static void set(double[] v, double x, double y, double z) {
