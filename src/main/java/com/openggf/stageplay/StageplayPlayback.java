@@ -209,17 +209,16 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
         var staging = loaded.staging();
         context.registerServiceBundle(localKey, () -> {
             var player = new StageplayPlayback(document, boundActor, finishMode, prepared, preparedSets, staging);
-            var bundle = GameServiceBundle.builder().frameController("playback", player).service(StageplayControl.class, player);
-            if (onEntry) {
-                player.play();
-                // Bound actors need the actual course and character before admission.
-                if (player.binding == null) {
-                    player.opening = new StageplayResources.Opening(loaded.scene(), path -> preparedAsset(prepared, path));
-                    bundle.service(com.openggf.game.internal.EntryPreparation.class, player.opening);
-                }
-            }
-            return bundle.build();
+            // Bound actors need the actual course and character before admission.
+            if (onEntry) player.playOnEntry(player.binding == null
+                    ? new StageplayResources.Opening(loaded.scene(), path -> preparedAsset(prepared, path)) : null);
+            return GameServiceBundle.builder().frameController("playback", player).service(StageplayControl.class, player).build();
         });
+    }
+
+    void playOnEntry(StageplayResources.Opening opening) {
+        play();
+        this.opening = opening;
     }
 
     private static byte[] preparedAsset(Map<String, byte[]> assets, String path) throws IOException {
@@ -258,12 +257,18 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
                 if (host != null) { host.abandon(); host = null; }
                 status = active() ? Status.CANCELLED : status; frame = -1; skip = false; cancel = false;
             }
+            boolean continuingVisit = visit == currentVisit;
             visit = currentVisit;
             if (deferredFailure != null) { var failure = deferredFailure; deferredFailure = null; throw failure; }
             if (!active()) return GameplayFrameDisposition.ADVANCE_NATIVE_INPUT;
             if (cancel) { finish(course, Status.CANCELLED); return GameplayFrameDisposition.HOLD; }
             if (status == Status.REQUESTED) {
-                if (!course.presentationReady()) return GameplayFrameDisposition.ADVANCE_NATIVE_INPUT;
+                if (!course.presentationReady()) {
+                    // Leave the first native frame alone. Starting the child during loading
+                    // competed with the first draw, especially on two logical processors.
+                    if (opening != null && continuingVisit && currentVisit == 1) opening.start();
+                    return GameplayFrameDisposition.ADVANCE_NATIVE_INPUT;
+                }
                 validateNativeCourse(course);
                 if (host == null) host = hostFactory.create();
                 host.prepare(); host.seek(-1);

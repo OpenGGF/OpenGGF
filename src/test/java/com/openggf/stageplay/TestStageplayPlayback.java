@@ -83,6 +83,19 @@ class TestStageplayPlayback {
         assertEquals(-1, host.seek, "restoring a finished scene must not reopen the worker on its last frame");
         assertTrue(player.requiresExclusiveControl()); player.close(); assertEquals(1,host.abandons);
     }
+    @Test void openingLeavesFirstFrameFreeThenPreparesDuringTitlePresentation() {
+        var player = player();
+        var opening = mock(com.openggf.stageplay.runtime.StageplayResources.Opening.class);
+        when(course.presentationReady()).thenReturn(false);
+        player.playOnEntry(opening);
+        assertEquals(GameplayFrameDisposition.ADVANCE_NATIVE_INPUT, player.beforeFrame(course, null));
+        verifyNoInteractions(opening);
+        assertEquals(GameplayFrameDisposition.ADVANCE_NATIVE_INPUT, player.beforeFrame(course, null));
+        verify(opening).start();
+        player.cancel();
+        verify(opening).close();
+    }
+
     @Test void waitsForEntryAndRestoresVisualTransportWithoutRepeatingOldCues() {
         var player=player(); when(course.presentationReady()).thenReturn(false); player.play();
         assertEquals(GameplayFrameDisposition.ADVANCE_NATIVE_INPUT,player.beforeFrame(course,null));

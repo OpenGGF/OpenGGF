@@ -3336,8 +3336,9 @@ validation entries above remain historical results for their stated commits.
 The 0.8 path keeps one synchronous request per picture. A private cinematic
 view can reuse the foreground descriptors while the map, blocks and chunks
 agree. Pattern art, palettes and camera transforms remain live. Only a known
-detached entry prepares frame zero as the first load hands off to the title
-card. Starting earlier competed with terrain assembly. Three Islands
+detached entry prepares frame zero during the title card or fade, after the
+first native frame. Starting at load handoff competed with the first draw,
+even when the level load itself finished on time. Three Islands
 chooses a scene one tick before it can play or skip it. Starting all six at
 load would keep several idle worlds alive.
 

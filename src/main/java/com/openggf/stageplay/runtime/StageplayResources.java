@@ -12,7 +12,6 @@ import com.openggf.mods.scene.host.SceneRomLibrary;
 import com.openggf.stageplay.StageplayDocument;
 import com.openggf.stageplay.StageplayTimeline;
 import com.openggf.sprites.playable.PlayablePuppet;
-import com.openggf.game.internal.EntryPreparation;
 import com.openggf.platform.EngineThreads;
 import com.openggf.stageplay.StageplayScene;
 import java.util.concurrent.CompletableFuture;
@@ -158,7 +157,7 @@ public final class StageplayResources implements AutoCloseable {
 
     /** The detached entry request owns a single preview until admission or cancellation.
      * Only its isolated world evaluates a picture early. Gameplay and audio still start on hold. */
-    public static final class Opening implements EntryPreparation, AutoCloseable {
+    public static final class Opening implements AutoCloseable {
         private final StageplayScene scene;
         private final StageplayPreviewAssets.Source assets;
         private StageplayOfflinePreview preview;
@@ -170,7 +169,7 @@ public final class StageplayResources implements AutoCloseable {
             assets = StageplayPreviewAssets.source(null, reader);
         }
 
-        @Override public void start() {
+        public void start() {
             if (retired || preview != null || "Dalvik".equals(System.getProperty("java.vm.name"))) return;
             var worker = new StageplayOfflinePreview(assets);
             ready = CompletableFuture.runAsync(
