@@ -67,7 +67,8 @@ class TestCdSpecialStageBands {
                     if (i == 0) renderer.drawWideSpecialStage(nativeFrame, false, null);
                     else renderer.drawWideSpecialStage(wideFrame, i == 2, () -> { });
                     if (batched && profile != null) {
-                        assertTrue(profile.draws() < (i == 0 ? 10 : 16), "avoid a draw for each line");
+                        // A wide picture's counters stand in three places of their own, in both priorities.
+                        assertTrue(profile.draws() < (i == 0 ? 10 : 22), "avoid a draw for each line: " + profile.draws());
                     }
                 }
                 pixels[i] = ScreenshotCapture.captureFramebuffer(1350, 768).pixels();
