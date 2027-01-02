@@ -18,6 +18,17 @@ public interface DormantObjectFormation {
         default boolean awaitingFirstDisplay() { return false; }
     }
 
+    /**
+     * ObjPosLoad can admit an already drawable root after ExecuteObjects.
+     * Keep its pieces together in the extra width until its first turn.
+     */
+    static boolean inMargin(ObjectServices services, int x) {
+        var manager = services.objectManager();
+        if (manager == null || !manager.dormantLayer.active()) return false;
+        var camera = manager.camera();
+        return x < camera.getX() || x >= camera.getX() + camera.getWidth();
+    }
+
     /** Objects read the angle before the level loop adds the signed delta. */
     static int swingPhase() {
         int value = com.openggf.game.OscillationManager.getWord(0x18);

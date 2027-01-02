@@ -296,6 +296,10 @@ public class Sonic1SpikedPoleHelixObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (!spikeChildrenSpawned && DormantObjectFormation.inMargin(services(), spawn.x())) {
+            drawHelix();
+            return;
+        }
         PatternSpriteRenderer renderer = getRenderer(ObjectArtKeys.SPIKED_POLE_HELIX);
         if (renderer == null) return;
 

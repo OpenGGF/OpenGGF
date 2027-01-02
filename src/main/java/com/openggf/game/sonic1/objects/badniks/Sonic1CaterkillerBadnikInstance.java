@@ -734,24 +734,30 @@ public class Sonic1CaterkillerBadnikInstance extends AbstractBadnikInstance
     @Override
     public List<Part> dormantParts() {
         // Cat_Main .loopCreateBodySegments: three pieces, frame 8, behind the head.
+        return List.of(new Part(spawn, getPriorityBucket(), getTileOcclusionPaletteMask(), 0, this::drawHead),
+                new Part(spawn, 5, getTileOcclusionPaletteMask(), BODY_SEGMENT_COUNT * SEGMENT_SPACING,
+                        this::drawInitialBody));
+    }
+
+    private void drawInitialBody() {
+        var renderer = getRenderer(ObjectArtKeys.CATERKILLER);
+        if (renderer == null) return;
         int spacing = facingLeft ? SEGMENT_SPACING : -SEGMENT_SPACING;
-        return List.of(new Part(spawn, getPriorityBucket(), getTileOcclusionPaletteMask(), 0,
-                        () -> appendRenderCommands(List.of())),
-                new Part(spawn, 5, getTileOcclusionPaletteMask(), BODY_SEGMENT_COUNT * SEGMENT_SPACING, () -> {
-                    var renderer = getRenderer(ObjectArtKeys.CATERKILLER);
-                    if (renderer == null) return;
-                    for (int i = 1; i <= BODY_SEGMENT_COUNT; i++) {
-                        renderer.drawFrameIndex(8, currentX + i * spacing, currentY, !facingLeft, false);
-                    }
-                }));
+        for (int i = 1; i <= BODY_SEGMENT_COUNT; i++) {
+            renderer.drawFrameIndex(8, currentX + i * spacing, currentY, !facingLeft, false);
+        }
     }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (deleting) {
-            return;
+        if (deleting) return;
+        if (!initialized && DormantObjectFormation.inMargin(services(), spawn.x())) {
+            drawInitialBody();
         }
+        drawHead();
+    }
 
+    private void drawHead() {
         PatternSpriteRenderer renderer = getRenderer(ObjectArtKeys.CATERKILLER);
         if (renderer == null) return;
 

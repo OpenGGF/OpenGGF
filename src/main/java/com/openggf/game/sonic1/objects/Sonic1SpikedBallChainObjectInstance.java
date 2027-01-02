@@ -307,6 +307,10 @@ public class Sonic1SpikedBallChainObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (!childrenSpawned && DormantObjectFormation.inMargin(services(), spawn.x())) {
+            drawChain();
+            return;
+        }
         PatternSpriteRenderer renderer = getRenderer(artKey);
         if (renderer == null) return;
 
