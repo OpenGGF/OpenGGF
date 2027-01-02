@@ -7,6 +7,7 @@ import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.DormantObjectFormation;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectLifetimeOps;
@@ -57,7 +58,8 @@ import java.util.List;
  * <b>Disassembly reference:</b> docs/s1disasm/_incObj/57 Spiked Ball and Chain.asm
  */
 public class Sonic1SpikedBallChainObjectInstance extends AbstractObjectInstance
-        implements TouchResponseProvider, SpawnRomZoneRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements TouchResponseProvider, SpawnRomZoneRewindRecreatable, ObjectVisualFacing.NonDirectional,
+        DormantObjectFormation.Linked {
 
 // SBall angular phase positions radial balls and a mounting base; none has horizontal facing.
 
@@ -286,7 +288,29 @@ public class Sonic1SpikedBallChainObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public List<Part> dormantParts() {
+        // Unlike Swing_Move this angle belongs to the slot. Its first turn
+        // adds speed before displaying the ball and the chain.
+        angle = (angle + speed) & 0xffff;
+        updatePositions();
+        return List.of(new Part(spawn, getPriorityBucket(), getTileOcclusionPaletteMask(),
+                elementRadius[elementCount - 1], this::drawChain));
+    }
+
+    private void drawChain() {
+        var renderer = getRenderer(artKey);
+        if (renderer == null) return;
+        for (int i = elementCount - 1; i >= 0; i--) {
+            renderer.drawFrameIndex(elementFrame[i], elementX[i], elementY[i], false, false);
+        }
+    }
+
+    @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (!childrenSpawned && DormantObjectFormation.inMargin(services(), spawn.x())) {
+            drawChain();
+            return;
+        }
         PatternSpriteRenderer renderer = getRenderer(artKey);
         if (renderer == null) return;
 

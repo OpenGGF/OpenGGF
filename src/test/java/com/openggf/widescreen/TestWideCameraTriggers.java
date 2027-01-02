@@ -65,6 +65,19 @@ class TestWideCameraTriggers {
 
     @Test
     @RequiresRom(SonicGame.SONIC_3K)
+    void iceCapActTwoStartsWithTheOutdoorColoursInEdge() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(400, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_ICZ, 1, settings);
+            session.step(IDLE);
+            var background = GameServices.level().getCurrentLevel().getPalette(3);
+            // ICZ2_SetOutdoorsPal writes $EEA here. The Act 1 approach uses $CC6.
+            assertEquals(0xEEA, PaletteWriteSupport.segaWordFromColor(background.getColor(2)));
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
     void landingInFrontOfRobotnikStartsTheLaunchBaseCollapse() throws Exception {
         var settings = edgeStart(800, 0x3B60, 0x4C0, false);
         try (var session = new GameplayCaptureSession(settings)) {

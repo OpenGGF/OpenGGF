@@ -74,6 +74,7 @@ final class DormantObjectLayer {
     /** A formation's anchor can be offscreen while one of its children is visible. */
     private static final class FormationBucket {
         final List<DormantObjectFormation.Part> parts = new ArrayList<>();
+        List<SpriteSlotEmission> single;
         int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE;
         int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
 
@@ -90,10 +91,10 @@ final class DormantObjectLayer {
 
         private void add(DormantObjectFormation.Part part) {
             parts.add(part);
-            minX = Math.min(minX, part.x());
-            maxX = Math.max(maxX, part.x());
-            minY = Math.min(minY, part.y());
-            maxY = Math.max(maxY, part.y());
+            minX = Math.min(minX, part.x() - part.reach());
+            maxX = Math.max(maxX, part.x() + part.reach());
+            minY = Math.min(minY, part.y() - part.reach());
+            maxY = Math.max(maxY, part.y() + part.reach());
         }
 
         boolean intersects(int left, int right, int top, int bottom, int wrap) {
@@ -118,7 +119,10 @@ final class DormantObjectLayer {
         }
 
         boolean contains(ObjectPopulation population, ObjectSpawn spawn, boolean formation) {
-            if (population.placed.containsKey(spawn)) return true;
+            ObjectInstance root = population.placed.get(spawn);
+            if (root != null) {
+                return !(root instanceof DormantObjectFormation.Linked linked && linked.awaitingFirstDisplay());
+            }
             int index = spawn.layoutIndex();
             if (index < 0) return false;
             if (!placedIndexed) {
@@ -510,7 +514,18 @@ final class DormantObjectLayer {
 
     private void indexFrame(Frame frame, int poseIndex) {
         for (int i = 0; i < BUCKET_COUNT; i++) {
-            if (frame.drawsIn(i)) posesByBucket[i].set(poseIndex);
+            if (!frame.drawsIn(i)) continue;
+            posesByBucket[i].set(poseIndex);
+            // A whole swing occupies one presentation slot. Reuse its draw
+            // and the singleton list even when only its far end is visible.
+            if (frame.formations() != null) {
+                var group = frame.formations()[i];
+                if (group.parts.size() == 1 && group.single == null) {
+                    var part = group.parts.getFirst();
+                    group.single = List.of(new SpriteSlotEmission(SLOT_BASE + poseIndex, part.bucket(),
+                            part.tileOcclusionPaletteMask(), part.draw()));
+                }
+            }
         }
     }
 
@@ -571,7 +586,8 @@ final class DormantObjectLayer {
                 continue;
             }
             Frame frame = frameFor(pose);
-            if (!frame.drawsIn(index) || liveLayout.contains(population, spawn, formation != null)
+            if (!frame.drawsIn(index) || liveLayout.contains(population, spawn,
+                    formation != null && !(frame.instance() instanceof DormantObjectFormation.Linked))
                     || manager.placement.isRetiredForPresentation(spawn)
                     || manager.placement.isPassedByLoader(spawn)) continue;
             int slot = SLOT_BASE + poseIndex;
@@ -579,12 +595,21 @@ final class DormantObjectLayer {
                 for (int i = 0; i < formation.parts.size(); i++) {
                     var part = formation.parts.get(i);
                     int x = part.x();
-                    if (x < viewLeft || x >= viewRight
+                    int reach = part.reach();
+                    if (x + reach < viewLeft || x - reach >= viewRight
                             || (x >= nativeLeft && x < nativeRight)
-                            || !withinRows(part.y(), top, bottom, wrap) || !part.visible().getAsBoolean()) continue;
+                            || !withinRows(part.y(), top - reach, bottom + reach, wrap) || !part.visible().getAsBoolean()) continue;
+                    if (!greyscale && formation.single != null && merged == null && external.isEmpty()) {
+                        external = formation.single;
+                        continue;
+                    }
                     if (merged == null) merged = new ArrayList<>(external);
-                    merged.add(new SpriteSlotEmission(slot, bucket, part.tileOcclusionPaletteMask(),
-                            greyscale ? () -> withDormantStyle(graphics, true, part.draw()) : part.draw()));
+                    if (!greyscale && formation.single != null) {
+                        merged.add(formation.single.getFirst());
+                    } else {
+                        merged.add(new SpriteSlotEmission(slot, bucket, part.tileOcclusionPaletteMask(),
+                                greyscale ? () -> withDormantStyle(graphics, true, part.draw()) : part.draw()));
+                    }
                 }
                 continue;
             }
