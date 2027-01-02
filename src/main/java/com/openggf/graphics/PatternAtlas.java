@@ -25,7 +25,7 @@ public class PatternAtlas {
     private static final Logger LOGGER = Logger.getLogger(PatternAtlas.class.getName());
 
     public static final int TILE_SIZE = Pattern.PATTERN_WIDTH;
-    private static final float UV_INSET_PIXELS = 0.01f;
+    static final float UV_INSET_PIXELS = 0.01f;
     private static final int MAX_ATLASES = 2;
     private static final int NATIVE_PATTERN_ID_MAX = 0x7FF;
     private static final int GOVERNED_RANGE_ALIGNMENT = 0x1000;
