@@ -300,8 +300,9 @@ public class RenderOrderTest {
                 "the native ring-list profile emits its rows before object buckets");
         assertTrue(preparation.contains("var attractedRings = objectPass == null || ringManager == null ? null"
                         + " : ringAccess(ringManager);")
-                        && preparation.contains("objectPass.draw(bucket, attractedRings == null ? java.util.List.of()"
-                        + " : attractedRings.slottedAttracted(bucket));"),
+                        && preparation.contains("objectPass.draw(bucket, lm.runway.withRemnants(bucket, satAccess,")
+                        && preparation.contains("attractedRings == null ? java.util.List.of()"
+                        + " : attractedRings.slottedAttracted(bucket)));"),
                 "physical ring slots join the matching object bucket instead of a late global draw");
         int fallbackGuard = preparation.indexOf(
                 "if (placedRings == null || placedRings == PlacedRings.OBJECT_SLOTS_WITH_LAYOUT_MARGINS)");
