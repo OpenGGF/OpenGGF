@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.specialstage.look.modern;
 
+import com.openggf.game.sonic2.specialstage.look.HalfpipePath;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
 import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.modern.Brush;
@@ -34,10 +35,10 @@ final class Track {
 
     Track(Scene scene) throws IOException {
         this.scene = scene;
-        pipe = scene.brush("modern/pipe.vert", "modern/pipe.frag");
-        rail = scene.brush("modern/rail.vert", "modern/rail.frag");
-        metal = scene.brush("modern/metal.vert", "modern/metal.frag");
-        lamp = scene.brush("modern/lamp.vert", "modern/lamp.frag");
+        pipe = scene.brush("halfpipe/pipe.vert", "halfpipe/pipe.frag");
+        rail = scene.brush("halfpipe/rail.vert", "halfpipe/rail.frag");
+        metal = scene.brush("halfpipe/metal.vert", "halfpipe/metal.frag");
+        lamp = scene.brush("halfpipe/lamp.vert", "halfpipe/lamp.frag");
         float[] shape = Shapes.pipe(BEHIND, AHEAD, PER_PICTURE);
         row = shape.length / 4 / ((BEHIND + AHEAD) * PER_PICTURE);
         pipeMesh = scene.keep(new LookKit.Mesh(4)).vertices(shape);
@@ -60,7 +61,7 @@ final class Track {
 
     /** The pipe and all that lies on it, either the solid part or, for {@link Scene#last}, the stretch that comes out of the night. */
     void draw() {
-        Path path = scene.path;
+        HalfpipePath path = scene.path;
         double base = scene.base;
         list.clear();
         if (!scene.last) {
@@ -110,7 +111,7 @@ final class Track {
     }
 
     private void arches() {
-        Path path = scene.path;
+        HalfpipePath path = scene.path;
         list.clear();
         fittings.clear();
         for (int h = path.hoopFrom(scene.base + AHEAD) - 1; h >= 0 && path.hoops[h] - scene.frame.s >= 0.25; h--) {

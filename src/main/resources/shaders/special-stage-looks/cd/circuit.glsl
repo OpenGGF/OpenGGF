@@ -8,7 +8,7 @@ uniform sampler2D uSurfaces, uDistant, uSkyMirror;
 const vec3 SUN = vec3(0.44, -0.50, 0.745);
 const float SEA = 9.0, KERB = 3.2;
 
-float reliefAt(float range) { return 1.0 / (1.0 + sq(range / 420.0)); }
+float reliefAt(float range) { return 1.0 / (1.0 + range * range / (420.0 * 420.0)); }
 
 vec2 turn(vec2 p, int quarter)
 {

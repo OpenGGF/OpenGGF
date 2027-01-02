@@ -1,7 +1,5 @@
-package com.openggf.game.sonic2.specialstage.look.modern;
+package com.openggf.game.sonic2.specialstage.look;
 
-import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
 import com.openggf.game.specialstage.look.LookKit;
 
 import java.nio.FloatBuffer;
@@ -10,27 +8,26 @@ import java.util.Arrays;
 import static com.openggf.platform.gl.GL.*;
 
 /**
- * The track near the camera and what stands on it, for shaders that include {@code modern/track.glsl}. Every place is
+ * The track near the camera and what stands on it, for shaders that include {@code halfpipe/track.glsl}. Every place is
  * worked out once, when it first comes within reach. A picture mostly copies what is there already, which is quick even
  * on a phone that has been busy with something else.
  */
-final class Path implements LookKit.Resource {
+public final class HalfpipePath implements LookKit.Resource {
     private static final int GL_RGBA32F = 0x8814;
     /** Samples to a picture of track, and how many pictures before its start the path begins. */
-    static final int FINE = 8;
-    private static final int LEAD = 8;
+    private static final int FINE = 8, LEAD = 8;
     /** The rows of the texture, four numbers to a sample: position, right, up, forward, hoops, arrows and rails. */
     private static final int ROWS = 7, HOOPS = 4, ARROWS = 5, RAILS = 6;
 
-    final int samples, texture = glGenTextures();
-    /** The first sample's place, past the picture's base. */
-    float first;
+    public final int texture = glGenTextures();
     /** Every hoop from the start of the path to the end of the second lap, and how many pipe radii there are to a picture at each. */
-    double[] hoops, units;
+    public double[] hoops, units;
     /** Every rail: where it starts, then where it ends. */
-    double[] rails;
+    public double[] rails;
 
-    private final int behind;
+    private final int behind, samples;
+    /** The first sample's place, past the picture's base. */
+    private float first;
     private final float[] stretch;
     private final FloatBuffer upload;
     private final HalfpipeTrack.Pose pose = new HalfpipeTrack.Pose();
@@ -43,7 +40,7 @@ final class Path implements LookKit.Resource {
     private double[][] arrows;
 
     /** How many pictures behind and ahead of the camera to cover. */
-    Path(int behind, int ahead) {
+    public HalfpipePath(int behind, int ahead) {
         this.behind = behind;
         samples = (behind + ahead) * FINE + 2;
         stretch = new float[samples * 4 * ROWS];
@@ -54,7 +51,7 @@ final class Path implements LookKit.Resource {
     }
 
     /** {@code base} is where the shaders count from. */
-    void update(HalfpipeFrame frame, double base) {
+    public void update(HalfpipeFrame frame, double base) {
         if (frame.track != track) begin(frame.track);
         int at = (int) Math.floor((frame.s - behind) * FINE);
         first = (float) ((double) at / FINE - base);
@@ -73,6 +70,11 @@ final class Path implements LookKit.Resource {
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, samples, ROWS, 0, GL_RGBA, GL_FLOAT, upload);
+    }
+
+    /** Tells a program which stretch of the track {@link #texture} holds now. */
+    public void range(LookKit.Program program, String name) {
+        program.set(name, first, FINE, samples - 1);
     }
 
     private void begin(HalfpipeTrack newTrack) {
@@ -108,7 +110,7 @@ final class Path implements LookKit.Resource {
     }
 
     /** The number of the first hoop at {@code s} or after it. */
-    int hoopFrom(double s) {
+    public int hoopFrom(double s) {
         int found = Arrays.binarySearch(hoops, s);
         return found < 0 ? -found - 1 : found;
     }

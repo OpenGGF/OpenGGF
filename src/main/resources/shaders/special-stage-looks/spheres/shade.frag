@@ -6,10 +6,10 @@ flat in vec3 vCentre;
 flat in vec4 vStands;
 flat in vec3 vSize;
 flat in float vStays;
-flat in vec4 vGlow;
+flat in mediump vec4 vGlow;
 flat in float vRed;
-uniform vec3 uStone;
-out vec4 outColour;
+uniform mediump vec3 uStone;
+out mediump vec4 outColour;
 
 // What a ball does to the glazed ground below it: shade, the lamp's shadow, and its own image upside down.
 void main()
@@ -37,11 +37,13 @@ void main()
     float d = b * b - (1.0 + dot(ray, ray)) * c;
     vec3 way = vec3(ray.x, -yz.x, yz.y);
     vec3 look = way * (c / (b + sqrt(max(0.0, d))));   // from the camera to the ground
-    vec3 q = (look - vCentre) / vSize.x;
+    vec3 q = (look - vCentre) / vSize.x, up = normalize(look + vec3(0.0, uEye.x, -uEye.y));
+    float above = smoothstep(0.0, 2.0, insideBall(vAt));
+    precision mediump float;
     float dark = 1.0 - daylight(q);
     dark *= 1.0 - smoothstep(1.9, 2.3, reach * 2.3);
 
-    float ground = smoothstep(0.0, 2.0, insideBall(vAt)) * vDetail.y * vStays;
+    float ground = above * vDetail.y * vStays;
     if (type == 4.0) {
         // A ring stands on one point of its rim.
         float foot = exp(-1.9 * max(0.0, dot(q, q) - 1.0));
@@ -64,10 +66,9 @@ void main()
     spot *= type < 3.0 ? 0.68 : 0.0;
 
     // The line of sight after the glaze. The image is sharp at the foot and fades with height.
-    vec3 up = normalize(look + vec3(0.0, uEye.x, -uEye.y));
     way = normalize(way);
-    vec3 sight = reflect(way, up);
-    float along = -dot(q, sight);
+    highp vec3 sight = reflect(way, up);
+    highp float along = -dot(q, sight);
     float miss = length(q + sight * along);
     float soft = 0.03 + 0.10 * max(0.0, along);
     float image = (1.0 - smoothstep(1.0 - soft, 1.0 + soft, miss)) * step(0.0, along);

@@ -55,8 +55,7 @@ public final class HalfpipePictures {
                 for (int axis = 0; axis < 3; axis++) camera.eye[axis] += camera.right[axis] * view.right + camera.up[axis] * view.up;
                 camera.aim(camera.heading + view.heading, camera.pitch + view.pitch);
                 glViewport(i % ACROSS * dots, i / ACROSS * LINES, dots, LINES);
-                pipe.draw(frame, new LookTarget(0, 0, 0, dots, LINES, dots * 2 * LookTarget.H32_PIXEL_ASPECT, 0, LookTarget.H32_PIXEL_ASPECT),
-                        false, view.ring);
+                pipe.original(frame, new LookTarget(0, 0, 0, dots, LINES, dots * 2 * LookTarget.H32_PIXEL_ASPECT, 0, LookTarget.H32_PIXEL_ASPECT), view.ring);
             }
             glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
         }

@@ -16,14 +16,8 @@ import static com.openggf.game.soniccd.special.CdSpecialStageSession.FRAMES_PER_
  */
 final class CdLookMotion extends LookMotion<CdLookMotion.Row> {
     record Row(int number, Tick from, Tick to, int part) {}
-    private double last = Double.NaN;
 
     CdLookMotion() { super(60, 2); }
-
-    @Override public void reset() {
-        super.reset();
-        last = Double.NaN;
-    }
 
     /** A new pair starts on the second wait, four frames after the update on the left. */
     void accept(int number, Tick from, Tick to, int part, double now) {
@@ -31,16 +25,8 @@ final class CdLookMotion extends LookMotion<CdLookMotion.Row> {
         remember(new Row(number, from, to, part), now);
     }
 
-    void follow(double now) {
-        // A comparison film draws the two views of one moment in succession.
-        if (newest() != null && now != last) {
-            advance(now);
-            last = now;
-        }
-    }
-
     CdLookFrame show(double now, List<Actor> counters) {
-        follow(now);
+        advance(now);
         // The nanosecond clock can be just below a whole wait.
         long index = Math.min(newest, (long) (shown + 1e-6));
         Row row = tick(index);
@@ -57,7 +43,12 @@ final class CdLookMotion extends LookMotion<CdLookMotion.Row> {
         float[] scroll = new float[a.scroll().length];
         for (int i = 0; i < scroll.length; i++) {
             float start = a.scroll()[i];
-            scroll[i] = (float) (start + Math.IEEEremainder(b.scroll()[i] - start, 512) * t);
+            double move = Math.IEEEremainder(b.scroll()[i] - start, 512);
+            // SS5's red ribs look the same after sixteen steps. ApplyBGScroll_SS5
+            // (scddisasm/src/Special Stage/Main.asm:1413-1458) then goes back by fifteen,
+            // 57 dots or more, where no backdrop moves by more than 24. Take the sixteenth.
+            if (Math.abs(move) > 40) move /= -15;
+            scroll[i] = (float) (start + move * t);
         }
 
         List<Flight> flights = new ArrayList<>(a.flights().size());

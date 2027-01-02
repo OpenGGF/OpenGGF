@@ -15,7 +15,7 @@ const int STEEL = 0, RUBBER = 1, LAMP = 2, BLUE = 3, BRIGHT = 4, BOLT = 5,
 bool underStone(vec3 ray)
 {
     vec2 at = vPosition.xy - ray.xy * (vPosition.z - 0.9 * reliefAt(length(ray.xy))) / ray.z - vPlace.xy;
-    return vPart.x == 3 ? dot(at, at) > sq(23.85) : max(abs(at.x), abs(at.y)) > 13.4;
+    return vPart.x == 3 ? dot(at, at) > (23.85 * 23.85) : max(abs(at.x), abs(at.y)) > 13.4;
 }
 
 void main()
@@ -43,7 +43,8 @@ void main()
         gloss = 0.41;
     } else if (finish == LAMP) {
         // Four bulbs behind the frosted plate.
-        float bulbs = exp(-sq(mod(vLocal.x, 7.0) - 3.5) / 5.0 - sq(vLocal.y) / 9.0);
+        float d = mod(vLocal.x, 7.0) - 3.5;
+        float bulbs = exp(-d * d / 5.0 - vLocal.y * vLocal.y / 9.0);
         float edge = smoothstep(11.6, 13.6, abs(vLocal.x)), top = smoothstep(0.1, 0.9, n.z);
         base = mix(vec3(0.30), lin(uLamp), 0.7) * 0.5;
         glow = lin(uLamp) * mix(0.34, (0.55 + 0.37 * bulbs) * (1.0 - edge * 0.25), top) + 0.14 * bulbs * top;

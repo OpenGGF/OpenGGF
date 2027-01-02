@@ -5,28 +5,31 @@ import com.openggf.control.MenuInput;
 import com.openggf.graphics.PixelFont;
 import com.openggf.platform.PerformanceReport;
 import com.openggf.i18n.UiMessages;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /** Touch-host pause panel and its confirmation, with one geometry for drawing and taps. */
 public final class TouchPauseMenu {
-    public enum Action { NONE, RESUME, SETTINGS, LEAVE, SHARE }
+    public enum Action { NONE, RESUME, DISPLAY, SETTINGS, LEAVE, SHARE }
 
     private static final int WIDTH = 216;
     private static final int ROW_HEIGHT = 26;
     private static final int PAD = 12;
     private boolean confirmingLoss;
     private final PerformanceReport.ShareOffer offer;
+    private final Supplier<String> display;
     private boolean shareAvailable;
     private int selectedRow;
 
-    public TouchPauseMenu() {
-        var host = PerformanceReport.host();
-        offer = host == null ? null : host.pauseOffer();
-        refreshReport();
+    /** @param display says how the special stage on the screen is drawn, or is null when there is nothing to change */
+    public TouchPauseMenu(Supplier<String> display) {
+        this(PerformanceReport.host() == null ? null : PerformanceReport.host().pauseOffer(), display);
     }
 
-    TouchPauseMenu(PerformanceReport.ShareOffer offer) {
+    TouchPauseMenu(PerformanceReport.ShareOffer offer, Supplier<String> display) {
         this.offer = offer;
+        this.display = display;
         refreshReport();
     }
 
@@ -36,19 +39,11 @@ public final class TouchPauseMenu {
         if (confirmingLoss) {
             return row == 0 ? back() : Action.LEAVE;
         }
-        return switch (row) {
-            case 0 -> Action.RESUME;
-            case 1 -> Action.SETTINGS;
-            case 2, 3 -> {
-                if (row == 2 && shareAvailable) yield Action.SHARE;
-                if (!suspendable) {
-                    confirmingLoss = true;
-                    selectedRow = 0;
-                }
-                yield suspendable ? Action.LEAVE : Action.NONE;
-            }
-            default -> Action.NONE;
-        };
+        Action action = rows().get(row);
+        if (action != Action.LEAVE || suspendable) return action;
+        confirmingLoss = true;
+        selectedRow = 0;
+        return Action.NONE;
     }
 
     public Action back() {
@@ -97,24 +92,25 @@ public final class TouchPauseMenu {
                 MenuChrome.compact(font, line, (width - MenuChrome.compactWidth(line)) / 2, textY, MenuChrome.AMBER);
                 textY += layout.descriptionPitch();
             }
-            List<String> labels = confirmingLoss
-                    ? List.of(UiMessages.text("touch.pause.stay"), UiMessages.text("touch.pause.main_menu"))
-                    : shareAvailable ? List.of(UiMessages.text("touch.pause.resume"), UiMessages.text("touch.pause.settings"),
-                            UiMessages.text("performance.share"), UiMessages.text("touch.pause.main_menu"))
-                    : List.of(UiMessages.text("touch.pause.resume"), UiMessages.text("touch.pause.settings"),
-                            UiMessages.text("touch.pause.main_menu"));
-            for (int i = 0; i < labels.size(); i++) {
+            List<Action> rows = confirmingLoss ? List.of(Action.NONE, Action.LEAVE) : rows();
+            for (int i = 0; i < rows.size(); i++) {
                 int rowY = layout.firstRow() + i * ROW_HEIGHT;
-                MenuChrome.button(font, x + PAD, rowY, WIDTH - 2 * PAD, ROW_HEIGHT - 4,
-                        labels.get(i), i == selectedRow, i == 0, 0);
-                MenuChrome.Icon icon = confirmingLoss
-                        ? (i == 0 ? MenuChrome.Icon.CHECK : MenuChrome.Icon.WARNING)
-                        : switch (i) {
-                            case 0 -> MenuChrome.Icon.PLAY;
-                            case 1 -> MenuChrome.Icon.GEAR;
-                            case 2 -> shareAvailable ? MenuChrome.Icon.INFO : MenuChrome.Icon.CARTRIDGE;
-                            default -> MenuChrome.Icon.CARTRIDGE;
-                        };
+                MenuChrome.button(font, x + PAD, rowY, WIDTH - 2 * PAD, ROW_HEIGHT - 4, switch (rows.get(i)) {
+                    case NONE -> UiMessages.text("touch.pause.stay");
+                    case RESUME -> UiMessages.text("touch.pause.resume");
+                    case DISPLAY -> display.get();
+                    case SETTINGS -> UiMessages.text("touch.pause.settings");
+                    case SHARE -> UiMessages.text("performance.share");
+                    case LEAVE -> UiMessages.text("touch.pause.main_menu");
+                }, i == selectedRow, i == 0, 0);
+                MenuChrome.Icon icon = switch (rows.get(i)) {
+                    case NONE -> MenuChrome.Icon.CHECK;
+                    case RESUME -> MenuChrome.Icon.PLAY;
+                    case DISPLAY -> MenuChrome.Icon.FILM;
+                    case SETTINGS -> MenuChrome.Icon.GEAR;
+                    case SHARE -> MenuChrome.Icon.INFO;
+                    case LEAVE -> confirmingLoss ? MenuChrome.Icon.WARNING : MenuChrome.Icon.CARTRIDGE;
+                };
                 MenuChrome.icon(font, icon, x + PAD + 9, rowY + 8,
                         i == 0 ? MenuChrome.GOLD : confirmingLoss ? MenuChrome.AMBER : MenuChrome.CYAN);
             }
@@ -129,8 +125,15 @@ public final class TouchPauseMenu {
         shareAvailable = available;
     }
 
+    private List<Action> rows() {
+        List<Action> rows = new ArrayList<>(List.of(Action.RESUME, Action.SETTINGS, Action.LEAVE));
+        if (shareAvailable) rows.add(2, Action.SHARE);
+        if (display.get() != null) rows.add(1, Action.DISPLAY);
+        return rows;
+    }
+
     private int rowCount() {
-        return confirmingLoss ? 2 : shareAvailable ? 4 : 3;
+        return confirmingLoss ? 2 : rows().size();
     }
 
     private Layout layout() {

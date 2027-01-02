@@ -1,5 +1,5 @@
 // Black lacquer with a blue belly, white steel spikes, and a red eye that watches the player.
-#include "modern/scene.glsl"
+#include "halfpipe/scene.glsl"
 in vec3 vNormal;
 in vec3 vEye;
 in vec3 vOwn;

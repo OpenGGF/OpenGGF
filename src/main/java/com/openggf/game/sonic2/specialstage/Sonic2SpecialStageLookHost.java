@@ -43,7 +43,7 @@ import static com.openggf.game.sonic2.specialstage.Sonic2SpecialStageSlotPool.Re
  * behind the white screen that a stage loads behind. Every later switch then costs one ordinary picture and carries
  * straight on.</p>
  */
-final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
+final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame, HalfpipeMotion> {
     /** Obj5A_MapUnc_35E1E's pictures. 10 and 11 are half letters that the ROM never shows alone. */
     private static final String MESSAGE_LETTERS = "GETRINSCOL\0\0PAYMW!";
     private static final double SECONDS_PER_UPDATE = 1 / 39.0;
@@ -51,7 +51,6 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
     private static final double ROLL_OUT = 0.8;
 
     private final Sonic2SpecialStageManager stage;
-    private final HalfpipeMotion motion = new HalfpipeMotion();
     private final Sonic2SpecialStageFlights flights = new Sonic2SpecialStageFlights();
     private final LookImages images = new LookImages();
     private HalfpipeTrack track;
@@ -62,7 +61,7 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
     private boolean wide;
 
     Sonic2SpecialStageLookHost(Sonic2SpecialStageManager stage) {
-        super(LookTarget.H32_PIXEL_ASPECT, 112, PlainLook::new, ModernLook::new);
+        super(new HalfpipeMotion(), LookTarget.H32_PIXEL_ASPECT, 112, PlainLook::new, ModernLook::new);
         this.stage = stage;
         Arrays.fill(timeAt, Float.NaN);
     }
@@ -76,10 +75,6 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
         if (!canDraw(graphics)) return;
         if (following()) capture(graphics);
         else if (wideScreen()) flights.follow(stage.getNativeRenderStates(), stage.lookUpdate());
-    }
-
-    void paused(boolean paused) {
-        motion.paused(paused);
     }
 
     private boolean wideScreen() {
@@ -117,7 +112,6 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
     @Override public void close(GraphicsManager graphics) {
         super.close(graphics);
         track = null;
-        motion.reset();
         flights.clear();
         images.clear();
         Arrays.fill(timeAt, Float.NaN);

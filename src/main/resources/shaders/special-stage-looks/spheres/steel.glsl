@@ -1,3 +1,5 @@
+precision mediump float;
+
 // Smooth noise from -1 to 1.
 float grains(vec2 p)
 {
@@ -16,10 +18,10 @@ vec3 polished(Ball b, vec3 w)
 
 // The bumper: a ball of blasted steel, and in it a star of red enamel with a polished rim. Each arm has a ridge along
 // its middle. The star stays upright even when the ground turns.
-vec3 steel(Ball b, vec3 m, vec3 even, float w, float tilt)
+vec3 steel(Ball b, highp vec3 m, vec3 even, float w, float tilt)
 {
     const float FIFTH = 2.0 * PI / 5.0, GRAIN = 0.022;
-    vec2 p = onBall(m, tilt) * 1.03;
+    highp vec2 p = onBall(m, tilt) * 1.03;
     // The blasting leaves it dull, in fine grains. Light from every side runs together.
     float wide = max(length(dFdx(p)), length(dFdy(p))) / GRAIN;
     vec2 rough = vec2(grains(p / GRAIN), grains(p / GRAIN + 57.3)) * (1.0 - smoothstep(0.40, 1.00, wide)) * 0.10;
@@ -46,3 +48,5 @@ vec3 steel(Ball b, vec3 m, vec3 even, float w, float tilt)
     red += vec3(1.0, 0.75, 0.70) * (0.10 * pow(shine, 8.0) + 0.22 * pow(shine, 60.0));
     return mix(c, red, cover(d, pixel));
 }
+
+precision highp float;

@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.specialstage.look.modern;
 
 import com.openggf.game.sonic2.specialstage.look.HalfpipeCamera;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
+import com.openggf.game.sonic2.specialstage.look.HalfpipePath;
 import com.openggf.game.specialstage.look.LookArt;
 import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
@@ -14,14 +15,14 @@ import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.RINGS;
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.STRIPE;
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.YELLOW;
 
-/** The half-pipe's camera, and its track for shaders that include {@code modern/scene.glsl}. */
+/** The half-pipe's camera, and its track for shaders that include {@code halfpipe/scene.glsl}. */
 final class Scene extends ModernScene<HalfpipeFrame> {
     /** How much track there is, in pictures behind and ahead of the camera, and into how many rows each is cut. */
     static final int BEHIND = 1, AHEAD = 32, PER_PICTURE = 4;
     /** From here on the track comes out of the night: it is drawn over the sky, and clearer the nearer it is. */
     static final int LAST = 25;
 
-    final Path path = keep(new Path(BEHIND + 1, AHEAD + 4));
+    final HalfpipePath path = keep(new HalfpipePath(BEHIND + 1, AHEAD + 4));
     /** Shaders measure along the track from here, a little before the camera, to keep their numbers small. */
     double base;
     /** True while the last stretch of the track is drawn. */
@@ -44,7 +45,7 @@ final class Scene extends ModernScene<HalfpipeFrame> {
         texture("uSkyRamp", sky.texture);
         texture("uNoise", keep(new Noise()).texture);
         beyond = texture("uBeyond", 0);
-        fact("uTrackRange", (program, name) -> program.set(name, path.first, Path.FINE, path.samples - 1));
+        fact("uTrackRange", path::range);
         fact("uNow", (program, name) -> program.set(name, (float) (frame.s - base)));
         fact("uEnd", (program, name) -> program.set(name, (float) (frame.s - base + AHEAD - 0.3)));
         fact("uWave", (program, name) -> program.set(name, (float) wave, (float) waveLight));

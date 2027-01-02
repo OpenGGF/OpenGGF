@@ -13,8 +13,7 @@ import java.util.function.Supplier;
 import static com.openggf.game.soniccd.special.CdLookFrame.*;
 
 /** Follows the CD program's sprite copy. The stage never reads this history. */
-final class CdLookHost extends LookHost<CdLookFrame> {
-    private final CdLookMotion motion = new CdLookMotion();
+final class CdLookHost extends LookHost<CdLookFrame, CdLookMotion> {
     private CdSpecialStageSession game;
     private CdLookPictures pictures;
     private CdLookMap map;
@@ -22,10 +21,10 @@ final class CdLookHost extends LookHost<CdLookFrame> {
     private CdLookPose.History history = new CdLookPose.History();
     private List<Actor> copied;
     private int margin;
-    private boolean paused, ready, sampled;
+    private boolean ready;
 
     CdLookHost(Supplier<CdSpecialStageSession> session) {
-        super(1, CdSpecialStageScreen.HEIGHT, () -> plain(session.get()), () -> new CdModernLook(session.get()));
+        super(new CdLookMotion(), 1, CdSpecialStageScreen.HEIGHT, () -> plain(session.get()), () -> new CdModernLook(session.get()));
     }
 
     private static CdPlainLook plain(CdSpecialStageSession session) {
@@ -45,19 +44,14 @@ final class CdLookHost extends LookHost<CdLookFrame> {
         }
         if (current == null) resume();
         // Keep Original during the entry fade.
-        if (!ready && !paused) {
+        if (!ready && !paused()) {
             pictures.scenery(6);
             motion.follow(now());
             return false;
         }
         margin = width > 320 && "LEFT_EDGE".equals(GameServices.configuration()
                 .getString(SonicConfiguration.DISPLAY_HUD_ANCHOR)) ? (width - CdSpecialStageScreen.WIDTH) / 2 : 0;
-        // The picture that nobody sees takes a frame() as well, and that
-        // already advances the clock. Count this refresh only once.
-        sampled = false;
-        boolean drawn = draw(graphics, true, width);
-        if (!sampled) motion.follow(now());
-        return drawn;
+        return draw(graphics, true, width);
     }
 
     /** Start halfway through a turn, even on a first switch while paused. */
@@ -74,7 +68,7 @@ final class CdLookHost extends LookHost<CdLookFrame> {
                     List.of(), List.of(), game.screen().sceneryScroll(null));
         }
         if (previous == null) previous = current;
-        history.holding |= paused;
+        history.holding |= paused();
         copied = history.holding ? pictures.copied(game) : null;
         accept();
     }
@@ -101,7 +95,6 @@ final class CdLookHost extends LookHost<CdLookFrame> {
     @Override protected LookImage sky(GraphicsManager graphics) { return pictures.scenery(28); }
 
     @Override protected CdLookFrame frame(GraphicsManager graphics) {
-        sampled = true;
         CdLookFrame frame = motion.show(now(), pictures.counters(margin));
         if (copied != null) frame.actors = copied;
         return frame;
@@ -117,11 +110,6 @@ final class CdLookHost extends LookHost<CdLookFrame> {
             frame.palette[i * 3 + 2] = (colour.b & 255) / 255f;
         }
         System.arraycopy(frame.palette, 0, frame.plainPalette, 0, frame.plainPalette.length);
-    }
-
-    void paused(boolean paused) {
-        this.paused = paused;
-        motion.paused(paused);
     }
 
     CdLookPose.History contacts() { return new CdLookPose.History(history); }
@@ -140,7 +128,6 @@ final class CdLookHost extends LookHost<CdLookFrame> {
         pictures = null;
         map = null;
         game = null;
-        paused(false);
         rewind(null);
     }
 }

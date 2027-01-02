@@ -1,4 +1,5 @@
 // A ray through each pixel, using CdSpecialStageCamera's 256 columns.
+#include "common/crisp.glsl"
 uniform sampler2D uGrid;     // four stamp numbers meeting at each corner
 uniform sampler2D uAtlas;    // oriented 32x32 stamps in mirrored gutters
 uniform sampler2D uDistant;  // the whole map, from eight dots per texel
@@ -25,9 +26,7 @@ vec4 stamp(float slot, vec2 p, float level)
 vec4 patchColour(vec4 tiles, vec2 local, vec2 span, float level)
 {
     // Magnified dots have flat centres. Only the pixel straddling an edge blends.
-    vec2 width = min(span, vec2(1.0));
-    vec2 base = floor(local - 0.5) + 0.5;
-    vec2 q = base + clamp((local - base - 0.5) / width + 0.5, 0.0, 1.0);
+    vec2 q = crisp(local, min(span, vec2(1.0)));
     // A footprint may cross either or both stamp boundaries. Usually it crosses neither.
     vec2 f = clamp(local / span + 0.5, 0.0, 1.0);
     vec4 c = vec4(0.0);

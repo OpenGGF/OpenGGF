@@ -36,7 +36,7 @@ final class Sky {
 
     Sky(Scene scene) throws IOException {
         this.scene = scene;
-        sky = scene.brush("modern/sky.vert", "modern/sky.frag");
+        sky = scene.brush("halfpipe/sky.vert", "halfpipe/sky.frag");
         beyond = scene.keep(new LookKit.Canvas(false));
         scene.rehearse(true, sky, scene.screen::draw);
     }

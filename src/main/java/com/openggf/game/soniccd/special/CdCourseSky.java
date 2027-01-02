@@ -29,9 +29,9 @@ final class CdCourseSky implements LookKit.Resource {
     CdCourseSky(ModernScene<?> scene, LookArt art, int stage) throws IOException {
         fixed = stage == 7;
         screen = scene.screen;
-        paint = scene.keep(new LookKit.Program("common/fullscreen.vert", "cd/paint.frag"));
+        paint = scene.keep(new LookKit.Program("common/fullscreen.vert", "common/paint.frag"));
         sky = scene.keep(new LookKit.Program("cd/behind.vert", "cd/sky.frag"));
-        entries = LookKit.entries(art.sky());
+        entries = LookKit.entries(CdPlainLook.backed(art.sky()));
         offsets = glGenTextures();
         glBindTexture(GL_TEXTURE_2D, offsets);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RG32F, 128, 1, 0, GL_RG, GL_FLOAT, (FloatBuffer) null);
@@ -43,7 +43,7 @@ final class CdCourseSky implements LookKit.Resource {
         colours = scene.keep(new LookKit.Canvas(false));
         small = scene.keep(new LookKit.Canvas(false));
         scene.rehearse(true, () -> {
-            paint.use().texture("uEntries", 0, entries).texture("uPalette", 1, palette).set("uStamps", 0);
+            paint.use().texture("uEntries", 0, entries).texture("uPalette", 1, palette).set("uClear", 1);
             screen.draw();
             sky.use().texture("uBackground", 0, palette).texture("uScroll", 1, offsets);
             screen.draw();
@@ -66,7 +66,7 @@ final class CdCourseSky implements LookKit.Resource {
             glBindTexture(GL_TEXTURE_2D, palette);
             glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 64, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels.flip());
             colours.begin(512, 352);
-            paint.use().texture("uEntries", 0, entries).texture("uPalette", 1, palette).set("uStamps", 0);
+            paint.use().texture("uEntries", 0, entries).texture("uPalette", 1, palette).set("uClear", 1);
             screen.draw();
             background = colours.finish();
             glActiveTexture(GL_TEXTURE0);

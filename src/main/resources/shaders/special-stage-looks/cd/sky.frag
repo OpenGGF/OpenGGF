@@ -1,16 +1,11 @@
 // The two planes still have the disc's scanlines. Each scrolls in fractions of a dot.
+#include "common/crisp.glsl"
 uniform sampler2D uBackground; // front (128 rows), back (224 rows, including the water)
 uniform sampler2D uScroll;
 uniform float uWidth;
 uniform int uFixed;
 in vec2 vScreen;
 out vec4 outColour;
-
-vec2 crisp(vec2 p, vec2 size)
-{
-    vec2 base = floor(p - 0.5) + 0.5;
-    return base + clamp((p - base - 0.5) / size + 0.5, 0.0, 1.0);
-}
 
 void main()
 {

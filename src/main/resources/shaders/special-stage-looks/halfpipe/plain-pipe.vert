@@ -1,7 +1,7 @@
-#include "common/track.glsl"
-layout(location = 0) in vec2 aPlace; // pictures past uBase, or 1000 for the wall at the end, and degrees around the pipe
-uniform float uBase, uEnd;
-uniform float uHoops[32]; // for each hoop, past uBase: the ring's near and far edge, the arrow's base and tip
+#include "halfpipe/track.glsl"
+layout(location = 0) in vec2 aPlace; // place along the track, or 1000 for the wall at the end, and degrees around the pipe
+uniform float uEnd;
+uniform float uHoops[32]; // for each hoop: the ring's near and far edge, the arrow's base and tip
 uniform float uLeans[8];  // how far each ring leans forward for every radius of height, in ring widths
 uniform float uHoopsShown; // rings further on than this are not painted
 out vec2 vPlace;
@@ -22,7 +22,7 @@ void main()
     if (vLid > 0.5 && across.y > -0.18) across = vec2(sign(a) * 0.98367, -0.18);
     vPlace = vec2(min(aPlace.x, uEnd), aPlace.y);
     vHeight = across.y;
-    vAt = trackPoint(across, uBase + vPlace.x);
+    vAt = trackPoint(across, vPlace.x);
     gl_Position = uViewProjection * vec4(vAt, 1.0);
 
     // The markings are far apart, so a triangle can only meet the ones nearest to its middle. Its last corner decides, and
