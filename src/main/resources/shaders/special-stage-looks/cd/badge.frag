@@ -57,7 +57,7 @@ vec4 badge(vec2 place)
         // Enamel lies on metal with fine rays cut into it, and its glaze bulges a little.
         float cut = 0.5 + 0.5 * cos(a.x * 2.6 + 2.2 * cos(p.y * 1.05));
         vec3 blue = mix(vec3(0.000, 0.290, 0.480), vec3(0.020, 0.860, 0.960), 0.62 + 0.25 * cut), pink = vec3(0.960, 0.110, 0.400);
-        vec3 n = normalize(vec3(away * 0.20 * smoothstep(3.0, 0.0, in_ - INLAY.y), 1.0) + vec3(0.0, p.y * 0.085, 0.0)), r = vec3(2.0 * n.z * n.xy, 2.0 * n.z * n.z - 1.0);
+        vec3 n = normalize(vec3(away * 0.20 * (1.0 - smoothstep(0.0, 3.0, in_ - INLAY.y)), 1.0) + vec3(0.0, p.y * 0.085, 0.0)), r = vec3(2.0 * n.z * n.xy, 2.0 * n.z * n.z - 1.0);
         vec3 its = mix(pink, blue, cover(in_ - INLAY.y, uTexel));
         its = its * (0.42 + 0.62 * max(dot(n, LIGHT), 0.0)) + world(r) * 0.10 + vec3(0.9, 0.95, 1.0) * 0.55 * smoothstep(0.24, 0.34, r.y) * (1.0 - smoothstep(0.52, 0.60, r.y));
         // Threads of gold divide the colours, and a round frame of it holds them.
