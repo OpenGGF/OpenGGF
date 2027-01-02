@@ -308,6 +308,19 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
                 || CameraPresentationAccess.hasMargin(services().camera());
     }
 
+    /**
+     * Before the first AnimateObject, the untouched frame byte would draw a 1-up in the margin.
+     * Each monitor script shows its own item number after the opening $10 flicker (.OneUp through
+     * .S, Monitor and Time Post/Data/Animations.asm:13-43). Preview that item without ticking the script.
+     */
+    protected final void drawMonitor(CdAnimator animator, int frame) {
+        if (frame == 0 && animator != null && !animator.hasStarted()
+                && CameraPresentationAccess.hasMargin(services().camera())) {
+            frame = animator.anim;
+        }
+        drawFrame(CdObjectArtProvider.MONITOR, frame, false, false);
+    }
+
     /** Draws frame {@code frame} at the object's position with its tile word's palette line. */
     protected void drawFrame(String key, int frame, boolean hFlip, boolean vFlip) {
         if (!admitsWorldSprite()) return;

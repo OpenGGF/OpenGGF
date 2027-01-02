@@ -194,6 +194,6 @@ final class MmzScarabItem extends MmzObject
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         if (!initialised) return;
-        drawFrame(CdObjectArtProvider.MONITOR, mapFrame, false, false);
+        drawMonitor(animator, mapFrame);
     }
 }

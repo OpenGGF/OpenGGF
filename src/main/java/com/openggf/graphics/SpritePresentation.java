@@ -431,6 +431,14 @@ public final class SpritePresentation {
                     && Arrays.equals(patternIds, frame.patternIds) && Arrays.equals(patternWords, frame.patternWords);
         }
 
+        private boolean matchesPose(SpriteFrameScratch scratch) {
+            // Versioned art still takes the full freeze and value comparison path.
+            return scratch.referencedCount == 0 && patternIds.length == 0 && primitives.isEmpty()
+                    && Arrays.equals(tiles, 0, tiles.length, scratch.tiles, 0, scratch.tileCount * TILE_INTS)
+                    && Arrays.equals(styles, 0, styles.length, scratch.styles, 0, scratch.styleCount * STYLE_INTS)
+                    && Arrays.equals(subjects, 0, subjects.length, scratch.subjects, 0, scratch.subjectCount);
+        }
+
         @Override public int hashCode() {
             return 31 * Arrays.hashCode(tiles) + Arrays.hashCode(patternIds);
         }
@@ -584,6 +592,21 @@ public final class SpritePresentation {
     /** The owning renderer decodes its opaque descriptor; this buffer knows only primitive attributes. */
     public static Frame prepare(GraphicsManager graphics, int cameraX, int cameraY, Runnable producer,
                                 Function<Object, Attributes> descriptorDecoder) {
+        return prepare(graphics, cameraX, cameraY, producer, descriptorDecoder, null);
+    }
+
+    /**
+     * Comparison only, never a publication. A stationary pose often emits exactly
+     * the same tiles for dozens of updates. Run its producer each time, but keep
+     * the previous value when every packed column still matches.
+     */
+    public static Frame comparePose(GraphicsManager graphics, Runnable producer,
+                                    Function<Object, Attributes> descriptorDecoder, Frame previous) {
+        return prepare(graphics, 0, 0, producer, descriptorDecoder, previous);
+    }
+
+    private static Frame prepare(GraphicsManager graphics, int cameraX, int cameraY, Runnable producer,
+                                 Function<Object, Attributes> descriptorDecoder, Frame previous) {
         if (graphics.spritePresentationBuilder != null || graphics.isSpriteSatCollectionActive())
             throw new IllegalStateException("nested sprite preparation");
         // Preparation is never nested; a reentrant caller would still get private storage.
@@ -604,6 +627,7 @@ public final class SpritePresentation {
             // staging-bank slot. Unreferenced DPLC tails retain arbitrary older
             // animation data and cannot affect this frame's presentation.
             scratch.sortPatterns(true);
+            if (previous != null && builder.primitives.isEmpty() && previous.matchesPose(scratch)) return previous;
             // An empty preparation is still a distinct publication for motion and scroll pairing.
             return new Frame(scratch, builder.primitives, scratch.freezeMotion(graphics.spriteMotionCollection));
         } finally {
