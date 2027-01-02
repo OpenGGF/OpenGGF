@@ -106,6 +106,38 @@ java -XstartOnFirstThread -jar OpenGGF-universal.jar
 **It worked if** you see the legal notice, followed by the setup guide.
 If nothing opens, see [Troubleshooting](troubleshooting.md#black-screen-or-crash-on-startup).
 
+### Try Character Workshop and local co-op in the 0.9 preview
+
+If you have a 0.9 development JAR, you can turn on both previews for one
+launch. On a Mac, add `-XstartOnFirstThread` just after `java`.
+
+```bash
+java -Dopenggf.characterWorkshop=true -Dopenggf.sharedScreen=true -jar OpenGGF-universal.jar
+```
+
+**Make a character.** Open **Extras → Character Workshop** and pick a game
+you own. Choose whose moves to use, change the colours and try on parts.
+Watch the walking and running previews as you edit. Choose **Play** to
+try the design on your own or **Save** to keep it for another session.
+
+**Share a design.** In **My characters**, select a saved design and choose
+**Export a file**. The `.ogfoc` file includes your character’s name and
+the choices you made. The other player needs their own game with the
+chosen moves. They can use **My characters → Import a file** to keep a
+local copy.
+
+**Play together.** Choose **Co-op** on a game card. Each person joins
+with their own controller or one of the two keyboard layouts. With the
+default bindings, press **Space** and **Right Shift** to join on one
+keyboard. Choose characters, then confirm again to get ready. Player 1
+can pick a level and choose whether the camera follows them or the lead
+runner. Press **Start** to play.
+
+Two to four players share one screen and keep separate ring counts.
+Co-op skips saves, special stages and bonus stages. If you have the level
+editor, try one saved level together from **My levels**. After the goal
+you’ll return to the lobby.
+
 ## Add Your Games
 
 The setup guide opens the first time you start OpenGGF and helps you find your games:

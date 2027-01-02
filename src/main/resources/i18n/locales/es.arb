@@ -12637,6 +12637,1062 @@
       "reviewed": false
     }
   },
+  "workshop.title": "Taller de personajes",
+  "workshop.player": "Jugador {number}",
+  "workshop.library": "Mis personajes",
+  "workshop.name": "Nombre del personaje",
+  "workshop.moves": "Se mueve como",
+  "workshop.reset": "Restablecer",
+  "workshop.red": "Rojo",
+  "workshop.green": "Verde",
+  "workshop.blue": "Azul",
+  "workshop.save": "Guardar",
+  "workshop.play": "Jugar",
+  "workshop.move": "Mover",
+  "workshop.adjust": "Ajustar",
+  "workshop.select": "Elegir",
+  "workshop.saved": "Guardado en este dispositivo",
+  "workshop.play_unsaved": "¿Jugar sin guardar los cambios?",
+  "workshop.discard": "¿Descartar los cambios sin guardar?",
+  "workshop.leave": "Salir",
+  "workshop.cancel": "Cancelar",
+  "workshop.replace": "Sustituir",
+  "workshop.new": "Nuevo personaje",
+  "workshop.import": "Importar archivo",
+  "workshop.choose_file": "Elige un archivo .ogfoc",
+  "workshop.entry": "{name}   ·   {moves}",
+  "workshop.rename": "Cambiar nombre",
+  "workshop.copy": "Hacer una copia",
+  "workshop.export": "Exportar archivo",
+  "workshop.choose_folder": "Elige una carpeta para la copia",
+  "workshop.exported": "Se exportó un archivo .ogfoc nuevo",
+  "workshop.imported": "Se guardó una copia privada",
+  "workshop.delete": "Borrar",
+  "workshop.delete_prompt": "¿Borrar este personaje?",
+  "workshop.invalid_name": "Elige un nombre visible más corto",
+  "workshop.file_error": "No se pudo usar el archivo o la carpeta",
+  "workshop.unreadable": "No se pudieron leer algunos personajes",
+  "workshop.packs": "Faltan paquetes. Se usan las piezas disponibles.",
+  "workshop.parts": "Faltan piezas. Se usan las predeterminadas.",
+  "workshop.fur_group": "Pelaje · todos los tonos",
+  "workshop.eyes": "Ojos y contorno",
+  "workshop.fur_dark": "Sombra del pelo",
+  "workshop.fur": "Pelaje",
+  "workshop.fur_light": "Pelaje claro",
+  "workshop.fur_shine": "Brillo del pelo",
+  "workshop.white": "Guantes y ojos",
+  "workshop.glove_light": "Guantes claros",
+  "workshop.glove_mid": "Guantes",
+  "workshop.glove_dark": "Guantes oscuros",
+  "workshop.skin": "Piel",
+  "workshop.skin_dark": "Sombra de piel",
+  "workshop.shoe": "Zapatos",
+  "workshop.shoe_dark": "Zapatos y sombra",
+  "workshop.buckle": "Hebillas claras",
+  "workshop.buckle_dark": "Hebillas",
+  "workshop.roll": "Brillo al rodar",
+  "workshop.tail_white": "Guantes y puntas",
+  "workshop.unused": "Sin usar",
+  "workshop.fur_trim": "Pelaje y ribete",
+  "workshop.outfit": "Piezas",
+  "workshop.colours": "Colores",
+  "workshop.original": "Original",
+  "workshop.head": "Cabeza",
+  "workshop.body": "Cuerpo",
+  "workshop.neck": "Cuello",
+  "workshop.footwear": "Zapatos",
+  "workshop.comet": "Cometa",
+  "workshop.lynx": "Lince",
+  "workshop.rook": "Torre",
+  "workshop.scarf": "Bufanda",
+  "workshop.jacket": "Chaqueta",
+  "workshop.game": "Elige un juego",
+  "workshop.needs_knuckles": "Knuckles necesita Sonic 3 & Knuckles",
+  "workshop.needs_tails": "Tails necesita Sonic 2 o Sonic 3 & Knuckles",
+  "workshop.shoe_trim": "Ribete verde",
+  "workshop.stock_look": "Aspecto original para {players}",
+  "hub.action.coop": "Cooperativo",
+  "coop.title": "Cooperativo",
+  "coop.summary": "Jugad en la misma pantalla",
+  "coop.join": "Pulsa para unirte",
+  "coop.project.changed": "El nivel cambió. Vuelve al cooperativo.",
+  "coop.project.unreadable": "Abre y guarda este nivel en el editor.",
+  "coop.project.team": "Quita el equipo fijo en el editor.",
+  "coop.project.media": "Elige un nivel sin archivos externos.",
+  "coop.project.scene": "Stageplay requiere un solo jugador.",
+  "coop.project.room": "Deja más espacio detrás del inicio.",
+  "coop.project.ground": "Pon suelo bajo todo el equipo.",
+  "coop.project.load": "Revisa el nivel y los archivos del juego.",
+  "coop.ready": "LISTO",
+  "coop.choose": "ELIGE",
+  "coop.play": "para jugar",
+  "coop.wait": "Hacen falta dos jugadores como mínimo",
+  "coop.pick.title": "J1   Nivel inicial",
+  "coop.pick.mine": "Mis niveles",
+  "coop.pick.level": "Nivel",
+  "coop.pick.act": "Acto",
+  "coop.pick.zone": "Zona",
+  "coop.pick.choose": "Elegir",
+  "coop.pick.help": "Elige zona y usa izquierda o derecha para cambiar de acto.",
+  "coop.pick.local": "Juega un nivel guardado y vuelve aquí al llegar a la meta.",
+  "coop.camera": "Cámara",
+  "coop.pace": "Seguir al líder",
+  "coop.p1": "Seguir al jugador 1",
+  "coop.pad": "Mando",
+  "coop.note": "Sin guardado, fases especiales ni de bonificación",
+  "coop.sonic": "SONIC",
+  "coop.tails": "TAILS",
+  "coop.knuckles": "KNUCKLES",
+  "coop.character": "Personaje",
+  "coop.back": "Atrás",
+  "coop.confirm": "Unirse / listo",
+  "coop.paused": "Cooperativo en pausa",
+  "coop.lost": "Mando desconectado",
+  "coop.connect": "Reconecta el mando y pulsa Start",
+  "coop.resume": "Continuar",
+  "coop.end": "Terminar partida",
+  "coop.drop.any": "Cualquiera puede confirmar",
+  "coop.drop.only": "debe confirmar",
+  "coop.wait.hit": "¡YA!",
+  "coop.wait.ride": "VIAJE",
+  "coop.wait.hurt": "DAÑO",
+  "coop.wait.unsafe": "RIESGO",
+  "coop.drop": "Quitar jugador",
+  "coop.rejoin": "Reconectar",
+  "coop.press": "Pulsa",
+  "coop.choosing": "sigue eligiendo",
+  "coop.stay": "Si os separáis, sigue al jugador 1.",
+  "coop.lead": "Sigue a quien vaya en cabeza.",
+  "coop.controls": "Arriba / abajo   Start elige",
+  "coop.handoff": "Lidera el siguiente jugador",
+  "coop.arrows": "Flechas",
+  "workshop.play_solo": "Jugar en solitario",
+  "workshop.edit": "Editar personaje",
+  "workshop.saved_coop": "Guardado. Elígelo en cooperativo.",
+  "@workshop.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "efae11bc6dbfe1578b919d86a915aa3207fc26616462685e306e11fe20c81f6c",
+      "reviewed": false
+    }
+  },
+  "@workshop.player": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e056efdcada8020a264cbe3d67c2e49c56ebddfc8e42025b6660259cad9d2169",
+      "reviewed": false
+    }
+  },
+  "@workshop.library": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "53facbce5fbff0bd89185e16ce4278dabcad6f572baa2c67242a508a7a13fa03",
+      "reviewed": false
+    }
+  },
+  "@workshop.name": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d1285208b3758c0f55fca7f4e190999c366abc85e57918ba89fc482511401fc2",
+      "reviewed": false
+    }
+  },
+  "@workshop.moves": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6110048ab336c02a4428891981dfb9c9d2e985f85c102bb855cc0f2b703dfd51",
+      "reviewed": false
+    }
+  },
+  "@workshop.reset": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3edb3b18972e24903bfb6efac29ffe3ce4b5694ad6dab31fe93f7b302969eb46",
+      "reviewed": false
+    }
+  },
+  "@workshop.red": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3b60e6711b2b5dfc40ceeb52c55d67c71d1aa571c39de6371ceddba8726a4295",
+      "reviewed": false
+    }
+  },
+  "@workshop.green": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fc83a632ef9584b3ae4ab16e2cfd11853a2ae253fe9facb9d5fa412c63d7785a",
+      "reviewed": false
+    }
+  },
+  "@workshop.blue": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "af85cf946f01aeccf8a82b61b5069ed3535471f70aaedceb42c3e10ac94308bd",
+      "reviewed": false
+    }
+  },
+  "@workshop.save": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "dea94b23e47fbee5b958403f15817d671df86e847fe186e47275f6cd9a492b95",
+      "reviewed": false
+    }
+  },
+  "@workshop.play": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "75859ec143d54a9d6c6375dde07747bcbe97f7589b2017e563c7f9134227227b",
+      "reviewed": false
+    }
+  },
+  "@workshop.move": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6b68f07c0905f20e95b186660c66d6934457eaeba85a3e65bbb4777d561ace4b",
+      "reviewed": false
+    }
+  },
+  "@workshop.adjust": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "831fb3333f93a34b2c9cf194cd43b558d1d2bab45ae12c73fff8a03a9e24db1b",
+      "reviewed": false
+    }
+  },
+  "@workshop.select": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "283991f15dd158f54cf261c978cb955a30e6b0b0130ad877104d29b507daf568",
+      "reviewed": false
+    }
+  },
+  "@workshop.saved": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4c0fa03789d8579ba1f8d94b30626ca3985f4b6c4ce9bc22f7a56967324c320c",
+      "reviewed": false
+    }
+  },
+  "@workshop.play_unsaved": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b7c3107b178e614e56deac511d9899966733f0901cf5c04be0cdcbca9d585f13",
+      "reviewed": false
+    }
+  },
+  "@workshop.discard": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d7c5a11fd02d3c8d9ea4a807b300a9ea3baf7cd242a9212ebc4d78333014abe7",
+      "reviewed": false
+    }
+  },
+  "@workshop.leave": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6096a8f1b11e5e44d7621121421ddcb077ea64918ab27f5a06be4c3636c08dab",
+      "reviewed": false
+    }
+  },
+  "@workshop.cancel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "85911022854c8ad6a3f6ebbd7b37e9df249e993f5587981ae53cad9863cc7fd7",
+      "reviewed": false
+    }
+  },
+  "@workshop.replace": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c3039038b2ef94fbbd0a357bcd8fefdb066632a02a72d3fe774e61259de1a536",
+      "reviewed": false
+    }
+  },
+  "@workshop.new": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5cabd7da4acae2563e19c00ab44d0a7605aaf385542315ddd10662b2cd4729ed",
+      "reviewed": false
+    }
+  },
+  "@workshop.import": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1003bad16799f793be36fa8ff217d3d001315ba33a3434a99e457cf7e1a4a0e6",
+      "reviewed": false
+    }
+  },
+  "@workshop.choose_file": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e63dbfe2eb569ecf50498ca66b2b574c477474fde071ac7bba2e3bee02cbd65d",
+      "reviewed": false
+    }
+  },
+  "@workshop.entry": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1d5fdb56130b55230d96961e123a4aae0020f0500210b162af8b63c5f885ee45",
+      "reviewed": false
+    }
+  },
+  "@workshop.rename": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "43f35060a0fff081235e0759182d2c3fcc37635a45d5b9f0562599945aa8edb8",
+      "reviewed": false
+    }
+  },
+  "@workshop.copy": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "38c538fc297b9266a0685afdc6359fd8c302aceec5a9cb9a6aae89256bc2a669",
+      "reviewed": false
+    }
+  },
+  "@workshop.export": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5bc3dd3b262e6f3939ecdc4edc4461060d08fff7fb296ca11a84959c6fdbaa5c",
+      "reviewed": false
+    }
+  },
+  "@workshop.choose_folder": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "874fa8a4db3835964173d26a4db1e655285b29dad3cfcb63fd8127235359af7d",
+      "reviewed": false
+    }
+  },
+  "@workshop.exported": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e258e946c48e17c4597e03b7b5deb63b6c19d8e77e963c68eca230462ab7c0a1",
+      "reviewed": false
+    }
+  },
+  "@workshop.imported": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "52f6374104820290e763a6f2ea31dc622c1413ee01c76a26a3c7431d49e61897",
+      "reviewed": false
+    }
+  },
+  "@workshop.delete": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "205b72b74bbae4936e41ebffea576137eb19d9728c1b07f53f98c735a2c2174f",
+      "reviewed": false
+    }
+  },
+  "@workshop.delete_prompt": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a6c81bc6ffdd58f80c7a7fbca6e42b6034854f20560037b0ecffa2680bf3bcc2",
+      "reviewed": false
+    }
+  },
+  "@workshop.invalid_name": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "88eef68d9a47571fc8f6e6815add1a5de36a442007b4637bebd4f5e4e38b6bc3",
+      "reviewed": false
+    }
+  },
+  "@workshop.file_error": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7665ae3d4dcd4bab7abc0c236f9aa13bf953a8019de553488dbc81d86f71c0a1",
+      "reviewed": false
+    }
+  },
+  "@workshop.unreadable": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d435ea3940bdca785f7e9d4210b3a20e04cc571d5a021e4a73acb27b3f64713c",
+      "reviewed": false
+    }
+  },
+  "@workshop.packs": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b8ff2b0910bf7288b8865022097d69a29d87c367e446c72ffa5759c07c832ac7",
+      "reviewed": false
+    }
+  },
+  "@workshop.parts": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c859a6927218deefe37266b12623c3450238820fe6d032ab563cd3b2b6927557",
+      "reviewed": false
+    }
+  },
+  "@workshop.fur_group": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "db8da5ac84fb8acf7edd040aecab147be47b9d71f3a62b92f8c8cb66e7d408d4",
+      "reviewed": false
+    }
+  },
+  "@workshop.eyes": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "91e94e7d62fdba1c87a9d84f6cc967faaccbc9527d80703498b0e66b7e448163",
+      "reviewed": false
+    }
+  },
+  "@workshop.fur_dark": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "17949b1ab7a346b77b73d1ef76600cb159d2d6b1af176c23b33e1e4bfb274aea",
+      "reviewed": false
+    }
+  },
+  "@workshop.fur": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1550e39869a174ce119ee4bfbb229b8db36ac4b6d669ee4b5cda99cdb58f61bf",
+      "reviewed": false
+    }
+  },
+  "@workshop.fur_light": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d344417463c2d9675ea0a7935cc788ab6c137eabe142241b8e66d272126f696",
+      "reviewed": false
+    }
+  },
+  "@workshop.fur_shine": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "27a2c5b7a008465eae3e0bdbad273d19be217a876131780054d646c098690c03",
+      "reviewed": false
+    }
+  },
+  "@workshop.white": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f6cb82983e75abcd88bf42898420ad80b24cbca965c03542723ffea717048f7b",
+      "reviewed": false
+    }
+  },
+  "@workshop.glove_light": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f3ecde124263cf2fbe26b1dd04e146c085d7e27e7853b7a52f751d08d93274cc",
+      "reviewed": false
+    }
+  },
+  "@workshop.glove_mid": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c74b962d500ad8bbd158e72a8975e9c5585e78a10897572a2b929121d69bf228",
+      "reviewed": false
+    }
+  },
+  "@workshop.glove_dark": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "07bb8af59665522cd9778daff33195fb34cb5ee2de2a5f27c3e4bdbdc633784f",
+      "reviewed": false
+    }
+  },
+  "@workshop.skin": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b9ecf3291825c0a5eda161329ef34489972356f079d9c693b2c2050a21e77638",
+      "reviewed": false
+    }
+  },
+  "@workshop.skin_dark": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e6159065ac0c410b72b421ae27d4e5a238a3333c11588cac21a7a9fce7b4710f",
+      "reviewed": false
+    }
+  },
+  "@workshop.shoe": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8db74475c05781607a6150ed7c7298badce760cf7b80c70d411f7b6c2fc9195b",
+      "reviewed": false
+    }
+  },
+  "@workshop.shoe_dark": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "453bdd5c333f3369b45cd35c9e7d109cfceb791caae1e9f74c22df4d9f44ded9",
+      "reviewed": false
+    }
+  },
+  "@workshop.buckle": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ba8afcf952310ca4b1f11fa9949863a55d3c913924ea0c99875f5111b315f8b3",
+      "reviewed": false
+    }
+  },
+  "@workshop.buckle_dark": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d9fc7449e8a30ccfdf9baacca4ec3c5cd53c1cdb4afe86c8a39a05bb8c8a60c9",
+      "reviewed": false
+    }
+  },
+  "@workshop.roll": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fba6587d90536120c778606bd7c720173201996321f4e7da9a2fb7c942c819c1",
+      "reviewed": false
+    }
+  },
+  "@workshop.tail_white": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9758b4738dd1822d9f4c3e15ec5b1c37b1c2a87a054102852f54cbdf65503006",
+      "reviewed": false
+    }
+  },
+  "@workshop.unused": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5cb08ad5e23f7ab44bf6598cdc951a81b56896e07f5084a229d18c9db3bcd46b",
+      "reviewed": false
+    }
+  },
+  "@workshop.fur_trim": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a70b7effd81ebe38abe80aaaa40c098fad013c7a8e205ae7b641296e376f51cc",
+      "reviewed": false
+    }
+  },
+  "@workshop.outfit": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5c1578638dff04537b9fa36f714decd8528b5ddd243ab1338bb1cb4cda7e2b87",
+      "reviewed": false
+    }
+  },
+  "@workshop.colours": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0b56aa4582de72ab02fec6ffdfb6c6b7fc616768193bf4f4ea9db2504b5c8083",
+      "reviewed": false
+    }
+  },
+  "@workshop.original": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9ad23b2aa2779df780451f5f3856b1c6c33ee0b4bf2070b5b1388a9a7d4be263",
+      "reviewed": false
+    }
+  },
+  "@workshop.head": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fd0cdbb20dcdbb5a4a72481d7aae8f4d17fc216ffb0782b94159f7d0a4066a00",
+      "reviewed": false
+    }
+  },
+  "@workshop.body": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a03e357b101c5dbf50980ef58151ef6eb839dad002aa6358b33e6a75a4864a6c",
+      "reviewed": false
+    }
+  },
+  "@workshop.neck": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9cd0a4f6c2d6702fe3832060284b3eabbd1b98b42df464e8969e881051471d3a",
+      "reviewed": false
+    }
+  },
+  "@workshop.footwear": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a19c2e52b6d99e7b181de9bffbc948e4963d12df978c5f78538bbd4f1f04031f",
+      "reviewed": false
+    }
+  },
+  "@workshop.comet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cd6972c4afb2e85c963fe021aafd4ff876b7b9f7bcda4ee5bc1821c58d1c875a",
+      "reviewed": false
+    }
+  },
+  "@workshop.lynx": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2d8978a8338657194d17cb5a95a0aca43238c6d012ed5293f81420c9fca802a1",
+      "reviewed": false
+    }
+  },
+  "@workshop.rook": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4680ec3aaed8c80aa8a0949a8dccc90ba834968488f729e9f3ad06c8ac5e9ce9",
+      "reviewed": false
+    }
+  },
+  "@workshop.scarf": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f792f300cc325b5750e81ae1b05399de0a9a66679aed7bac5cf91c28450a4073",
+      "reviewed": false
+    }
+  },
+  "@workshop.jacket": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "452c787ebff0701a3d26dfd514cd87cac46cc2b490ec701ef287056c821d3645",
+      "reviewed": false
+    }
+  },
+  "@workshop.game": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2fa0a6057ba57e43a3e14a1a8b435a7d714f1fad1703a67f4397d8453f34ea13",
+      "reviewed": false
+    }
+  },
+  "@workshop.needs_knuckles": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a0b37a357ebb07c7138a3140260aa704f1c666763c2252bc37dda44a026a9a72",
+      "reviewed": false
+    }
+  },
+  "@workshop.needs_tails": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1b7d93ae1ae226540a362bcd127bc59db31610917d9a39ecf2dc6ec350bc7d8b",
+      "reviewed": false
+    }
+  },
+  "@workshop.shoe_trim": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ad9a36f2665daaea68d0fd18b1c66fe40d1e3ca867ecb1a787513c9c4cd06cac",
+      "reviewed": false
+    }
+  },
+  "@workshop.stock_look": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ab86fc2421c65e94c59c909e47215d18314474ecf26a16fd23d0102ec466d987",
+      "reviewed": false
+    }
+  },
+  "@hub.action.coop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4476865d283a09126d2fdf646908c6057bc3d772fccf6514db489d994977f5e2",
+      "reviewed": false
+    }
+  },
+  "@coop.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4476865d283a09126d2fdf646908c6057bc3d772fccf6514db489d994977f5e2",
+      "reviewed": false
+    }
+  },
+  "@coop.summary": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ab49da4cf69ff242058d014cdc12ce47f56ca6a1bea57bb55a48521193f82285",
+      "reviewed": false
+    }
+  },
+  "@coop.join": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e80b75f79a93349521fc55b3c4c0622b87a1fa48d502239fdf07de0a79559df5",
+      "reviewed": false
+    }
+  },
+  "@coop.project.changed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9114acde0644dbabf165014fe4f8c08712c1746366cbbda2963b2e55cfa9980f",
+      "reviewed": false
+    }
+  },
+  "@coop.project.unreadable": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "771b7a4735ced42782892166a8679f150f22dab56e12522279be8ae5b124d794",
+      "reviewed": false
+    }
+  },
+  "@coop.project.team": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "917d4e58e76857e6976ffbf5934ba4815a42cb0c95a33a61eef1c9a1896ac8af",
+      "reviewed": false
+    }
+  },
+  "@coop.project.media": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9aa501d237a42fc40a30e490b22ba159e0007c377effce27f84f5c3b55388980",
+      "reviewed": false
+    }
+  },
+  "@coop.project.scene": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9915c5f5df6ac3add8bf96548261b4ea0e7d00da0aedd176f864ed76f312f6b9",
+      "reviewed": false
+    }
+  },
+  "@coop.project.room": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "af9ea82264832d24dd325861eb8a9d399cd268a86bd49eb00a5583950d68bfcd",
+      "reviewed": false
+    }
+  },
+  "@coop.project.ground": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "10f36a1da53496aa06493d4a8c965c9e5996de2febffaf1d3505de1cae713491",
+      "reviewed": false
+    }
+  },
+  "@coop.project.load": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fa74caa48c8a5e14fe27be85b7ce3ab5abc28a9f8027c33b0993d097f554bfe4",
+      "reviewed": false
+    }
+  },
+  "@coop.ready": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e59462cd9469d955cf12fbff74ea43afdccaf74dc20a9744498035c24ff44909",
+      "reviewed": false
+    }
+  },
+  "@coop.choose": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7a2362dc7597d51c2880683d1f6466f453f03933a2ac150879426a0df3cb494e",
+      "reviewed": false
+    }
+  },
+  "@coop.play": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f475c7e0270bb988f29d6934cad1ee45bb5f077c1fdab0db06a886985570709c",
+      "reviewed": false
+    }
+  },
+  "@coop.wait": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a0b1c7401e793566fbf3b1419aece9ccfa4af9b053baa46d00de725ee9ae0c9e",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d4f23b67f643edf8a967d941ad926c12967b369afad169a5dc0c176a1b807986",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.mine": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a49a5fe806c435105995c2e0d4c3b62dd59875183706998d44c1e79511aa8544",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.level": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "947ccb18d18d47d515fde7790e3e4b2404b45c345e12b29e9b527cd6a300bf6b",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.act": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3d0275cd6d478f9bcab5f85c08fb5a1c7feeac77f19a018cd2bc312652a55ac0",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.zone": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b79608e60a9b3429ae825280181affc351516dbc6590deb8a4100383cd0da247",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.choose": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a94e2dd2251522afbec051998955c1b79103edd5917d4953aac17ab8371dcb47",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "23b6c90d155998059e5e3d26b028f65ae8fd48729680716d0bb4730b7fb4ba83",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.local": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0514fbd1b681a453250ac7499a6541c38706179bdb6e9e8e26a60bf019d0a12a",
+      "reviewed": false
+    }
+  },
+  "@coop.camera": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6ae88a7aa55e4c9248a6e7004c6d18c9d5abd20fe2fd376a60f94ffde8260e90",
+      "reviewed": false
+    }
+  },
+  "@coop.pace": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3d83ee5387a0746e980650ce3afec938a45eb2ff67cdc2a57247301600c10767",
+      "reviewed": false
+    }
+  },
+  "@coop.p1": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f365a6c313ab282d6d7ffad268ab827d111f365305ae9b1e6be6f1c7355baab4",
+      "reviewed": false
+    }
+  },
+  "@coop.pad": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a28085575643aa0f00084e4bcf061e5d6bf0017cdbe60b874d3bebafff5db8c8",
+      "reviewed": false
+    }
+  },
+  "@coop.note": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "06f87b353ba5e80fecde81a1b67bc530002bacc8d17d38ae88473bb87a201aa5",
+      "reviewed": false
+    }
+  },
+  "@coop.sonic": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d01a183c00002cd7f56fcbcc608d6c54dcea7e270e2754d0d51e26b4b36251b",
+      "reviewed": false
+    }
+  },
+  "@coop.tails": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c6dbdb14759e1f0b5ef4fc5f80c62d70ee858c480a0d446bde76b3395b383f6e",
+      "reviewed": false
+    }
+  },
+  "@coop.knuckles": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3a94cd3cee4a60a251a3fc984898c4a81eabdf237b911c250b16dfff69490c2c",
+      "reviewed": false
+    }
+  },
+  "@coop.character": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "974d44d317c330faaeab04356757d93431ffba0e60e90da8e1dcd12c7f7a9dc4",
+      "reviewed": false
+    }
+  },
+  "@coop.back": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "50b9a6f1428f029f67bc0704cd433ed612e70b52a6cbde2f014673a883eb8b83",
+      "reviewed": false
+    }
+  },
+  "@coop.confirm": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a9aa24e005361e8a57f3e96a805ec2a2cd94cb22251010d9b926246e1432d009",
+      "reviewed": false
+    }
+  },
+  "@coop.paused": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c9d1fdfda9d598ce1bbd5c251c5b016fc9264921cafff1b17c5722bba0667cb9",
+      "reviewed": false
+    }
+  },
+  "@coop.lost": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f7e06590a101a4a2489c1bb72d320d0d625230b1016cc701f1fa1df29f758bfa",
+      "reviewed": false
+    }
+  },
+  "@coop.connect": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b976c37c58315669a789ca45a535c4e625c15922492a1585d125cd1435209987",
+      "reviewed": false
+    }
+  },
+  "@coop.resume": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b0bfa6d40c88dfa578491553d9cc344aa0c4b81f8b33fd78e7116af54e3c09d6",
+      "reviewed": false
+    }
+  },
+  "@coop.end": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c4b5f16c7591cd2ae17764780904528a0a966fe3d5d823d103b30b5c19fa1c3e",
+      "reviewed": false
+    }
+  },
+  "@coop.drop.any": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "eac55cfffe8a79efabff3446e8d431af9d7136c7e77f23d09ced9843e5347d45",
+      "reviewed": false
+    }
+  },
+  "@coop.drop.only": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c931e322d3b350ab086563ddc9374d1e4a866d7f72bdcbe40eddda7e66da7619",
+      "reviewed": false
+    }
+  },
+  "@coop.wait.hit": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0604ee0075c32261d801bb02eb9359a7e9578f75706f01654a15afcaba1e7c01",
+      "reviewed": false
+    }
+  },
+  "@coop.wait.ride": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "84eb7f90818554acd4138597c24d7d87c20a8fb3f61081ff5fd8e8e0f8bdae5c",
+      "reviewed": false
+    }
+  },
+  "@coop.wait.hurt": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "728d1fb5ebb6f7448cffbb6ec4044178145ed15aee4e5cc20ff2a3dce1f2f887",
+      "reviewed": false
+    }
+  },
+  "@coop.wait.unsafe": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b476afac9190719dbb1512205a59f1ff183ef4c422b83dff67f1d78f12aa989b",
+      "reviewed": false
+    }
+  },
+  "@coop.drop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "80444e2fc9d286b840d262e28fb315cd2942d4c621f9487f5111cc3ddeb4a29c",
+      "reviewed": false
+    }
+  },
+  "@coop.rejoin": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "53fc2f0aa12c6b2a54be9e244d3ece3af417e190b45d9386fc5c7518731b78c5",
+      "reviewed": false
+    }
+  },
+  "@coop.press": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "314f991789af5deecef6ab30fc9e5c2084f729d0ea7c4c4e22da24f5c3346d7d",
+      "reviewed": false
+    }
+  },
+  "@coop.choosing": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "eb032cb360c6a487ed83f526a12c81012160663b765d4a9381964445f845e997",
+      "reviewed": false
+    }
+  },
+  "@coop.stay": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e209cf693fd56cbd81f967a557d1fce36199c0182526eb89353306fda81291bb",
+      "reviewed": false
+    }
+  },
+  "@coop.lead": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6b9dee715080745e563f949bfa83ee573e99716c7d8a472b3f7e44bca988571b",
+      "reviewed": false
+    }
+  },
+  "@coop.controls": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a935e52d098c9be29c5009a6a11d123eb9e57d5cb4bbe769876d35a6af159d45",
+      "reviewed": false
+    }
+  },
+  "@coop.handoff": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cfe89659981253ae28a2f933a68b176f739d69f0c2fd156e76f6122bf7bf500b",
+      "reviewed": false
+    }
+  },
+  "@coop.arrows": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "461b317b133f077deb1a4a4d5d9dd08744c0cac3f793ecff0ae6bd62503acd1b",
+      "reviewed": false
+    }
+  },
+  "@workshop.play_solo": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9e712cbd6aa523cceac4d4ef14c8ce31663b3897c24ae4fe79c43da30e61e57d",
+      "reviewed": false
+    }
+  },
+  "@workshop.edit": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "19192d694c858aa188578ef9f26060216138b9854908a377628bb8951bf6d2f1",
+      "reviewed": false
+    }
+  },
+  "@workshop.saved_coop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e69a31b4550d852c6d5d9ea4393441a56fe0cc5c892061416386ed3cfc5f3f1a",
+      "reviewed": false
+    }
+  },
   "hub.ui.opening_extras_ends_it": "Abrir extras lo termina",
   "@hub.ui.opening_extras_ends_it": {
     "x-openggf": {
