@@ -12,6 +12,17 @@ under the matching area heading; see the
   and mountains as the original. You still get the darker colours when
   you arrive from Act 1.
 
+- In Native widescreen, strips of ice wall no longer cover the mountains
+  while Sonic snowboards down **Ice Cap 1**. Thanks to Ralsei peluche for
+  reporting this! We also fixed a black gap behind the capsule after the
+  **Sandopolis 2** boss.
+
+- **Boss Rush:** you can no longer walk back into the level before a fight starts, on your first
+  try or after losing a life. If you drop into the cave before Angel Island 1, through the
+  collapsing bridge before Sky Sanctuary 2, or into the pit before Knuckles' Marble Garden 2
+  fight, you start the approach again without losing anything.
+  Mushroom Hill's first fight also starts with the camera already on you.
+  Thanks to Enixoy for reporting it!
 - The pipe under Eggman’s ship in **Star Light** now flashes with the ship when
   you hit it. Thanks to Amar Aliji for spotting the black patch! We also corrected
   the colours of Spring Yard’s spike, Final Zone’s plasma balls and boss effects
@@ -25,6 +36,12 @@ under the matching area heading; see the
   Final Zone in **Scrap Brain 3**. Knuckles and Eggman turn up in
   **Hydrocity 2**, **Carnival Night 2** and **Flying Battery 2**, and the
   last star post in Flying Battery restores the scenery when you restart.
+- **Widescreen starts in Boss Rush:** in very wide Edge pictures you can run straight at
+  **Spring Yard**, **Flying Battery**'s Laser or **Hydrocity 2** and the fight starts.
+  Spring Yard's floor used to come too late, and the others could be run right past.
+  The log bridges in **Angel Island** are also there at 800 wide, in Boss Rush and
+  ordinary play. The sky beside the Laser no longer fills with scrambled
+  graphics in wider Edge pictures.
 - **Solid ground before the bar in Boss Rush:** stopping just left of the bar
   and jumping no longer drops you through the floor before Angel Island 1 or 2.
   Other entrances with solid ground underneath now catch fast falls too. Thanks

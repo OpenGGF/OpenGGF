@@ -38,7 +38,7 @@ class TestWideCameraTriggers {
     private static final Bk2FrameInput RIGHT = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "R");
 
     @Test
-    void onlyOrdinaryWidePlayProjectsTheTowerTrigger() {
+    void racesAndRecordingsKeepTheVisibleEdgeForScriptedGates() {
         TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
         var mode = TestEnvironment.activeGameplayMode();
         var camera = mode.getCamera();
@@ -51,6 +51,10 @@ class TestWideCameraTriggers {
 
         mode.beginSceneRun(GameplayRunPolicy.isolatedAct().withFastRestarts(), Sonic3kZoneIds.ZONE_LBZ, 0, false);
         assertEquals(0x3AF8, LevelFrameRuntimeAccess.eventTriggerX(camera));
+        LevelFrameRuntimeAccess.armEncounterEntry(mode.getLevelManager());
+        assertEquals(0x3BE8, LevelFrameRuntimeAccess.eventTriggerX(camera), "a fight the host starts at the boss");
+        mode.beginSceneRun(GameplayRunPolicy.isolatedAct().withFastRestarts(), Sonic3kZoneIds.ZONE_LBZ, 0, true);
+        assertEquals(0x3AF8, LevelFrameRuntimeAccess.eventTriggerX(camera), "a race keeps its recorded gates");
         mode.endGameplayRun();
         GameplayRunRouting.beginUserRecording(mode.getWorldSession());
         assertEquals(0x3AF8, LevelFrameRuntimeAccess.eventTriggerX(camera));
