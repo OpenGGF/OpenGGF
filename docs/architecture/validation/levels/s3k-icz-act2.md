@@ -39,6 +39,52 @@ The wider route check includes [Marble Garden](s3k-mgz-act2.md#knuckles-cockpit)
 [Launch Base](s3k-lbz-act2.md#knuckles-cockpit), [Mushroom Hill](s3k-mhz-act2.md#knuckles-cockpit)
 and [Flying Battery](s3k-fbz-act2.md#knuckles-cockpit).
 
+## Piston and cockpit
+
+2 January 2027. `loc_71C36` allocates the ship before the three body
+children. The ship allocates its pilot on its own turn
+(sonic3k.asm:150686-150700,151363-151374,136475-136481).
+On the Knuckles route the hull, ship, middle, bottom and pilot occupy
+slots 5, 16, 21, 22 and 23. All use priority `$280`. The top in slot 20
+uses `$200`. Earlier opaque sprites win in the table, so a boss drawing
+its own children submits those five parts in slot order and reverses
+them for direct painting.
+
+`TestS3kEndBossCameraGateRewind` checks both orders with the piston
+retracted. It also checks the middle section separately at screen Y
+−13 (hidden) and −12 (visible). Both tests pass without a cartridge.
+Although the middle section's mapping extends 20 pixels
+from the centre, `word_72318` gives it a 12-pixel half-height
+(sonic3k.asm:151349-151351,36397-36405).
+
+We replayed the [same Knuckles movie](#knuckles-boss-comparison) on
+`5fa92e531c` and on the patch at 320×224 with native sprite limits,
+`RAW_RGB`, `LIMITED` and no ghosts. Both runs produced identical player
+and camera logs and identical decoded sound effects across IceCap
+picture rows 17860–19125. `TestS3kKnucklesSuperEmeraldRunChain`
+also passed through Doomsday.
+
+* At 18127, a 12×32 strip starting at hull offset (−6, −9) went from
+  311 mismatches to zero. It stayed clear at 18191, fully extended.
+  Both pictures also lost a 20-pixel overlap at the cockpit rim.
+* Across 18018–18425, all 103,877 changed pixels matched BizHawk.
+  The strip still differed in 72 pictures where Knuckles crossed
+  the hull. All 8,284 differences were unchanged and correspond to
+  adjacent colours in his palette cycle (sonic3k.asm:4918-4928).
+* Across all 1,266 pictures, 150,935 changed pixels now matched and
+  no matching pixel regressed. Another 293 changed pixels still
+  differed under the score (283) and seconds (10). We checked those
+  digits at the same coordinates ten seconds earlier, with the ship
+  clear of the HUD. These counts include every pixel.
+
+All 408 pictures at 18018–18425 were identical with sprite limits
+enabled and disabled on the patch. Two 180-picture spot checks showed
+Robotnik behind the rim and the piston behind the hull for Sonic with
+Tails (`icz_completerun`, 23000–23179) and Tails alone
+(`s3k-tails-full-chain-all-emeralds/icz`, 20328–20507). Only Knuckles
+had an independent pixel comparison. Full-screen parity across teams
+and widescreen remain open.
+
 ## Results exit animation — 2026-12-02
 
 `loc_71DE2` (sonic3k.asm:150818-150827) restores the native player pair

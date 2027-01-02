@@ -8,6 +8,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- The **IceCap Act 2** boss’s piston now slides behind the hull as it retracts.
+  The cockpit rim also stays in front of the pilot.
 - The pipe under Eggman’s ship in **Star Light** now flashes with the ship when
   you hit it. Thanks to Amar Aliji for spotting the black patch! We also corrected
   the colours of Spring Yard’s spike, Final Zone’s plasma balls and boss effects

@@ -347,6 +347,10 @@ kept drawing its intact base during the capsule delay. Both passed
 player and camera replay checks. The comparison now covers the actual
 sign, pilot, ship and flying pieces separately.
 
+On 2 January 2027 we corrected the [IceCap piston](architecture/validation/levels/s3k-icz-act2.md#piston-and-cockpit).
+The parts moved in sync. The retracted shaft covered the front of
+the machine. The cockpit rim and pilot were reversed as well.
+
 Marble Garden, IceCap, Launch Base's first fight and Mushroom Hill now
 show EggRobo on Knuckles' route. The [Launch Base turret](architecture/validation/levels/s3k-lbz-act2.md#knuckles-cockpit)
 also draws in front of the ramp as it rises. [Flying Battery](architecture/validation/levels/s3k-fbz-act2.md#knuckles-cockpit)
