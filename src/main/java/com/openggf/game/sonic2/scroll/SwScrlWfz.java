@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.scroll;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.runtime.WfzRuntimeState;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
 import com.openggf.level.scroll.ScrollOutputRebuilder;
 import com.openggf.level.scroll.ScrollProjectionContext;
@@ -159,7 +160,7 @@ public class SwScrlWfz extends AbstractZoneScrollHandler implements ScrollProjec
         // ==================== Step 3: Select array ====================
         // cmpi.w #$2700,(Camera_X_pos).w; bhs.s .got_array
         byte[] activeArray;
-        if (cameraX >= TRANSITION_THRESHOLD) {
+        if (LevelFrameRuntimeAccess.scrollTriggerX(cameraX) >= TRANSITION_THRESHOLD) {
             activeArray = tables.getWfzTransArray();
         } else {
             activeArray = tables.getWfzNormalArray();
@@ -294,7 +295,7 @@ public class SwScrlWfz extends AbstractZoneScrollHandler implements ScrollProjec
     @Override
     public ScrollProjectionPhase captureProjection(ScrollProjectionContext context) {
         int[] layers = layerScrollWord.clone();
-        byte[] selected = context.cameraX() >= TRANSITION_THRESHOLD ? tables.getWfzTransArray() : tables.getWfzNormalArray();
+        byte[] selected = LevelFrameRuntimeAccess.scrollTriggerX(context.cameraX()) >= TRANSITION_THRESHOLD ? tables.getWfzTransArray() : tables.getWfzNormalArray();
         byte[] rows = selected == null ? null : selected.clone();
         int bgX = context.nativeOutput().backgroundX(), bgY = context.nativeOutput().backgroundY();
         return view -> {

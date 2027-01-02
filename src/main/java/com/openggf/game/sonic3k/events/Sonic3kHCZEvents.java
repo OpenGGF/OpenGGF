@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.save.SaveReason;
@@ -759,7 +760,7 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
     // =========================================================================
 
     private void updateAct1Fg() {
-        int camX = camera().getX();
+        int camX = LevelFrameRuntimeAccess.eventTriggerX(camera());
         int camY = camera().getY();
 
         switch (fgRoutine) {

@@ -5,6 +5,7 @@ import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.Palette;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
@@ -38,7 +39,7 @@ public final class HPZPaletteControlObjectInstance extends AbstractObjectInstanc
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         int previous = selection;
-        selection = (services().camera().getX() & 0xFFFF) >= SWITCH_CAMERA_X ? 4 : 0;
+        selection = (LevelFrameRuntimeAccess.eventTriggerX(services().camera()) & 0xFFFF) >= SWITCH_CAMERA_X ? 4 : 0;
         if (selection == previous) {
             return;
         }

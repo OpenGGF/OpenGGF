@@ -4,6 +4,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.timetravel.CdTimeZone;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.LevelEventProvider;
@@ -131,7 +132,7 @@ final class CdLevelEventProvider implements LevelEventProvider,
     static void chooseArtSection() {
         if (ObjectArtOverlayProvider.owner(GameServices.module().getObjectArtProvider()) instanceof
                 com.openggf.game.soniccd.objects.art.CdObjectArtProvider art) {
-            art.chooseSection(GameServices.camera().getX());
+            art.chooseSection(LevelFrameRuntimeAccess.levelLimitX(GameServices.camera()));
         }
     }
 

@@ -94,7 +94,9 @@ final class LevelWaterCoordinator {
                 && levelManager.waterSystem != null
                 && levelManager.waterSystem.hasWater(featureZone, featureAct)) {
             levelManager.waterSystem.updateDynamic(
-                    featureZone, featureAct, levelManager.camera.getX(), levelManager.camera.getY());
+                    featureZone, featureAct, levelManager.hasContributedZoneRuntime()
+                            ? levelManager.camera.getX() : LevelFrameRuntimeAccess.levelLimitX(levelManager.camera),
+                    levelManager.camera.getY());
             var provider = levelManager.zoneFeatureProvider;
             boolean advance = true;
             if (provider instanceof com.openggf.game.internal.DynamicWaterMotionPolicy motion) {

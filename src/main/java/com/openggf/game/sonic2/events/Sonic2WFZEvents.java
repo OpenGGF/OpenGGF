@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.events;
 
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.PlayableEntity;
@@ -265,7 +266,7 @@ public class Sonic2WFZEvents extends Sonic2ZoneEvents {
     private void primaryRoutine2_syncUntilTrigger() {
         // ROM: cmpi.w #$2BC0,(Camera_X_pos).w / blo.s +
         // ROM: cmpi.w #$580,(Camera_Y_pos).w / blo.s +
-        if (camera().getX() >= PLATFORM_RIDE_TRIGGER_X &&
+        if (LevelFrameRuntimeAccess.levelLimitX(camera()) >= PLATFORM_RIDE_TRIGGER_X &&
                 camera().getY() >= PLATFORM_RIDE_TRIGGER_Y) {
             // ROM: addq.b #2,(Dynamic_Resize_Routine).w
             eventRoutine += 2;
@@ -409,7 +410,7 @@ public class Sonic2WFZEvents extends Sonic2ZoneEvents {
      */
     private void secondaryRoutine0_bossPLC() {
         // ROM: cmpi.w #$2880,(Camera_X_pos).w / blo.s +
-        if (camera().getX() < BOSS_PLC_TRIGGER_X) {
+        if (LevelFrameRuntimeAccess.levelLimitX(camera()) < BOSS_PLC_TRIGGER_X) {
             return;
         }
         // ROM: cmpi.w #$400,(Camera_Y_pos).w / blo.s +
@@ -426,7 +427,7 @@ public class Sonic2WFZEvents extends Sonic2ZoneEvents {
         wfzSubRoutine += 2;
 
         // ROM: move.w #$2880,(Camera_Min_X_pos).w
-        camera().setMinX((short) BOSS_PLC_TRIGGER_X);
+        LevelFrameRuntimeAccess.lockLevelEntrance(camera(), BOSS_PLC_TRIGGER_X);
     }
 
     /**

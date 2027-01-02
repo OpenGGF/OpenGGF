@@ -5,6 +5,7 @@ import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.bosses.Sonic2MTZBossInstance;
 import com.openggf.game.GameServices;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.ObjectSpawn;
 
 import java.util.logging.Logger;
@@ -45,7 +46,7 @@ public class Sonic2MTZEvents extends Sonic2ZoneEvents {
             case 0 -> {
                 // Routine 0 (s2.asm:20494-20505): Wait for camera X >= $2530
                 // ROM: Adjusts bottom boundary before boss area
-                if (camera().getX() >= 0x2530) {
+                if (LevelFrameRuntimeAccess.levelLimitX(camera()) >= 0x2530) {
                     // ROM: move.w #$500,(Camera_Max_Y_pos).w
                     camera().setMaxY((short) 0x500);
                     // ROM: move.w #$450,(Camera_Max_Y_pos_target).w

@@ -15,6 +15,7 @@ import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.LbzInvisibleBarrierInstance;
 import com.openggf.game.sonic3k.objects.LbzMinibossInstance;
+import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -28,6 +29,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -48,9 +50,11 @@ class TestWideCameraTriggers {
         camera.refreshViewportDimensions(config);
         camera.setX((short) 0x3AF8);
         assertEquals(0x3BE8, LevelFrameRuntimeAccess.eventTriggerX(camera));
+        assertEquals(0x3BE8, LevelFrameRuntimeAccess.levelLimitX(camera));
 
         mode.beginSceneRun(GameplayRunPolicy.isolatedAct().withFastRestarts(), Sonic3kZoneIds.ZONE_LBZ, 0, false);
         assertEquals(0x3AF8, LevelFrameRuntimeAccess.eventTriggerX(camera));
+        assertEquals(0x3AF8, LevelFrameRuntimeAccess.levelLimitX(camera));
         LevelFrameRuntimeAccess.armEncounterEntry(mode.getLevelManager());
         assertEquals(0x3BE8, LevelFrameRuntimeAccess.eventTriggerX(camera), "a fight the host starts at the boss");
         mode.beginSceneRun(GameplayRunPolicy.isolatedAct().withFastRestarts(), Sonic3kZoneIds.ZONE_LBZ, 0, true);
@@ -58,6 +62,7 @@ class TestWideCameraTriggers {
         mode.endGameplayRun();
         GameplayRunRouting.beginUserRecording(mode.getWorldSession());
         assertEquals(0x3AF8, LevelFrameRuntimeAccess.eventTriggerX(camera));
+        assertEquals(0x3AF8, LevelFrameRuntimeAccess.levelLimitX(camera));
     }
 
     @Test
@@ -270,6 +275,67 @@ class TestWideCameraTriggers {
             step(session, RIGHT, 300);
             assertTrue(session.player().getCentreY() < 0x800);
             assertFalse(session.player().isControlLocked());
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void launchBaseKeepsTheBoardingLedgeUntilItScrollsOffTheLeft() throws Exception {
+        var settings = edgeStart(800, 0x3BB4, 0x62C, false);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.enableLiveRewind();
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_LBZ, 1, settings);
+            var state = S3kRuntimeStates.currentLbz(GameServices.zoneRuntimeRegistry()).orElseThrow();
+            var level = GameServices.level();
+            runAndJump(session, RIGHT, 200);
+            session.render(); // establish the underwater palette before comparing rendered frames
+            runAndJump(session, RIGHT, 120);
+            assertTrue(state.isDeathEggTerrainSwapApplied(), "tower art should already be in place");
+            assertTrue(level.getChunkDescAt((byte) 0, 0x3BBD, 0x640).hasPrimarySolidity());
+            int[] crossing = session.render().pixels().clone();
+            session.holdLiveRewind(true);
+            step(session, IDLE, 120);
+            session.holdLiveRewind(false);
+            assertFalse(state.isDeathEggTerrainSwapApplied());
+            runAndJump(session, RIGHT, 120);
+            assertArrayEquals(crossing, session.render().pixels(), "both sides should survive rewinding the swap");
+            step(session, RIGHT, 220);
+            assertFalse(level.getChunkDescAt((byte) 0, 0x3BBD, 0x640).hasPrimarySolidity());
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void hydrocityWaterDropsAsSonicReachesThePipeExit() throws Exception {
+        var settings = edgeStart(800, 0x9C0, 0x620, false);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_HCZ, 0, settings);
+            step(session, IDLE, 40);
+            assertEquals(0x680, GameServices.water().getWaterLevelY(Sonic3kZoneIds.ZONE_HCZ, 0));
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void angelIslandFirstPostIsPastTheAnimatedWaterColour() throws Exception {
+        var settings = edgeStart(800, 0x2E0, 0x2BD, true);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_AIZ, 1, settings);
+            step(session, IDLE, 40);
+            var line = GameServices.level().getCurrentLevel().getPalette(2);
+            assertEquals(0xA0E, PaletteWriteSupport.segaWordFromColor(line.getColor(14)));
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void iceCapActTwoStopsSonicAtTheEntrance() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(800, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_ICZ, 1, settings);
+            step(session, LEFT, 120);
+            assertEquals(0x750, session.player().getCentreX());
+            assertEquals(0x740, LevelFrameRuntimeAccess.eventTriggerX(GameServices.camera()));
         }
     }
 

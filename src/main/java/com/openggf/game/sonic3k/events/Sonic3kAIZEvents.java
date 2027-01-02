@@ -965,9 +965,10 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             // AFTER MoveCameraX/MoveCameraY have committed the new Camera_X_pos. So the
             // resize threshold scan sees the same Camera_X_pos that Process_Sprites will
             // observe on the *next* main-loop iteration.
-            resizeMaxYFromX(LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF);
-            applyResizeMinYFromX(frameEndCameraX);
-            applyResizePaletteMutation(frameEndCameraX);
+            int limitX = LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF;
+            resizeMaxYFromX(limitX);
+            applyResizeMinYFromX(limitX);
+            applyResizePaletteMutation(limitX, frameEndCameraX);
             applyAct1FireMinXResize(frameEndCameraX);
         }
 
@@ -1181,7 +1182,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
      * </ul>
      * Skipped when the fire transition is active (fire palette takes precedence).
      */
-    private void applyResizePaletteMutation(int cameraX) {
+    private void applyResizePaletteMutation(int cameraX, int pictureLeft) {
         if (isFireTransitionActive()) {
             return;
         }
@@ -1196,7 +1197,8 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         Palette pal2 = level.getPalette(2);
 
         int segaColor = PALETTE_MUT_COLOR_RED;
-        if (cameraX >= PALETTE_MUT_THRESHOLD_FIRE) {
+        // The hollow tree still uses this colour until its trailing edge scrolls away.
+        if (pictureLeft >= PALETTE_MUT_THRESHOLD_FIRE) {
             segaColor = PALETTE_MUT_COLOR_FIRE;
         } else if (cameraX >= PALETTE_MUT_THRESHOLD_DARK) {
             segaColor = PALETTE_MUT_COLOR_DARK;
@@ -1950,7 +1952,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
 
     /** ROM: AIZ2_SonicResize3 — maxY=$630 at camera X >= $1500. */
     private void updateAiz2SonicResize3() {
-        if (camera().getX() < AIZ2_SONIC_RESIZE3_TRIGGER_X) {
+        if (LevelFrameRuntimeAccess.levelLimitX(camera()) < AIZ2_SONIC_RESIZE3_TRIGGER_X) {
             return;
         }
         camera().setMaxY((short) AIZ2_SONIC_RESIZE3_MAX_Y);
@@ -1959,7 +1961,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
 
     /** ROM: AIZ2_SonicResize4 — battleship art load at camera X >= $3C00. */
     private void updateAiz2SonicResize4() {
-        if (camera().getX() < AIZ2_SONIC_RESIZE4_TRIGGER_X) {
+        if (LevelFrameRuntimeAccess.levelLimitX(camera()) < AIZ2_SONIC_RESIZE4_TRIGGER_X) {
             return;
         }
         queueBattleshipKosArt(true);
@@ -1977,7 +1979,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
 
     /** ROM: AIZ2_SonicResize5 — minY=$15A at camera X >= $3F00. */
     private void updateAiz2SonicResize5() {
-        if (camera().getX() < AIZ2_SONIC_RESIZE5_TRIGGER_X) {
+        if (LevelFrameRuntimeAccess.levelLimitX(camera()) < AIZ2_SONIC_RESIZE5_TRIGGER_X) {
             return;
         }
         camera().setMinY((short) AIZ2_SONIC_RESIZE5_MIN_Y);
@@ -1986,7 +1988,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
 
     /** ROM: AIZ2_SonicResize6 — maxY=$15A at camera X >= $4000. */
     private void updateAiz2SonicResize6() {
-        if (camera().getX() < AIZ2_SONIC_RESIZE6_TRIGGER_X) {
+        if (LevelFrameRuntimeAccess.levelLimitX(camera()) < AIZ2_SONIC_RESIZE6_TRIGGER_X) {
             return;
         }
         camera().setMaxY((short) AIZ2_SONIC_RESIZE5_MIN_Y);

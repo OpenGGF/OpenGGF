@@ -8,6 +8,7 @@ import com.openggf.audio.AudioManager;
 import com.openggf.game.mutation.MutationEffects;
 import com.openggf.game.mutation.ZoneLayoutMutationPipeline;
 import com.openggf.level.Level;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.WaterSystem;
 import com.openggf.physics.Direction;
@@ -272,7 +273,7 @@ public class Sonic1LZWaterEvents {
      * ROM: DynWater_SBZ3
      */
     public void updateSBZ3() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF;
         int target = 0x228;
 
         // cmpi.w #$F00,(v_screenposx).w
@@ -320,7 +321,7 @@ public class Sonic1LZWaterEvents {
      *   X >= $1380: target = $3A8, wait for waterpos2 to reach $3A8, then advance
      */
     private void updateLZ1Routine0() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF;
         int target = 0xB8; // move.w #$B8,d1
 
         // cmpi.w #$600,d0
@@ -424,7 +425,7 @@ public class Sonic1LZWaterEvents {
      * Otherwise keeps target at $3A8.
      */
     private void updateLZ1Routine1() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF;
 
         // cmpi.w #$2E0,(v_player+obY).w
         int playerY = getPlayerY();
@@ -463,7 +464,7 @@ public class Sonic1LZWaterEvents {
      * Default $328, rises to $3C8 at X >= $500, then $428 at X >= $B00.
      */
     private void updateLZ2() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF;
         int target = 0x328; // move.w #$328,d1
 
         // cmpi.w #$500,d0
@@ -516,7 +517,7 @@ public class Sonic1LZWaterEvents {
      * level instant rather than gradual.
      */
     private void updateLZ3Routine0() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF;
         int target = 0x900; // move.w #$900,d1
 
         // cmpi.w #$600,d0
@@ -559,7 +560,7 @@ public class Sonic1LZWaterEvents {
      * whether to use $508 or $308. Advances to routine 2 at X >= $1770.
      */
     private void updateLZ3Routine1() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF;
         int target = 0x4C8; // move.w #$4C8,d1
 
         // cmpi.w #$770,d0
@@ -637,7 +638,7 @@ public class Sonic1LZWaterEvents {
      * Advances to routine 3 when X >= $1AF0 OR when waterpos2 == $188.
      */
     private void updateLZ3Routine2() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF;
         int target = 0x508; // move.w #$508,d1
 
         // cmpi.w #$1860,d0
@@ -677,7 +678,7 @@ public class Sonic1LZWaterEvents {
      *   target = $608, direct = $7C0, set switch flag 8, advance to routine 4.
      */
     private void updateLZ3Routine3() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF;
         int target = 0x188; // move.w #$188,d1
 
         // cmpi.w #$1AF0,d0
@@ -721,7 +722,7 @@ public class Sonic1LZWaterEvents {
      * Final routine. At X >= $1E00, sets target to $128.
      */
     private void updateLZ3Routine4() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF;
 
         // cmpi.w #$1E00,d0
         if (camX >= 0x1E00) {

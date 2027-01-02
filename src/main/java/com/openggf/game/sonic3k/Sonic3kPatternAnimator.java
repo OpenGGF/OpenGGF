@@ -18,6 +18,7 @@ import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Level;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.Pattern;
 import com.openggf.level.animation.AniPlcParser;
 import com.openggf.level.animation.AniPlcScriptState;
@@ -757,7 +758,8 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
             return;
         }
 
-        if (getCameraX() >= 0x1C0) {
+        var camera = GameServices.cameraOrNull();
+        if (camera != null && (LevelFrameRuntimeAccess.eventTriggerX(camera) & 0xFFFF) >= 0x1C0) {
             runAllScripts();
             return;
         }

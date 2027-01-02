@@ -6,6 +6,7 @@ import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdGame;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
 import com.openggf.level.scroll.ScrollOutputRebuilder;
@@ -142,7 +143,7 @@ public final class TtzScrollHandler extends AbstractZoneScrollHandler implements
         parallaxCarry = 0;
         if (layered) {
             if (d0 < 0x200) {                                  // :113-118
-                if (d1 >= 0x280) d0 = 0x200;
+                if (LevelFrameRuntimeAccess.scrollTriggerX(d1) >= 0x280) d0 = 0x200;
                 bgY = d0 << 16;                                // :137-138
             } else {
                 int t = ((d0 - 0x200) << 16) >>> 2;            // :123-126
@@ -208,7 +209,7 @@ public final class TtzScrollHandler extends AbstractZoneScrollHandler implements
             int fgY = cameraY & 0xFFFF;
             int d0;
             if (fgY < 0x200) {                                 // :212-218
-                d0 = (cameraX & 0xFFFF) >= 0x280 ? 0x200 : fgY;
+                d0 = (LevelFrameRuntimeAccess.scrollTriggerX(cameraX) & 0xFFFF) >= 0x280 ? 0x200 : fgY;
             } else {
                 int t = ((fgY - 0x200) << 16) >>> 2;           // :222-230
                 d0 = (t * 3 + 0x2000000) >>> 16;
@@ -316,6 +317,7 @@ public final class TtzScrollHandler extends AbstractZoneScrollHandler implements
     public com.openggf.level.scroll.ScrollProjectionPhase captureProjection(
             com.openggf.level.scroll.ScrollProjectionContext context) {
         // Capture the shared native scrollLock/dead gate, never read it while sampling (CdLevelScrollGate.stopped).
+        final int triggerInset = LevelFrameRuntimeAccess.scrollTriggerX(0);
         final boolean stopped = com.openggf.game.soniccd.zones.CdLevelScrollGate.stopped();
 
         final Object state = captureRewindState();
@@ -336,7 +338,7 @@ public final class TtzScrollHandler extends AbstractZoneScrollHandler implements
                 scratch.bg2X += dx * 6144;
                 scratch.bgX += dx * 3072;
                 int y = view.cameraY() & 0xffff;
-                int by = y < 0x200 ? ((view.cameraX() & 0xffff) >= 0x280 ? 0x200 : y)
+                int by = y < 0x200 ? (((view.cameraX() + triggerInset) & 0xffff) >= 0x280 ? 0x200 : y)
                         : (((((y - 0x200) << 16) >>> 2) * 3 + 0x2000000) >>> 16);
                 if (!stopped) scratch.bgY = (by << 16) | (scratch.bgY & 0xffff);
             } else {

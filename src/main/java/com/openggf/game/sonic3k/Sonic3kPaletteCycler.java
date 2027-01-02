@@ -12,6 +12,7 @@ import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.game.sonic3k.runtime.FbzZoneRuntimeState;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Level;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.Palette;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.animation.AnimatedPaletteManager;
@@ -710,8 +711,9 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
             GraphicsManager gm = GameServices.graphics();
             // AnPal_AIZ2: subq.w #1,(Palette_cycle_counter1) / bpl.s / reload 5 (sonic3k.asm:3296-3298)
             if (ram.expirePaletteCycleCounter1(5)) {
-                int cameraX = GameServices.camera().getX() & 0xFFFF;
+                int cameraX = LevelFrameRuntimeAccess.eventTriggerX(GameServices.camera()) & 0xFFFF;
 
+                // AnPal_AIZ2 uses the same camera for the water and torch tables (sonic3k.asm:3279-3311).
                 // Cycle A: water → palette 3, colors 12-15
                 int d0 = ram.paletteCycleCounter0() & 0x18;
                 ram.setPaletteCycleCounter0(ram.paletteCycleCounter0() + 8);
@@ -800,7 +802,7 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
             GraphicsManager gm = GameServices.graphics();
             // loc_22F6: subq.w #1,(Palette_cycle_counters+$08) / bpl.s / reload 1 (sonic3k.asm:3327-3329)
             if (ram.expirePaletteCycleWord(8, 1)) {
-                int cameraX = GameServices.camera().getX() & 0xFFFF;
+                int cameraX = LevelFrameRuntimeAccess.eventTriggerX(GameServices.camera()) & 0xFFFF;
 
                 int d0 = ram.paletteCycleWord(4);
                 int counter = (d0 + 2) & 0xFFFF;
@@ -891,7 +893,7 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
             // HCZ1_Resize secondary behavior: per-frame camera-dependent palette mutation.
             // Palette[3] colors 8-10 = Normal_palette_line_4+$10 (3 words = 3 colors)
             Camera cam = GameServices.camera();
-            int cameraX = cam.getX() & 0xFFFF;
+            int cameraX = LevelFrameRuntimeAccess.eventTriggerX(cam) & 0xFFFF;
             int cameraY = cam.getY() & 0xFFFF;
 
             if (resizeRoutine == 0) {
