@@ -3,6 +3,7 @@ package com.openggf.level;
 import com.openggf.camera.Camera;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.configuration.SimulationViewport;
+import com.openggf.game.GameServices;
 import com.openggf.game.LevelRingDisplay;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.RewindRegistry;
@@ -163,10 +164,13 @@ public final class LevelFrameRuntimeAccess {
         return (short) NativeViewportFraming.nativeLeft(camera.getX(), camera.getWidth());
     }
 
-    /** Published attempts and movies keep the event and placement checks they ran with. */
+    /** Published attempts and movies keep the event and placement checks they ran with.
+     * A fight the host starts beside the boss uses the original window, except on its
+     * strip, which owns the full picture. */
     public static boolean usesWideEventWindow(Camera camera) {
-        return camera != null && camera.getWidth() > SimulationViewport.NATIVE_WIDTH
-                && !GameplayRunRouting.usesPublishedRunRules();
+        if (camera == null || camera.getWidth() <= SimulationViewport.NATIVE_WIDTH) return false;
+        LevelManager level = GameServices.levelOrNull();
+        return !GameplayRunRouting.usesPublishedEventGates(enteringEncounter(level) && !onRunwayStrip(level));
     }
 
     /** A scripted gate reads the original picture, including its travel inside a fitted room. */
