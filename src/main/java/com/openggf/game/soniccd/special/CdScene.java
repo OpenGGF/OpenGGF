@@ -41,6 +41,10 @@ final class CdScene extends ModernScene<CdLookFrame> {
         }
         colour("uStud", 16 + (course.ground == CdCourse.Ground.DECK ? 10 : 13));
         colour("uRust", 16 + 14);
+        if (course.ground == CdCourse.Ground.GRANITE) {
+            colour("uFleck", 16 + 15);
+            colour("uPaver", 16 + 10);
+        }
         colour("uStone", 16 + 5);
         colour("uShade", 16 + 6);
         colour("uYellow", 16 + 2);

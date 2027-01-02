@@ -36,6 +36,15 @@ vec4 surface(float tone, float high, float steep)
 
 vec4 stone(vec2 uv)
 {
+#ifdef STAGE_6
+    // In a square of a thousand dots the disc has about 330 pale
+    // chips and 90 dark ones. Give the chips flat, polished faces.
+    vec3 crystal = grainsAt(uv, 48.0);
+    float facet = smoothstep(0.0, 0.21, crystal.y - crystal.x);
+    float chip = (smoothstep(0.61, 0.73, crystal.z) + smoothstep(0.04, 0.14, crystal.z) - 1.0) * facet;
+    float dust = noiseAt(uv, 281.0) - 0.5;
+    return surface(0.5 + 0.44 * chip + 0.18 * dust, 0.57 + 0.064 * chip + 0.042 * dust, 6.0);
+#else
     vec3 grain = grainsAt(uv, 72.0);
     float chip = (grain.z - 0.5) * smoothstep(0.0, 0.39, grain.y - grain.x);
     float sand = noiseAt(uv, 286.0) - 0.5, pit = smoothstep(0.82, 1.0, noiseAt(uv, 99.0));
@@ -45,6 +54,7 @@ vec4 stone(vec2 uv)
     chip = 0.59 * chip + 0.62 * bed + 0.35 * (noiseAt(uv, 220.0) - 0.5);
 #endif
     return surface(0.5 + 0.55 * chip + 0.24 * sand - 0.32 * pit, 0.6 + 0.10 * chip + 0.08 * sand - 0.45 * pit, 9.0);
+#endif
 }
 
 #ifdef STAGE_2

@@ -63,10 +63,13 @@ final class CdCourseAtlas {
                 System.arraycopy(s.colours, line * 32, distant, ((y * 8 + line) * FAR + x * 8) * 4, 32);
             }
         }
-        // The pressed deck has a rolled lip. Keep its relief first so
-        // rounding it never wears away fine white paint or inscriptions.
+        // Keep the relief first so that rounding the rolled lip, paving
+        // and quays never wears away fine white paint or inscriptions.
         locate(relief, 0);
-        rounded = course.ground == CdCourse.Ground.DECK ? corners.size() : 0;
+        rounded = switch (course.ground) {
+            case DECK, GRANITE -> corners.size();
+            default -> 0;
+        };
         locate(paint, 2);
     }
 
@@ -165,7 +168,9 @@ final class CdCourseAtlas {
                 if ((paint[i] & WHITE) != 0) scale = 0.75f;
                 else if ((paint[i] & GROOVE) != 0) scale = 0.65f;
                 else if (relief[i] == HIGH || (paint[i] & YELLOW) != 0) scale = 0.86f;
-                else c = (paint[i] & SHADOW) != 0 ? 6 : 5;
+                // The granite inks already include the correct proportions
+                // of light, dark and shadowed chips for this square.
+                else if (course.ground != CdCourse.Ground.GRANITE) c = (paint[i] & SHADOW) != 0 ? 6 : 5;
             } else if (part == Part.GRATE || part == Part.HALF_GRATE && c != 5) {
                 c = 1;
                 scale = 0.18f;

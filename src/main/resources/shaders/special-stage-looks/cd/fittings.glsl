@@ -53,6 +53,11 @@ void grate(inout mediump vec3 colour, vec2 p, vec2 extent, vec2 slope, float low
         vec2 wall = min(abs(mod(q + run, 5.0) - 2.5), abs(mod(q + run * 0.5, 5.0) - 2.5));
         inside = mix(inside, vec3(0.095, 0.10, 0.115), cover(0.54 - min(wall.x, wall.y), pixel));
         inside = mix(inside, vec3(0.43, 0.45, 0.48) * (1.0 + 0.2 * chip), cover(0.56 - min(bar.x, bar.y), pixel));
+#ifdef STAGE_6
+        // At speed the pixel crosses the bright edge of a bar and sees
+        // into the dark shaft in one exposure. Keep the frame itself sharp.
+        inside = mix(inside, vec3(0.18, 0.19, 0.21), 0.68 * smoothstep(0.35, 1.82, length(longer)));
+#endif
         colour = mix(colour, inside, cover(-d, pixel));
     }
     colour = mix(colour, mix(lin(uStone), vec3(0.36), 0.6), cover(0.88 - abs(d - 0.7), pixel));
@@ -67,6 +72,19 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
     mediump vec3 steel = mix(lin(uStone), vec3(0.33, 0.34, 0.36), 0.54) * (1.0 + 0.22 * chip);
     if (kind == GRATE) {
         grate(colour, c, vec2(14.4), run, low, chip);
+#if defined(STAGE_1) || defined(STAGE_6)
+    } else if (kind == SLOTS) {
+#ifdef STAGE_6
+        mediump vec3 plate = colour;
+#endif
+        cut(colour, vec2(mod(c.x, 8.0) - 4.0, c.y), vec2(2.35, 13.2), 1.6, 2.8 * low,
+                0.8, run, sun, mix(lin(uShade), vec3(0.085), 0.25) * (0.9 + 0.3 * chip));
+#ifdef STAGE_6
+        // A row of four openings. Only motion across the slots costs contrast.
+        float runAcross = abs(turn(longer * flip, angle & 3).x);
+        colour = mix(colour, plate * 0.55, 0.59 * smoothstep(0.34, 1.72, runAcross));
+#endif
+#endif
 #ifdef STAGE_2
     } else if (kind == END || kind == CHANNEL) {
         // A narrow blue trough below a rolled steel lip. The straight
@@ -89,9 +107,6 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
         colour = mix(vec3(0.03, 0.034, 0.048), steel * light, cover(-d, pixel));
         colour += 0.29 * cover(0.54 - abs(d + 0.9), pixel) * smoothstep(0.0, 1.6, -off.y);
 #elif defined(STAGE_1)
-    } else if (kind == SLOTS) {
-        cut(colour, vec2(mod(c.x, 8.0) - 4.0, c.y), vec2(2.35, 13.2), 1.6, 2.8 * low,
-                0.8, run, sun, mix(lin(uShade), vec3(0.085), 0.25) * (0.9 + 0.3 * chip));
     } else if (kind == DRAIN) {
         colour = mix(colour, steel * 0.9, cover(8.2 - abs(c.x), pixel));
         cut(colour, vec2(c.x, mod(c.y, 4.0) - 2.0), vec2(6.9, 0.95), 0.35, 5.0 * low, 0.3, run, sun, vec3(0.022));
@@ -121,14 +136,47 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
         cut(colour, off, vec2(w, 13.5), 1.2, 4.5 * low, 0.62, run, sun, vec3(0.025));
         float pin = length(vec2(abs(c.x) - 13.4, c.y - 11.5));
         colour = mix(colour, vec3(0.76 - 0.68 * smoothstep(0.52, 0.98, pin)), cover(1.1 - pin, pixel));
+#ifdef STAGE_6
+    } else if (kind == RIM || kind == STRIPES) {
+        // One continuous warning band around the two outside corners.
+        float d = (kind == RIM ? c.y : min(c.x, c.y)) + 8.0;
+#else
     } else if (kind == RAM || kind == VENT || kind == RIM) {
-        // Striped header and a sliding piston or three louvres below it.
         float d = c.y + 8.0;
+#endif
         float stripe = abs(mod(c.x + d + 4.0, 16.0) - 8.0);
         mediump vec3 yellow = lin(uYellow) * vec3(0.95, 0.80, 1.0);
         mediump vec3 warning = mix(vec3(0.024), yellow, cover(4.0 - stripe, pixel));
         colour = mix(colour, warning * (1.0 + 0.22 * chip), cover(-d, pixel));
         colour = mix(colour, steel * (1.0 - 0.62 * sign(d)), cover(0.9 - abs(d), pixel));
+#ifdef STAGE_6
+        float pin = length(vec2(mod(c.x, 16.0) - 8.0, c.y + 5.4));
+        if (kind == STRIPES) pin = min(pin, length(vec2(c.x + 5.4, c.y - 8.0)));
+        colour = mix(colour, vec3(0.57 - 0.49 * smoothstep(0.37, 0.94, pin)), cover(1.2 - pin, pixel));
+    } else if (kind == RAM || kind == VENT) {
+        // A plate over a pair of louvres, or the press with its ribbed
+        // rams, a blue indicator and a lug that runs in the middle.
+        bool press = kind == RAM;
+        vec2 q = c + vec2(0.0, press ? 0.0 : 9.0);
+        vec2 size = press ? vec2(6.4, 6.4) : vec2(14.5, 6.5);
+        vec2 r = vec2(abs(c.x), c.y);
+        vec2 vents = r - (press ? vec2(11.0, 0.0) : vec2(10.3, 7.6));
+        float socket = rounded(vents, press ? vec2(4.7, 6.6) : vec2(5.3, 8.2), 0.7);
+        float band = mod(vents.y + 2.0, 4.0) - 2.0;
+        mediump float shine = smoothstep(-1.5, 1.32, -band) * cover(1.63 - abs(band), pixel);
+        mediump float ridge = mix(0.37, shine, detail);
+        colour = mix(colour, steel * (0.11 + 1.8 * ridge), cover(-socket, pixel));
+        if (press) {
+            float guide = rounded(q + vec2(0.0, 5.6), vec2(3.3, 9.9), 1.0);
+            colour = mix(colour, steel * 0.14, cover(-guide, pixel));
+            colour = mix(colour, lin(uStud) + 0.08, cover(-guide - 1.36, pixel));
+        }
+        float panel = rounded(q, size, press ? 2.1 : 0.85);
+        colour = mix(colour, vec3(0.026), cover(1.4 - panel, pixel));
+        colour = mix(colour, steel * (0.70 + 0.68 * smoothstep(-1.8, 0.0, panel)), cover(-panel, pixel));
+        float pin = length(abs(q) - size + 2.3);
+        colour = mix(colour, vec3(0.83 - 0.76 * smoothstep(0.43, 0.92, pin)), cover(1.06 - pin, pixel));
+#else
         if (kind == VENT) {
             vec2 q = c - vec2(0.0, -1.0);
 #ifdef STAGE_4
@@ -147,6 +195,7 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
             float pin = length(vec2(mod(c.x, 8.0) - 4.0, c.y + 4.8));
             colour = mix(colour, steel * (1.9 - 1.7 * smoothstep(0.5, 1.0, pin)), cover(1.2 - pin, pixel));
         }
+#endif
 #ifdef STAGE_5
     } else if (kind == PAIR) {
         cut(colour, vec2(mod(c.x, 16.0) - 8.0, c.y), vec2(7.05, 2.05), 0.65, 4.0 * low,
@@ -216,12 +265,17 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
 #endif
 #endif
 #if !defined(STAGE_2) && !defined(STAGE_4)
+#ifdef STAGE_6
+    } else if (kind == LID || kind == PLATE) {
+        vec2 off = c, size = vec2(14.6), toBolt = abs(c) - 11.6;
+#else
     } else if (kind == LID || kind == QUAY) {
         // The plates set into the stone at the edge of the water have a pair
         // of bolts each. The square access covers have one in each corner.
         vec2 off = kind == LID ? c : vec2(mod(c.x, 16.0) - 8.0, c.y - 12.2);
         vec2 size = kind == LID ? vec2(14.6) : vec2(7.5, 3.3);
         vec2 toBolt = abs(off) - (kind == LID ? vec2(11.6) : vec2(5.3, 0.0));
+#endif
         float d = rounded(off, size, 0.8);
         colour *= 1.0 - 0.65 * exp(-max(d, 0.0) * 1.5);
         vec2 e = abs(off) - size;
@@ -230,8 +284,10 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
         float bolt = length(toBolt);
         colour = mix(colour, vec3(0.04 + 0.25 * smoothstep(0.35, 0.85, bolt)), cover(0.95 - bolt, pixel));
 #ifndef STAGE_1
-        float ring = abs(length(c) - 7.2);
-        colour = mix(colour, steel * (0.15 + 1.65 * smoothstep(0.25, 0.96, ring)), cover(1.5 - ring, pixel));
+        if (kind == LID) {
+            float ring = abs(length(c) - 7.2);
+            colour = mix(colour, steel * (0.15 + 1.65 * smoothstep(0.25, 0.96, ring)), cover(1.5 - ring, pixel));
+        }
 #endif
 #endif
     }

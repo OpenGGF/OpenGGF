@@ -45,6 +45,7 @@ final class CdCourseStamp {
                 case GRAVEL -> gravel(stamp);
                 case LAWN, SANDSTONE -> lawn(course.ground == Ground.SANDSTONE);
                 case DECK -> deck(stamp);
+                case GRANITE -> granite(course.map, x, y, stamp);
             }
         } else if (part == Part.NOTCH || part == Part.RAM || part == Part.CLAMP || part == Part.VENT
                 || part == Part.PAIR || part == Part.FLUTE && course.ground == Ground.DECK) {
@@ -137,6 +138,39 @@ final class CdCourseStamp {
             else mark(i, false, true, !band);
         }
     }
+
+    // On the granite a speck of dark stone and a shadow are the same
+    // ink. The fully lit stamp has the same specks in the same places.
+    private void granite(CdLookMap.Cells map, int x, int y, int stamp) {
+        boolean paving = stamp >= 10 && stamp <= 15 || stamp >= 40 && stamp <= 59;
+        boolean shaded = stamp >= 3 && stamp <= 9 || stamp == 30 || stamp >= 56 && stamp <= 59;
+        // A 16-dot block is one colour through the bevel, even where only
+        // a corner remains. On a green block only the four pins are gold.
+        byte[] blocks = new byte[4];
+        if (paving) for (int i = 0; i < AREA; i++) {
+            int block = block(i);
+            if (dots[i] == 3 || dots[i] == 2 && (type == 0 || solid(i))) blocks[block] |= YELLOW;
+            if (dots[i] == 3 || dots[i] == 8) blocks[block] |= SHADOW;
+        }
+        for (int i = 0; i < AREA; i++) {
+            int c = dots[i];
+            if (stamp >= 60 && stamp <= 82 && (c == 0 || c == 8 || c == 14)) {
+                relief[i] = WATER;
+            } else if (paving && (c == 2 || c == 3 || c >= 8 && c <= 11)) {
+                relief[i] = HIGH | ROUGH;
+                paint[i] = blocks[block(i)];
+            } else if (c == 1) {
+                paint[i] = WHITE;
+            } else if (stamp == 30 && c == 15 && map.colourFrom(29, x * 32 + i % 32, y * 32 + i / 32) == 1) {
+                paint[i] = WHITE | SHADOW;
+            } else if (shaded && c >= 5 && c <= 7) {
+                int sun = map.colourFrom(8, x * 32 + i % 32, y * 32 + i / 32);
+                if (sun == 15 || sun < c) paint[i] = SHADOW;
+            }
+        }
+    }
+
+    private static int block(int i) { return i / (32 * 16) * 2 + i % 32 / 16; }
 
     private void works(int stamp) {
         // The brass fittings and even the gaps between adjacent cylinders

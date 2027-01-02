@@ -67,6 +67,11 @@ final class CdLookMap {
         /** Low two bits give the quarter turn, bit two mirrors the stamp before turning. */
         int direction(int col, int row) { return entry(col, row) >>> 13; }
 
+        /** The same spot on another stamp, keeping this cell's turn and reflection. */
+        int colourFrom(int stamp, int x, int y) {
+            return dot((entry(x >> 5, y >> 5) & 0xe000) | stamp << 2, x, y);
+        }
+
         int colourAt(int x, int y) { return dot(entry(x >> 5, y >> 5), x, y); }
     }
 }

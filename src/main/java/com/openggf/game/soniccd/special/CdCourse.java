@@ -15,7 +15,7 @@ final class CdCourse {
     enum Part {
         STONE, RAIL, STAR, FAN, SPRING, DOOR, BOOSTER, LAUNCHER,
         GRATE, SLOTS, DRAIN, LID, HALF_GRATE, JOINT, QUAY, SLOT, STRIPES, ROLLERS, END, CHANNEL,
-        NOTCH, CLAMP, RAM, VENT, RIM, TRUSS, GIRDER, BRACKET, LADDER, PLATE, FLUTE, TREAD, PAIR, WORKS;
+        NOTCH, CLAMP, RAM, VENT, RIM, TRUSS, GIRDER, BRACKET, LADDER, PLATE, FLUTE, TREAD, PAIR, WORKS, SHEET;
 
         boolean machine() { return this != STONE && ordinal() < GRATE.ordinal(); }
 
@@ -25,7 +25,7 @@ final class CdCourse {
     /** Track and rough ground share a palette. The ground selects the materials
      * in surfaces.frag and road.frag when the display opens. */
     enum Ground {
-        CONCRETE(10, 18), GRAVEL(14, 18), LAWN(14, 23), SANDSTONE(14, 23), DECK(9, 23);
+        CONCRETE(10, 18), GRAVEL(14, 18), LAWN(14, 23), SANDSTONE(14, 23), DECK(9, 23), GRANITE(12, 23);
 
         final int lamp, grate;
 
@@ -141,6 +141,18 @@ final class CdCourse {
                 works(10, 0, 62);
                 works(10, 2, 71);
                 works(11, 0, 72, 73, 74, 75);
+            }
+            case GRANITE -> {
+                fit(Part.STRIPES, 0, 18);
+                fit(Part.RIM, 0, 19);
+                fit(Part.STRIPES, 3, 20);
+                fit(Part.PLATE, 0, 21);
+                fit(Part.RAM, 0, 22);
+                fit(Part.SLOTS, 1, 25);
+                fit(Part.NOTCH, 0, 26, 27);
+                fit(Part.LID, 0, 31);
+                fit(Part.VENT, 0, 39);
+                fit(Part.SHEET, 0, 83);
             }
         }
     }

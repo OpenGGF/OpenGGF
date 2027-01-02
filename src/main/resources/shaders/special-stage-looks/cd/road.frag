@@ -2,7 +2,7 @@
 uniform sampler2D uGrid, uEdges, uNatural, uReflection;
 uniform vec2 uPictureSize;
 uniform mediump vec3 uPool; // deep water, from the same palette as cd/sea.frag
-uniform mediump vec3 uStud, uRust;
+uniform mediump vec3 uStud, uRust, uFleck, uPaver;
 uniform vec3 uSweep;          // translation and turn over the shutter interval
 in vec2 vScreen;
 out vec4 outColour;
@@ -122,6 +122,8 @@ int trace(vec2 floorAt, vec2 ray, float low, out vec2 p, out float z, out vec4 s
 
 mediump vec3 painted(vec2 p, vec2 ray, vec4 shape, float low, vec3 view)
 {
+    vec2 tile = texelFetch(uGrid, ivec2(p / 32.0) + ivec2(0, 128), 0).rg;
+    int kind = int(tile.x * 255.0 + 0.5);
     vec4 marks = field(p, true);
     mediump vec4 concrete = grain(CAST, p, 64.0);
     mediump float chip = 2.0 * concrete.r - 1.0;
@@ -130,7 +132,21 @@ mediump vec3 painted(vec2 p, vec2 ray, vec4 shape, float low, vec3 view)
     mediump float shadow = 1.0 - smoothstep(-1.45, 1.45, marks.a);
     mediump vec3 stone = mix(lin(uStone), lin(uShade), shadow);
     mediump float wear = 1.0 - 0.25 * detail * smoothstep(0.1, 0.9, -chip + 1.4 * scuff);
+#ifdef STAGE_6
+    // The crystal faces lose contrast once their own width goes by in
+    // less than the shutter interval. Keep their mean tone at speed.
+    chip = mix(chip, 0.145, 0.29 * smoothstep(0.42, 1.48, length(longer)));
+    // Metal plates and the supports for the mechanisms are polished.
+    if (kind != 0) {
+        chip *= 0.14;
+        concrete.gb = mix(vec2(0.5), concrete.gb, 0.25);
+    }
+    mediump vec3 flakes = mix(lin(uFleck), lin(uStone), shadow);
+    mediump vec3 colour = mix(stone, flakes, chip) * (1.0 + 0.11 * broad + 0.07 * scuff);
+    colour = max(colour, stone * 0.32);
+#else
     mediump vec3 colour = stone * (1.0 + 0.16 * chip + 0.20 * broad + 0.09 * scuff);
+#endif
     vec2 slab = p / 128.0 + vec2(0.0, 0.5);
     vec2 off = abs(fract(slab) - 0.5);
     float seam = (0.5 - max(off.x, off.y)) * 128.0;
@@ -142,8 +158,13 @@ mediump vec3 painted(vec2 p, vec2 ray, vec4 shape, float low, vec3 view)
 #endif
     mediump vec3 white = vec3(0.76, 0.76, 0.73) * wear * (1.0 + 0.10 * chip);
     mediump vec3 yellow = mix(lin(uYellow), lin(uAmber), shadow) * vec3(0.92, 0.80, 1.0) * wear;
+#ifdef STAGE_6
+    white *= 1.0 - 0.37 * shadow;
+#endif
     colour = mix(colour, white, cover(-marks.r, pixel));
+#ifndef STAGE_6
     colour = mix(colour, yellow, cover(-marks.g, pixel));
+#endif
 #ifdef STAGE_5
     // The deck's engraved traces have a bright lip and a narrow dark bed.
     colour *= 1.0 + 0.36 * cover(0.48 - abs(marks.b - 0.62), max(pixel, 0.40)) * detail;
@@ -154,14 +175,14 @@ mediump vec3 painted(vec2 p, vec2 ray, vec4 shape, float low, vec3 view)
     mediump vec3 n = normalize(vec3((concrete.gb - 0.5) * 1.1 * detail, 1.0));
     colour *= 0.34 + 0.94 * max(dot(n, SUN), 0.0);
     colour += 0.035 * pow(max(dot(n, normalize(SUN - view)), 0.0), 18.0);
-    vec2 tile = texelFetch(uGrid, ivec2(p / 32.0) + ivec2(0, 128), 0).rg;
-    int kind = int(tile.x * 255.0 + 0.5);
     if (kind >= GRATE) colour = fitting(kind, int(tile.y * 255.0 + 0.5), p, ray, low, chip, colour);
     if (kind > 0 && kind < GRATE) colour *= 0.3;
     colour *= 1.0 - 0.45 * exp(-max(shape.r, 0.0) / (1.6 * low + 0.2)) * detail;
 #ifdef STAGE_5
     // Let the shadow at the foot of the lip cover one screen pixel.
     colour = mix(lin(uRust) * 0.038, colour, smoothstep(0.0, 1.45 * pixel, shape.r));
+#elif defined(STAGE_6)
+    colour = mix(lin(uPaver) * 0.09, colour, smoothstep(0.0, 1.45 * pixel, shape.r));
 #endif
     return colour;
 }
@@ -258,6 +279,36 @@ mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
         metal = mix(metal, rust * (1.53 - 0.44 * d + 0.5 * grit), cover(5.0 + shape.r, pixel));
     }
     return metal;
+}
+#elif defined(STAGE_6)
+// Square pavers with an enamel face, a recessed joint all around
+// and a small brass stud at each corner. The paving follows the
+// disc's curved border, including its narrow cuts through a block.
+mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
+{
+    vec4 marks = field(p, true);
+    mediump float shadow = 1.0 - smoothstep(-0.7, 0.6, marks.a - max(0.0, 0.6 + shape.r));
+    mediump vec3 green = lin(uPaver) * (1.0 - 0.6 * shadow);
+    mediump vec3 gold = mix(lin(uYellow), lin(uAmber), shadow) * vec3(0.92, 0.82, 1.0);
+    mediump vec3 face = mix(green, gold, cover(0.65 - marks.g, max(pixel, 0.58)));
+    if (part == SIDE) {
+        vec2 dir = slopeAt(p, 0);
+        return face * (0.23 + 0.74 * max(0.0, dot(dir, SUN.xy))) * (0.26 + 0.72 * z / (KERB * low));
+    }
+    vec2 q = mod(p, 16.0) - 8.0;
+    float rim = max(abs(q.x), abs(q.y)) - 7.35;
+    vec2 n = abs(q.x) > abs(q.y) ? vec2(sign(q.x), 0.0) : vec2(0.0, sign(q.y));
+    if (shape.r > rim) {
+        rim = shape.r;
+        n = slopeAt(p, 0);
+    }
+    mediump float chip = grain(STAIN, p, 37.0).g - 0.5;
+    mediump float light = dot(n, SUN.xy);
+    mediump vec3 bevel = mix(face, gold, 0.21) * (0.97 + 0.66 * light);
+    mediump vec3 tile = mix(face * (1.0 + 0.37 * chip), bevel, cover(rim + 1.18, pixel));
+    float pin = length(abs(q) - 6.4);
+    tile = mix(tile, gold * (1.25 + light), cover(0.64 - pin, pixel) * detail);
+    return mix(tile, green * 0.18, cover(rim, pixel));
 }
 #else
 mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
@@ -372,6 +423,10 @@ mediump vec3 pool(vec2 p, vec2 ray, float bank, float low, vec3 view)
     // and a little green light from the rails move over it.
     mediump vec3 bottom = deep * (0.84 + 0.56 * swell.x + 0.37 * net * detail);
     bottom *= 0.42 + 0.58 * smoothstep(0.0, 14.0 * low + 1.0, bank);
+#elif defined(STAGE_6)
+    // Dark wine along the quay and a clear purple pool beyond.
+    mediump vec3 bottom = mix(own, deep, 0.45) * (0.78 + 0.57 * net + 0.36 * swell.x);
+    bottom *= 0.24 + 0.76 * smoothstep(0.0, 17.0 * low + 1.0, bank);
 #elif defined(STAGE_3) || defined(STAGE_4)
     // Points of sky in the deep blue. Filter both the glints and their
     // reflections through the same moving footprint as the waves.
