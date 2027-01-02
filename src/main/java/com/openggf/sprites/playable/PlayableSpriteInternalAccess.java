@@ -26,6 +26,24 @@ public final class PlayableSpriteInternalAccess {
         return player.launchTeamSlot;
     }
 
+    /** The CPU releases its pad on the leader's death without taking over the sprite's object control. */
+    public static boolean waitsForDeadLeader(AbstractPlayableSprite player) {
+        var cpu = player.getCpuController();
+        return player.isCpuControlled() && cpu != null && cpu.waitsForDeadLeader();
+    }
+
+    /** A display-only object pass cannot carry a rider or release one at the edge of its solid. */
+    public static boolean standsOnPausedSupport(AbstractPlayableSprite player) {
+        var cpu = player.getCpuController();
+        if (cpu == null || player.getAir() || !player.isOnObject()
+                || player.isObjectControlled() || player.isObjectControlSuppressesMovement()) return false;
+        var module = player.currentGameModule();
+        var display = module == null ? null : module.getGameService(
+                com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class);
+        var primary = cpu.getRootLeader();
+        return display != null && primary != null && display.activeBeforePlayer(primary);
+    }
+
     /** Run an uncounted CPU slot without converting epoch zero to an object ordinal. */
     public static void updateCpuAtLevelEpoch(SidekickCpuController controller, int levelEpoch) {
         controller.updateAtLevelEpoch(levelEpoch);

@@ -4232,25 +4232,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				}
 			} else {
 				if (timedChargeMovesEnabled()) com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager); // CD .CheckStopRoll (Sonic/Main.asm:1463-1467)
-				// ROM roll-stop writes y_radius/x_radius and y_pos only; x_pos is
-				// unchanged (sonic3k.asm:23013-23021). On wall modes the engine
-				// represents the radius change by widening the top-left sprite box,
-				// so preserve the native centre X across that representation change.
-				short preRollStopCentreX = sprite.getCentreX();
-				short preRollStopCentreY = sprite.getCentreY();
-				// The ROM adds y_radius - default_y_radius to y_pos (sonic3k.asm loc_11578).
-				// A roll status set without the roll radii (e.g. the HPZ/SSZ teleporter's
-				// bset #Status_Roll) therefore unrolls with no Y change.
-				boolean rollRadiiApplied = sprite.getYRadius() != sprite.getStandYRadius();
-				sprite.setRolling(false);
-				sprite.setCentreXPreserveSubpixel(preRollStopCentreX);
-				if (rollRadiiApplied) {
-					// loc_11578 puts y_radius - default_y_radius in d0 and negates it
-					// under Reverse_gravity_flag before add.w d0,y_pos.
-					applyRollRadiusShift(preRollStopCentreY, false);
-				} else {
-					sprite.setCentreYPreserveSubpixel(preRollStopCentreY);
-				}
+				restoreStandingBoxAfterRoll();
 				applyRollStopAnimationChange();
 			}
 		}
@@ -4259,6 +4241,46 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		convertRollVelocity(gSpeed);
 		if (skipControlledRollInput) {
 			sprite.markObjectPreservedRollWallProbe();
+		}
+	}
+
+	/** A paused solid cannot carry or release its rider. Stop without running Move or RollSpeed. */
+	void standOnPausedSupport() {
+		sprite.setGSpeed((short) 0);
+		sprite.setXSpeed((short) 0);
+		sprite.setYSpeed((short) 0);
+		sprite.setMovementInputActive(false);
+		sprite.setSkidding(false);
+		sprite.setCrouching(false);
+		sprite.setLookingUp(false);
+		sprite.setPushing(false);
+		sprite.setBalanceState(0);
+		if (sprite.getRolling()) {
+			restoreStandingBoxAfterRoll();
+		}
+		// Replace the last Move speed snapshot as well as the animation byte.
+		applyRollStopAnimationChange();
+	}
+
+	private void restoreStandingBoxAfterRoll() {
+		// ROM roll-stop writes y_radius/x_radius and y_pos only; x_pos is
+		// unchanged (sonic3k.asm:23013-23021). On wall modes the engine
+		// represents the radius change by widening the top-left sprite box,
+		// so preserve the native centre X across that representation change.
+		short preRollStopCentreX = sprite.getCentreX();
+		short preRollStopCentreY = sprite.getCentreY();
+		// The ROM adds y_radius - default_y_radius to y_pos (sonic3k.asm loc_11578).
+		// A roll status set without the roll radii (e.g. the HPZ/SSZ teleporter's
+		// bset #Status_Roll) therefore unrolls with no Y change.
+		boolean rollRadiiApplied = sprite.getYRadius() != sprite.getStandYRadius();
+		sprite.setRolling(false);
+		sprite.setCentreXPreserveSubpixel(preRollStopCentreX);
+		if (rollRadiiApplied) {
+			// loc_11578 puts y_radius - default_y_radius in d0 and negates it
+			// under Reverse_gravity_flag before add.w d0,y_pos.
+			applyRollRadiusShift(preRollStopCentreY, false);
+		} else {
+			sprite.setCentreYPreserveSubpixel(preRollStopCentreY);
 		}
 	}
 

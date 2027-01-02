@@ -21,6 +21,18 @@ under the matching area heading; see the
 - In native widescreen, the game uses less temporary memory at the start of a
   level when it prepares objects at the sides of the screen. Thanks to Ralsei
   peluche for testing on the Galaxy Tab A7 Lite!
+- Fixed Sonic CD’s shield flashing the wrong pictures and the invincibility
+  stars flickering out. Both now stay in front of the scenery on the near
+  path in Metallic Madness. Thanks to SYM for reporting both glitches!
+- Sonic 1’s invincibility stars now leave the original gaps in the trail
+  behind Sonic. Four-picture star replacements from 0.7 still work.
+- Ordinary shields now turn with the player. In Sonic 1 and Sonic CD, the
+  invincibility stars turn too.
+- In Sonic 1, Sonic CD and Sonic 3 & Knuckles, picking up invincibility
+  no longer freezes a teammate’s stars.
+- When the leader dies, Sonic and other partners who can't fly now slow down
+  or land, and stand still on paused platforms and bridges. They leave rings
+  and enemies alone until play resumes. Thanks to SYM for reporting this (#1976).
 
 - In widescreen, Sonic CD monitors now show the right item at the edge of the
   screen instead of briefly showing a 1-up. Thanks to SYM for reporting this!
