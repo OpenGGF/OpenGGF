@@ -15,14 +15,53 @@ import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_LBZ;
+import static com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_MGZ;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @Isolated
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kSignpostTeamHandoff {
     private static final Bk2FrameInput RIGHT = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "");
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void borrowedSonicLandsWhenJumpingAroundTheClockStop(boolean jumpBeforeStop) throws Exception {
+        var donor = RomTestUtils.ensureSonic2RomAvailable();
+        assumeTrue(donor != null, "Sonic 2 donor ROM required");
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "s2", donor.toPath(),
+                0x2E90, 0xE60, "1111111", false, false, null, null, false, 60);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), ZONE_MGZ, 0, settings);
+            var level = GameServices.level();
+            var player = session.player();
+            int jump = -1;
+            boolean airborne = false, transforming = false;
+            for (int frame = 0; frame < 2000 && level.getCurrentAct() == 0; frame++) {
+                var objects = level.getObjectManager();
+                if (jump < 0) {
+                    player.setInvulnerableFrames(10);
+                    for (var boss : objects.activeObjectsOfType(MgzMinibossInstance.class)) {
+                        boss.onPlayerAttack(player, null);
+                        // Tunnelbot waits before stopping the clock. Jump during the explosions
+                        // to interrupt an in-progress transformation, or under the falling sign.
+                        if (jumpBeforeStop && boss.isDefeated()) jump = frame + 20;
+                    }
+                    if (!jumpBeforeStop && S3kSignpostInstance.activeSignpost(objects) != null) jump = frame + 20;
+                }
+                boolean held = jump >= 0 && frame >= jump && frame < jump + 22;
+                session.step(held ? new Bk2FrameInput(frame, AbstractPlayableSprite.INPUT_JUMP, 1, false, "") : null);
+                airborne |= held && player.getAir();
+                transforming |= player.isSuperSonic();
+            }
+            assertTrue(airborne);
+            assertEquals(jumpBeforeStop, transforming);
+            assertEquals(1, level.getCurrentAct(), "The results need Sonic to land before Act 2 can start");
+        }
+    }
 
     @ParameterizedTest
     @CsvSource({"'tails,tails',false", "'tails,knuckles,tails',true"})
