@@ -57,7 +57,12 @@ final class CdLookMotion extends LookMotion<CdLookMotion.Row> {
         float[] scroll = new float[a.scroll().length];
         for (int i = 0; i < scroll.length; i++) {
             float start = a.scroll()[i];
-            scroll[i] = (float) (start + Math.IEEEremainder(b.scroll()[i] - start, 512) * t);
+            double move = Math.IEEEremainder(b.scroll()[i] - start, 512);
+            // SS5's red ribs look the same after sixteen steps. ApplyBGScroll_SS5
+            // (scddisasm/src/Special Stage/Main.asm:1413-1458) then goes back by fifteen,
+            // 57 dots or more, where no backdrop moves by more than 24. Take the sixteenth.
+            if (Math.abs(move) > 40) move /= -15;
+            scroll[i] = (float) (start + move * t);
         }
 
         List<Flight> flights = new ArrayList<>(a.flights().size());
