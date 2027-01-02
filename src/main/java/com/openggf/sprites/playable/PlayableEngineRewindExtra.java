@@ -6,7 +6,7 @@ import com.openggf.sprites.managers.SpinDashState;
 /** Engine payload only; the exported player extra and creator subclass payload remain independent. */
 record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShield,
                                 NativePlayerSpeedWords.Snapshot nativeSpeedWords,
-                                boolean timedDashReleased,
+                                boolean timedDashReleased, boolean holdingRollSound,
                                 boolean controllerCopyLocked,
                                 int cutsceneControl,
                                 RespawnEntryState respawnEntry,
@@ -31,9 +31,9 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
         int held = cpu == null ? 0 : cpu.getDiagnosticGeneratedHeldInput();
         int pressed = cpu == null ? 0 : cpu.getDiagnosticGeneratedPressedInput();
         return pending == null && words == null && !released && !copyLocked && player.controller.cutsceneControl == 0
-                && respawnEntry == null
+                && !player.controller.holdingRollSound && respawnEntry == null
                 && held == 0 && pressed == 0 && player.crossingMoves == null ? null
-                : new PlayableEngineRewindExtra(pending, words, released, copyLocked,
+                : new PlayableEngineRewindExtra(pending, words, released, player.controller.holdingRollSound, copyLocked,
                         player.controller.cutsceneControl, respawnEntry, held, pressed, player.crossingMoves);
     }
 
@@ -47,6 +47,7 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
                 && extra instanceof PlayableEngineRewindExtra engine ? engine.nativeSpeedWords() : null);
         SpinDashState.restoreTimedRelease(player,
                 extra instanceof PlayableEngineRewindExtra engine && engine.timedDashReleased());
+        player.controller.holdingRollSound = extra instanceof PlayableEngineRewindExtra engine && engine.holdingRollSound();
         player.controller.cutsceneControl = extra instanceof PlayableEngineRewindExtra engine
                 ? engine.cutsceneControl() : 0;
         player.controller.restoreControllerCopyLock(

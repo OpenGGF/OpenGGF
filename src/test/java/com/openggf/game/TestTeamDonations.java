@@ -395,6 +395,31 @@ class TestTeamDonations {
     }
 
     @Test
+    void borrowedRollReleasesTheHeldCdVoiceOnceWithCartridgeMoves() throws Exception {
+        CdTestMedia.usaCue();
+        var fixture = boot(List.of("sonic"), "s3k+sound=scd");
+        var audio = GameServices.audio();
+        var module = GameServices.module();
+        AudioManagerInternalAccess.installMatchedSource(audio, GameServices.rom().getRom(),
+                module.getAudioProfile(), module.getPolicies().audio());
+        fixture.stepIdleFrames(60);
+        var timeline = audio.commandTimeline();
+        int start = timeline.entryCount();
+        for (int i = 0; i < 50; i++) fixture.stepFrame(false, false, false, true, false);
+        fixture.stepFrame(false, true, false, false, false);
+        assertTrue(fixture.sprite().getRolling());
+        audio.presentFrame(PresentationMode.FORWARD);
+        fixture.stepIdleFrames(360);
+        assertFalse(fixture.sprite().getRolling());
+        audio.presentFrame(PresentationMode.FORWARD);
+        assertEquals(List.of(0x9C, 0xAB), timeline.entries().stream().skip(start)
+                .map(entry -> entry.command()).filter(AudioCommand.PlaySfx.class::isInstance)
+                .map(AudioCommand.PlaySfx.class::cast).filter(effect -> "scd".equals(effect.donorGameId()))
+                .map(AudioCommand.PlaySfx::sfxId).toList());
+        assertTrue(audio.captureLogicalSnapshot().presentation().voices().isEmpty());
+    }
+
+    @Test
     void borrowedPeelOutStopsOnceOnCancellationAndLeavesIdleMusicAlone() throws Exception {
         CdTestMedia.usaCue();
         var fixture = boot(List.of("sonic"), "s1+charge=scd");

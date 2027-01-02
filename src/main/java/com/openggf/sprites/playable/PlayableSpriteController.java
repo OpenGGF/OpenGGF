@@ -33,6 +33,7 @@ public class PlayableSpriteController {
     private ObjectInstance objectControlledSolidContactOwner;
     private boolean controllerCopyLocked;
     int cutsceneControl;
+    boolean holdingRollSound;
     private boolean springHandoffPending;
     private int springHandoffXVelocity;
     private int springHandoffYVelocity;

@@ -927,6 +927,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void resetState() {
+                PlayerAbilityAudio.stopRoll(this);
                 controller.cutsceneControl = 0;
                 controller.clearCarryAndReleaseMain();
                 nativeSpeedWords.forget();
@@ -2950,6 +2951,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
 
         @EngineOnly
         public void setDead(boolean dead) {
+                if (dead) PlayerAbilityAudio.stopRoll(this);
                 this.dead = dead;
                 controller.clearTailsFlightIf(dead && getSecondaryAbility() == SecondaryAbility.FLY);
         }
@@ -3076,6 +3078,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         springingFrames = 0;
                         return;
                 }
+                PlayerAbilityAudio.stopRoll(this);
                 springing = true;
                 springingFrames = frames;
         }
@@ -4935,6 +4938,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         applyStandingRadii(false);
                 }
 
+                if (!rolling) PlayerAbilityAudio.stopRoll(this);
                 this.rolling = rolling;
                 if (rolling) {
                         applyRollAnimationFromProfile(); setSkidding(false);
@@ -4953,6 +4957,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         @EngineOnly
         public void clearRollingFlagPreserveRadii() {
+                PlayerAbilityAudio.stopRoll(this);
                 this.rolling = false;
         }
 
@@ -4962,6 +4967,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         @EngineOnly
         public void setRollingFlagPreserveRadii(boolean rolling) {
+                if (!rolling) PlayerAbilityAudio.stopRoll(this);
                 this.rolling = rolling;
                 if (rolling) {
                         applyRollAnimationFromProfile(); setSkidding(false);

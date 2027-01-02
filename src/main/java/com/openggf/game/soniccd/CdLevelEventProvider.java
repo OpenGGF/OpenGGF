@@ -3,6 +3,8 @@ package com.openggf.game.soniccd;
 import com.openggf.game.GameServices;
 import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.timetravel.CdTimeZone;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.LevelEventProvider;
 import com.openggf.game.internal.StagePaletteWait;
@@ -32,7 +34,36 @@ final class CdLevelEventProvider implements LevelEventProvider,
             var flags = cd.flags();
             boolean borrowed = flags.borrowedRevert;
             flags.borrowedRevert = false;
-            if (borrowed || flags.bossMusic || player.hasSpeedShoes()) return -1;
+            if (borrowed) return -1;
+        }
+        return resumeStageMusic(player, levelMusic);
+    }
+
+    @Override
+    public void afterSpeedShoes(AbstractPlayableSprite player) {
+        var level = player.currentLevelManagerIfAvailable();
+        if (level == null) return;
+        int music = resumeStageMusic(player, level.getCurrentLevelMusicId());
+        if (music >= 0) player.currentAudioManager().playMusic(music);
+    }
+
+    // ObjSonic_Display (Level/_Objects/Sonic/Main.asm:397-438). Both timers
+    // have the same music tail. In a team the stage has only one soundtrack.
+    private int resumeStageMusic(AbstractPlayableSprite player, int levelMusic) {
+        var level = player.currentLevelManagerIfAvailable();
+        if (levelMusic < 0 || level == null || !(level.getCurrentLevel() instanceof CdLevel cd)
+                || cd.flags().bossMusic || timeTravel.get().warping() || player.getDead()) return -1;
+        var state = player.currentGameStateOrNull();
+        if (state != null && (state.isActCompletionSignalActive() || state.isEndOfLevelActive())) return -1;
+        var sprites = player.currentSpriteManagerOrNull();
+        if (player.hasSpeedShoes() || player.getInvincibleFrames() > 0) return -1;
+        if (sprites != null) {
+            for (var member : SpriteManagerInternalAccess.teamOrder(sprites)) {
+                if (member != player && !member.getDead() && (member.hasSpeedShoes() || member.getInvincibleFrames() > 0)) return -1;
+            }
+        }
+        if (timeTravel.get().timeZone() == CdTimeZone.PAST) {
+            player.currentAudioManager().playMusic(CdCommand.FADECDA.id());
         }
         return levelMusic;
     }

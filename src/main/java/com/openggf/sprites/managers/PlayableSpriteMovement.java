@@ -4231,7 +4231,6 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 					sprite.markObjectPreservedRollBoostFollowup();
 				}
 			} else {
-				if (timedChargeMovesEnabled()) com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager); // CD .CheckStopRoll (Sonic/Main.asm:1463-1467)
 				// ROM roll-stop writes y_radius/x_radius and y_pos only; x_pos is
 				// unchanged (sonic3k.asm:23013-23021). On wall modes the engine
 				// represents the radius change by widening the top-left sprite box,
@@ -5167,7 +5166,6 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				|| (sprite.getPinballMode() && preservePinballRoll) || preserveObjectLandingRoll);
 		boolean clearsRolling = sprite.getRolling() && !skipLandingRollClear;
 		if (clearsRolling) {
-			if (timedChargeMovesEnabled()) com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager); // CD Player_ResetOnFloor .LandSound (Sonic/Main.asm:2322-2325)
 			PlayerStageRoutines routines = stageRoutinesOrNull();
 			if (routines != null && routines.clearRollingOnTerrainLanding(sprite)) {
 				// The stage routine restored standing radii and position.
