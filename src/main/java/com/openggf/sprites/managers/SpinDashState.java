@@ -16,6 +16,12 @@ public final class SpinDashState {
         return player.getSpindash() || timedChargeFrames(player) != 0;
     }
 
+    /** Includes the standing peel-out charge, which has no rolling pose. */
+    public static boolean chargeUnderWay(AbstractPlayableSprite player) {
+        return player.getSpindash() || player.getMovementManager() instanceof PlayableSpriteMovement movement
+                && movement.timedChargeTimer() != 0;
+    }
+
     /** Clears the rev charge or either timed charge when an object takes control. */
     public static void cancelCharge(AbstractPlayableSprite player) {
         player.setSpindash(false);

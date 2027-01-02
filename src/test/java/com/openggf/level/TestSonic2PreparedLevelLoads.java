@@ -48,6 +48,33 @@ class TestSonic2PreparedLevelLoads {
         HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
     }
 
+    @Test
+    void deathUsesAReadyDecodeAndDoesNotWaitForALateOne() throws Exception {
+        var manager = GameServices.level();
+        int installs = manager.preparedLevelInstallCount();
+        var before = manager.getCurrentLevel();
+        assertTrue(LevelReloadPreparationAccess.prepareCurrentLevelReload(manager));
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        assertSame(before, manager.getCurrentLevel());
+        manager.restartCurrentLevelAfterDeath();
+        var ready = manager.getCurrentLevel();
+        assertNotSame(before, ready);
+        assertEquals(installs + 1, manager.preparedLevelInstallCount());
+
+        Level fallback;
+        try (var hold = PreparedLevelWorkerTestSync.holdWorker()) {
+            assertTrue(LevelReloadPreparationAccess.prepareCurrentLevelReload(manager));
+            manager.restartCurrentLevelAfterDeath();
+            fallback = manager.getCurrentLevel();
+            assertNotSame(ready, fallback);
+            assertEquals(installs + 1, manager.preparedLevelInstallCount());
+        }
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        assertSame(fallback, manager.getCurrentLevel());
+        assertNull(manager.preparedLoads.preparer.pendingPurpose());
+        PreparedLevelAssertions.assertLevelDataEquals(ready, fallback);
+    }
+
     @ParameterizedTest
     @EnumSource(value = BossAct.class, names = {"CNZ2", "OOZ2"})
     void runwayAndLiveActUseTheSameRipplePhase(BossAct act) throws Exception {

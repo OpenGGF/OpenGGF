@@ -181,8 +181,17 @@ leader, because the capsule must sit in the arena locked at the fight's start.
 Load-time choices (layout, palette, 1-up icon) follow the team chosen at level
 start; `Player_mode` never changes mid-level.
 
-Status: the elemental shield moves to the new leader; invincibility and speed
-shoes stay with their body. When the leader transforms, the whole team joins.
+Status: the shield belongs to the leader role. Each switch moves it from the old
+leader, or from whichever teammate has it, to the new leader. Monitor contents
+still rising when the leader changes go to the current leader, not to the body
+that broke the monitor. A fire or lightning shield handed to a leader who is
+already under water goes out, as in `Obj_FireShield_Main`
+(`sonic3k.asm:34690-34699`) and `Obj_LightningShield_Main`
+(`sonic3k.asm:34773-34782`), which both wait out invincibility and the blank
+animation first. Where the leader can switch, Sonic 2 monitor contents are not
+unloaded with distance, as in `Obj2E_Raise` (`s2.asm:25785-25813`), so a camera
+cut to a distant teammate doesn't lose the item. Invincibility and speed shoes stay with their body.
+When the leader transforms, the whole team joins.
 A CPU follower's own jump, air ability or Super monitor cannot start a form.
 In Sonic 3 & Knuckles, Tails gets his Super speed, colours and invincibility
 with either complete emerald set. Only the Super Emeralds bring his four
@@ -219,11 +228,13 @@ the Obj38 shield (`s2.asm:42382-42410`, `Ani_obj38` `s2.asm:42682`) with colours
 2-5 from `CyclingPal_SSTransformation` frame 13 (`s2.asm:3240-3241`). It is drawn
 over the body and never changes the body's real shield state.
 
-The HUD life icon follows the controlled member where the ROM has that icon:
-Sonic, Tails and Knuckles in Sonic 3&K, and Sonic and Tails in Sonic 2
-(`PlrList_TailsLife`, `s2.asm:89488-89490`). Sonic 2 Knuckles and mod characters
-keep the starting character's icon. The 1-up monitor icon stays the load-time
-icon.
+The HUD life icon follows the controlled member in all four games. The host's own
+icon is used where its ROM has one: Sonic, Tails and Knuckles in Sonic 3&K, Sonic
+and Tails in Sonic 2 (`PlrList_TailsLife`, `s2.asm:89488-89490`), and Sonic in
+Sonic 1 and Sonic CD. A borrowed member shows its own cartridge's icon, and a
+creator character its HUD icon. Sonic CD's icon isn't lent to other games, so its
+Sonic shows the host's. A member with no icon keeps the starting character's. The
+1-up monitor icon stays the load-time icon.
 
 The fixed air-countdown slots (S3K `Breathing_bubbles` and
 `Breathing_bubbles_P2`, the Sonic 2 pair, the Sonic 1 single slot) move their

@@ -80,8 +80,8 @@ public final class SharedAttachedSpring extends CdObject
                 if (animator != null) {
                     if (animator.step() == 2) resetPending = true; else mapFrame = animator.mapFrame();
                 }
-            } else if (player instanceof AbstractPlayableSprite sprite && solidObject(Entry.SOLID)) {
-                launch(sprite);
+            } else if (player instanceof AbstractPlayableSprite) {
+                onSolidContact(Entry.SOLID, player, this::launch);
             }
         }
         x = (parent.getX() + offsetX) & 0xFFFF;

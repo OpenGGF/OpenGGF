@@ -14,6 +14,7 @@ import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
+import com.openggf.level.render.WaterSurfaceStrips;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -54,10 +55,6 @@ public class Sonic1WaterSurfaceManager {
 
     /** 3 animation frames: 0, 1, 2, then wraps to 0. */
     private static final int ANIM_FRAME_COUNT = 3;
-
-    /** Surface object origins from Level_ChkWater in sonic.asm. */
-    private static final int SURFACE1_ORIG_X = 0x60;
-    private static final int SURFACE2_ORIG_X = 0x120;
 
     private final int zoneId;
     private final int actId;
@@ -184,7 +181,6 @@ public class Sonic1WaterSurfaceManager {
         }
 
         // Only render if water line is visible on screen
-        int cameraX = camera.getX();
         int cameraY = camera.getY();
         int waterScreenY = waterLevelY - cameraY;
         if (waterScreenY < -16 || waterScreenY > camera.getHeight()) {
@@ -199,18 +195,7 @@ public class Sonic1WaterSurfaceManager {
         int animFrame = (animationFrame / ANIM_FRAME_DELAY) % ANIM_FRAME_COUNT;
         if (com.openggf.level.LevelFrameRuntimeAccess.waterSurfaceFrozen(level)) animFrame += ANIM_FRAME_COUNT;
 
-        int baseX = computeSurfaceBaseX(cameraX, frameCounter);
-
-        renderer.drawFrameIndex(animFrame, baseX + SURFACE1_ORIG_X, waterLevelY, false, false);
-        renderer.drawFrameIndex(animFrame, baseX + SURFACE2_ORIG_X, waterLevelY, false, false);
-    }
-
-    static int computeSurfaceBaseX(int cameraX, int frameCounter) {
-        int baseX = cameraX & 0xFFE0;
-        if ((frameCounter & 1) != 0) {
-            baseX += 0x20;
-        }
-        return baseX;
+        WaterSurfaceStrips.drawPair(camera, renderer, animFrame, waterLevelY, frameCounter);
     }
 
     public boolean isInitialized() {

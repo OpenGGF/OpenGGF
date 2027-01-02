@@ -84,7 +84,7 @@ public final class ObjSpinningDisc extends CdObject implements ReevaluatingSolid
     private void main() {
         if (!renderFlagOnScreen()) return;                       // tst.b oSprFlags(a0); bpl.w .End
         if (!(services().camera().getFocusedSprite() instanceof AbstractPlayableSprite player)) return;
-        if (!solidObject(Entry.SOLID)) return;                   // bsr.s ObjSpinningDisc_SolidObj; beq.s .End
+        if (!solidObjectFor(Entry.SOLID, player)) return;                   // bsr.s ObjSpinningDisc_SolidObj; beq.s .End
         if (!held) {                                             // bset #0,oPlayerCtrl(a1); bne.s .DidInit
             held = true;
             player.setObjectControlled(true);

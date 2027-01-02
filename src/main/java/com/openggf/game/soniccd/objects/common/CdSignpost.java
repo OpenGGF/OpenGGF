@@ -67,6 +67,7 @@ public final class CdSignpost extends CdObject implements ObjectVisualFacing.Non
         var state = services().levelGamestate();
         if (state != null) state.pauseTimer();              // clr.b updateHUDTime
         signalActCompletion();
+        com.openggf.sprites.playable.PlayerAbilityAudio.stopHeld(sprite);
         timer = SPIN_FRAMES;
         mapFrame = 0;
         routine = 4;

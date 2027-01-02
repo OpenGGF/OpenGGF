@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.events;
 
 import com.openggf.sprites.playable.CutsceneControl;
+import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.rewind.RewindTransient;
@@ -614,7 +615,7 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
             var followers = spriteManager().getSidekicks();
             for (int i = 1; i < followers.size(); i++) {
                 var extra = followers.get(i);
-                if (extra.isObjectControlled() && extra.getForcedAnimationId() == Sonic3kAnimationIds.FLOAT2.id()) {
+                if (extra.isObjectControlled() && wearsFloatPose(extra)) {
                     NativePositionOps.writeYPosPreserveSubpixel(extra, y);
                     if (y >= CARRIER_RELEASE_Y) finishCarrierRide(extra);
                 }
@@ -634,6 +635,12 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
         }
         finishCarrierRide(player);
         return false;
+    }
+
+    /** Whether the carrier or vortex float pose is held, in the numbering of the sheet this player wears. */
+    public static boolean wearsFloatPose(AbstractPlayableSprite player) {
+        int worn = player.resolveAnimationId(CanonicalAnimation.FLOAT2);
+        return player.getForcedAnimationId() == (worn >= 0 ? worn : Sonic3kAnimationIds.FLOAT2.id());
     }
 
     private static void finishCarrierRide(AbstractPlayableSprite player) {

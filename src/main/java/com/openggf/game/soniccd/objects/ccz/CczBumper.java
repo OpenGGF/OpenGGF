@@ -6,6 +6,7 @@ import com.openggf.game.soniccd.objects.common.CdPoints;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -40,7 +41,7 @@ public final class CczBumper extends CczObject implements TouchResponseProvider,
     private int steps;               // oVar2E
     private int velocity;            // oVar2A (long)
     private int prizes;              // oVar34
-    private boolean touched;         // oColStatus
+    private final PlayerControlOwners touches = new PlayerControlOwners();
 
     public CczBumper(ObjectSpawn spawn) {
         super(spawn, "Bumper");
@@ -85,8 +86,7 @@ public final class CczBumper extends CczObject implements TouchResponseProvider,
                 velocity = -velocity;
             }
         }
-        if (touched) {
-            touched = false;                                               // clr.b oColStatus(a0)
+        if (!touches.isEmpty()) {
             if (prizes != 0) {
                 prizes--;
                 var game = services().gameState();
@@ -95,7 +95,7 @@ public final class CczBumper extends CczObject implements TouchResponseProvider,
                 if (objects != null) objects.addDynamicObject(new CdPoints(new ObjectSpawn(x, y, 0x1C, 0x80, 0, false, 0)));
             }
             if (renderFlagOnScreen()) services().playMusic(BUMP_COMMAND);  // tst.b oSprFlags; bpl .NoSound
-            if (player instanceof AbstractPlayableSprite sprite) throwPlayer(sprite);
+            launchTouchingPlayers(touches, player, this::throwPlayer);
             if (animator == null) animator = CczObjectArt.animator(provider(), "bumperAnimations", 0);
             if (animator != null) animator.anim = 1;                       // move.b #1,oAnim(a0)
         }
@@ -120,7 +120,7 @@ public final class CczBumper extends CczObject implements TouchResponseProvider,
 
     @Override
     public void onTouchResponse(PlayableEntity player, TouchResponseResult result, int frameCounter) {
-        touched = true;                                                    // loc_207502: addq.b #1,oColStatus(a1)
+        if (player instanceof AbstractPlayableSprite sprite) touches.add(sprite);
     }
 
     @Override public int getCollisionFlags() { return colType; }

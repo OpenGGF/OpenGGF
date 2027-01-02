@@ -102,6 +102,17 @@ public final class LevelFrameRuntimeAccess {
         return (short) NativeViewportFraming.nativeLeft(camera.getX(), camera.getWidth());
     }
 
+    /** Published attempts and movies keep the event and placement checks they ran with. */
+    public static boolean usesWideEventWindow(Camera camera) {
+        return camera != null && camera.getWidth() > SimulationViewport.NATIVE_WIDTH
+                && !GameplayRunRouting.usesPublishedRunRules();
+    }
+
+    /** A scripted gate reads the original picture, including its travel inside a fitted room. */
+    public static short eventTriggerX(Camera camera) {
+        return usesWideEventWindow(camera) ? NativeViewportFraming.nativeX(camera) : camera.getX();
+    }
+
     /** A running strip owns the full viewport. Ordinary approaches use the native centre window. */
     public static short bossTriggerX(LevelManager level) {
         return onRunwayStrip(level) ? level.camera.getX() : NativeViewportFraming.nativeX(level.camera);

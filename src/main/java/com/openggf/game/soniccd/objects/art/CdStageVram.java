@@ -6,7 +6,7 @@ import com.openggf.level.Pattern;
 import com.openggf.level.resources.PlcParser;
 
 import java.io.IOException;
-import java.util.Arrays;
+import java.util.BitSet;
 
 /**
  * The stage's object tiles, indexed by VRAM tile number, as the level's pattern load cues
@@ -22,10 +22,22 @@ public final class CdStageVram {
     /** 64 KB of VRAM in 32-byte tiles. */
     public static final int TILE_COUNT = 0x800;
 
-    private final Pattern[] tiles = new Pattern[TILE_COUNT];
+    // Section art starts from the same loaded tiles and replaces a few of
+    // them. A private tile can be shared until a write replaces that slot.
+    // Once tile() hands a mutable pattern to a caller, it stays local to this
+    // image. The caller can still edit it or observe a later PLC write.
+    private final Pattern[] tiles;
+    private final BitSet exposed = new BitSet();
 
     public CdStageVram() {
-        for (int i = 0; i < TILE_COUNT; i++) tiles[i] = new Pattern();
+        tiles = new Pattern[TILE_COUNT];
+    }
+
+    private CdStageVram(CdStageVram source) {
+        tiles = source.tiles.clone();
+        for (int i = source.exposed.nextSetBit(0); i >= 0; i = source.exposed.nextSetBit(i + 1)) {
+            tiles[i] = source.copyTile(i);
+        }
     }
 
     /** Decodes every Nemesis entry of PLC {@code plcId} into its VRAM tiles. */
@@ -42,9 +54,12 @@ public final class CdStageVram {
     public void write(int tileIndex, byte[] data) {
         ObjectConstructionContext.requireLiveSubmission();
         int count = data.length / Pattern.PATTERN_SIZE_IN_ROM;
+        byte[] packed = new byte[Pattern.PATTERN_SIZE_IN_ROM];
         for (int t = 0; t < count && tileIndex + t < TILE_COUNT; t++) {
-            tiles[tileIndex + t].fromSegaFormat(Arrays.copyOfRange(data, t * Pattern.PATTERN_SIZE_IN_ROM,
-                    (t + 1) * Pattern.PATTERN_SIZE_IN_ROM));
+            int index = tileIndex + t;
+            System.arraycopy(data, t * packed.length, packed, 0, packed.length);
+            if (!exposed.get(index)) tiles[index] = new Pattern();
+            tiles[index].fromSegaFormat(packed);
         }
     }
 
@@ -59,21 +74,31 @@ public final class CdStageVram {
 
     /** An independent copy, for sheets drawn from a later VRAM state. */
     public CdStageVram copy() {
-        CdStageVram out = new CdStageVram();
-        for (int i = 0; i < TILE_COUNT; i++) out.tiles[i].copyFrom(tiles[i]);
-        return out;
+        return new CdStageVram(this);
     }
 
+    /** A live, mutable tile. Detach even when the image was copied before the first access. */
     public Pattern tile(int index) {
-        return tiles[index & (TILE_COUNT - 1)];
+        int slot = index & (TILE_COUNT - 1);
+        if (!exposed.get(slot)) {
+            tiles[slot] = copyTile(slot);
+            exposed.set(slot);
+        }
+        return tiles[slot];
+    }
+
+    private Pattern copyTile(int slot) {
+        Pattern copy = new Pattern();
+        // An unwritten slot is transparent.
+        if (tiles[slot] != null) copy.copyFrom(tiles[slot]);
+        return copy;
     }
 
     /** Copies {@code count} tiles from {@code base}; a sheet owns its copy. */
     public Pattern[] window(int base, int count) {
         Pattern[] out = new Pattern[count];
         for (int i = 0; i < count; i++) {
-            out[i] = new Pattern();
-            out[i].copyFrom(tile(base + i));
+            out[i] = copyTile((base + i) & (TILE_COUNT - 1));
         }
         return out;
     }

@@ -247,8 +247,13 @@ your edits.
 - **Advanced** changes the selected player's sprites, moves or sounds. For
   example, keep Tails' Sonic 2 sprites and choose Sonic 3&K moves for flight.
   The charge and Insta-Shield choices follow Moves until you change them.
-- **Gameplay** chooses how the team handles excess speed and steering after
-  jumping from a roll. The switches show what the selected game does.
+- In **Gameplay**, **Keep extra speed** defaults to **Automatic**. If Sonic
+  borrows Sonic CD's Peel-Out, holding forward keeps his extra speed on the
+  ground. Air movement and other players follow the game you're playing.
+  Choose **Sonic 3&K** to keep extra speed in the air too, or **Sonic 1**
+  to cap it on the ground and in the air. **Sonic 2** and **Sonic CD** keep
+  it on the ground only. Your choice applies to the whole team. Steering
+  after jumping from a roll is a separate setting.
   Select the Sonic 3&K save screen here independently of the characters.
   New games and No Save use your configured team. Existing slots keep their
   roster and use your shared movement rules. If your choices cannot supply a

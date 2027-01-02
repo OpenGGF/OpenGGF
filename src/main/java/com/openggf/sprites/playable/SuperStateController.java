@@ -390,7 +390,7 @@ public abstract class SuperStateController {
 
     private boolean transformationSupported() {
         if (com.openggf.level.AuthoredRules.disabled(player,com.openggf.game.modzone.ModLevelSettings.Rule.SUPER)) return false;
-        if (!isTransformationEnabled() || CutsceneControl.active(player)) return false;
+        if (!isTransformationEnabled() || CutsceneControl.active(player) || CrossingMoves.apply(player)) return false;
         com.openggf.game.CharacterKey key = player.boundCharacterKey;
         if (key == null) return false;
         if (key.isBuiltin()) return true;

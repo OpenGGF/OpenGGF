@@ -188,6 +188,10 @@ class TestCdRegionalMedia {
                     assertEquals(70, CdStageSelection.read(data).stream().flatMap(row -> row.stage().stream()).distinct().count());
                     var loader = new CdStageLoader(disc);
                     assertThrows(IOException.class, () -> loader.load(CdStagePayload.R11A, first, 0, false));
+                    // A restart can share decoded art, but must keep the original program's tables.
+                    var reload = loader.readStage(CdStagePayload.R11A).freshView();
+                    assertEquals(region, loader.load(CdStagePayload.R11A, reload, 0, false).variant());
+                    assertThrows(IOException.class, () -> reference.load(CdStagePayload.R11A, reload, 0, false));
                     for (var payload : CdStagePayload.values()) {
                         var image = loader.readStage(payload);
                         int zone = SonicCdZoneRegistry.zoneIndex(payload);

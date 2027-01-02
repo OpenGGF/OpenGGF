@@ -2,9 +2,11 @@ package com.openggf.game.soniccd;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.ObjectArtOverlayProvider;
-import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.timetravel.CdTimeZone;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.LevelEventProvider;
+import com.openggf.game.internal.PowerUpMusic;
 import com.openggf.game.internal.StagePaletteWait;
 import com.openggf.game.soniccd.audio.CdSoundRequests;
 import com.openggf.game.soniccd.level.CdLevel;
@@ -20,7 +22,7 @@ import java.util.OptionalInt;
  * the disc's camera update point, and the V-INT time-warp timer.
  */
 final class CdLevelEventProvider implements LevelEventProvider,
-        com.openggf.game.internal.PowerUpMusic {
+        PowerUpMusic {
     @Override
     public boolean keepBossMusic(AbstractPlayableSprite player) {
         var level = player.currentLevelManagerIfAvailable();
@@ -32,13 +34,66 @@ final class CdLevelEventProvider implements LevelEventProvider,
         // PlayerUpdatePowerups checks speed_shoes and boss_music. SubCpuCommand
         // sets the latter on $67 only. The final boss issues $68 instead.
         var level = player.currentLevelManagerIfAvailable();
-        if (level != null && level.getCurrentLevel() instanceof CdLevel cd) {
-            var flags = cd.flags();
-            boolean borrowed = flags.borrowedRevert;
-            flags.borrowedRevert = false;
-            if (borrowed || flags.bossMusic || player.hasSpeedShoes()) return OptionalInt.empty();
+        if (level == null || !(level.getCurrentLevel() instanceof CdLevel cd)) {
+            // An authored level may have a playlist instead of a numbered disc track.
+            return PowerUpMusic.super.afterInvincibility(player, levelMusic, bossActive);
+        }
+        var flags = cd.flags();
+        boolean borrowed = flags.borrowedRevert;
+        flags.borrowedRevert = false;
+        if (borrowed) return OptionalInt.empty();
+        return resumeStageMusic(player, levelMusic);
+    }
+
+    @Override
+    public void afterSpeedShoes(AbstractPlayableSprite player) {
+        var level = player.currentLevelManagerIfAvailable();
+        if (level == null) return;
+        if (level.getCurrentLevel() instanceof CdLevel cd && cd.flags().stageRestoredDuringShoes) {
+            cd.flags().stageRestoredDuringShoes = anySpeedShoes(player);
+            return;
+        }
+        resumeStageMusic(player, level.getCurrentLevelMusicId())
+                .ifPresent(music -> player.currentAudioManager().playMusic(music));
+    }
+
+    static boolean anySpeedShoes(AbstractPlayableSprite player) {
+        if (player.hasSpeedShoes()) return true;
+        var sprites = player.currentSpriteManagerOrNull();
+        if (sprites != null) {
+            for (var member : SpriteManagerInternalAccess.teamOrder(sprites)) {
+                if (!member.getDead() && member.hasSpeedShoes()) return true;
+            }
+        }
+        return false;
+    }
+
+    // ObjSonic_Display (Level/_Objects/Sonic/Main.asm:397-438). Both timers
+    // have the same music tail. In a team the stage has only one soundtrack.
+    private OptionalInt resumeStageMusic(AbstractPlayableSprite player, int levelMusic) {
+        var level = player.currentLevelManagerIfAvailable();
+        if (levelMusic < 0 || level == null || !(level.getCurrentLevel() instanceof CdLevel cd)
+                || cd.flags().bossMusic || timeTravel.get().warping() || player.getDead()) return OptionalInt.empty();
+        var state = player.currentGameStateOrNull();
+        if (state != null && (state.isActCompletionSignalActive() || state.isEndOfLevelActive())) return OptionalInt.empty();
+        var sprites = player.currentSpriteManagerOrNull();
+        if (ownsPowerUpMusic(player)) return OptionalInt.empty();
+        if (sprites != null) {
+            var leader = sprites.getMainPlayable();
+            if (leader != null && leader.getDead()) return OptionalInt.empty();
+            for (var member : SpriteManagerInternalAccess.teamOrder(sprites)) {
+                if (member != player && !member.getDead() && ownsPowerUpMusic(member)) return OptionalInt.empty();
+            }
+        }
+        if (timeTravel.get().timeZone() == CdTimeZone.PAST) {
+            player.currentAudioManager().playMusic(CdCommand.FADECDA.id());
         }
         return OptionalInt.of(levelMusic);
+    }
+
+    // A borrowed form plays through the donor mixer. Its own revert restores the CD track.
+    private static boolean ownsPowerUpMusic(AbstractPlayableSprite player) {
+        return player.hasSpeedShoes() || player.getInvincibleFrames() > 0 || player.isSuperSonic();
     }
 
     private final java.util.function.Supplier<com.openggf.game.soniccd.timetravel.CdTimeTravel> timeTravel;

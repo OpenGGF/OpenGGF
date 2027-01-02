@@ -227,7 +227,10 @@ final class LevelPreparedLoads {
         }
         // Full entry creates a new Game for the same module (InitGameModule), so the build
         // belongs to the module; the new Game decides at install whether it still matches.
-        preparer.prepare(manager.gameModule, LevelLoadPreparer.Purpose.RELOAD, levelIndex, null, task, readyOnly);
+        // A loader that never waits for an act build must not join its worker
+        // on a death fade either. Keep the existing join policy for other reloads.
+        preparer.prepare(manager.gameModule, LevelLoadPreparer.Purpose.RELOAD, levelIndex, null,
+                task, readyOnly || loader.isActTransitionBuildReadyOnly());
         return true;
     }
 

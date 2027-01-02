@@ -19,6 +19,16 @@ public final class LevelReloadPreparationAccess {
         level.prepareZoneEntry(zone, act);
     }
 
+    /** Leave the request live for the normal results exit to consume after the fade. */
+    public static void prepareResultsReturn(LevelManager level) {
+        if (level == null || level.getCurrentLevel() == null) return;
+        if (level.getTransitions().hasZoneActRequest()) {
+            level.prepareZoneEntry(level.getRequestedZone(), level.getRequestedAct());
+        } else {
+            level.prepareZoneEntry(level.getCurrentZone(), level.getCurrentAct());
+        }
+    }
+
     /** Prepares destination ROM data before its seamless act install. */
     public static boolean prepareResidentActTransition(
             LevelManager level, int zone, int act, String mutationKey, boolean omitSecondaryLevelPlc) {

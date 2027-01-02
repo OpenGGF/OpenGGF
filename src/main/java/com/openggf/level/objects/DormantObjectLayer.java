@@ -391,12 +391,17 @@ final class DormantObjectLayer {
         private final PlayableEntity player;
         private final int vint;
         private final GraphicsManager graphics;
+        private final Runnable produce;
+        private RenderSignature previous;
+        private int previousKey;
 
         ProbeCopy(ObjectInstance instance, PlayableEntity player, int vint, GraphicsManager graphics) {
             this.instance = instance;
             this.player = player;
             this.vint = vint;
             this.graphics = graphics;
+            Runnable draw = () -> instance.appendRenderCommands(scratch);
+            produce = () -> manager.runObjectCallback(instance, draw);
         }
 
         @Override
@@ -408,7 +413,28 @@ final class DormantObjectLayer {
         @Override
         public Object signature() {
             return graphics == null || instance instanceof DormantObjectFormation
-                    ? null : renderSignature(instance, graphics);
+                    ? null : renderSignature();
+        }
+
+        private Object renderSignature() {
+            if (instance instanceof MultiBucketRenderable) return multiBucketSignature(instance, graphics);
+            // A single entry draws the whole instance. Read its priority every
+            // update, even if the tiles themselves never change.
+            int bucket = RenderPriority.clamp(instance.getPriorityBucket());
+            int key = (bucket - RenderPriority.MIN) << 1 | (instance.isHighPriority() ? 1 : 0);
+            SpritePresentation.Frame frame;
+            try {
+                frame = SpritePresentation.comparePose(graphics, produce, DESCRIPTORS,
+                        previous == null ? null : previous.frame());
+            } finally {
+                scratch.clear();
+            }
+            if (!frame.primitives().isEmpty()) return null;
+            if (previous == null || previousKey != key || previous.frame() != frame) {
+                previousKey = key;
+                previous = new RenderSignature(List.of(key), frame);
+            }
+            return previous;
         }
 
         @Override
@@ -417,25 +443,7 @@ final class DormantObjectLayer {
         }
     }
 
-    private Object renderSignature(ObjectInstance instance, GraphicsManager graphics) {
-        // A single-bucket object emits one entry. Keep its priority and
-        // callback, without building three sets of eight lists to find it.
-        if (!(instance instanceof MultiBucketRenderable)) {
-            int bucket = RenderPriority.clamp(instance.getPriorityBucket());
-            var entry = new ObjectRenderParts.RenderEntry(instance, instance.isHighPriority(),
-                    ObjectRenderParts.slotIndex(instance));
-            SpritePresentation.Frame frame;
-            try {
-                frame = SpritePresentation.prepare(graphics, 0, 0,
-                        () -> manager.runObjectCallback(instance,
-                                () -> ObjectRenderParts.appendRenderCommands(entry, scratch, bucket)),
-                        DESCRIPTORS);
-            } finally {
-                scratch.clear();
-            }
-            int key = (bucket - RenderPriority.MIN) << 1 | (entry.high() ? 1 : 0);
-            return frame.primitives().isEmpty() ? new RenderSignature(List.of(key), frame) : null;
-        }
+    private Object multiBucketSignature(ObjectInstance instance, GraphicsManager graphics) {
         var buckets = buckets(instance);
         List<Integer> entries = new ArrayList<>();
         SpritePresentation.Frame frame;
@@ -508,8 +516,9 @@ final class DormantObjectLayer {
 
     /**
      * Adds this bucket's dormant draws after the live slot emissions. Candidates lie in
-     * the presentation viewport but outside the native window, have no live instance and
-     * have neither a recorded destruction nor a native respawn latch.
+     * the presentation viewport but outside the native window, have no live instance, have
+     * neither a recorded destruction nor a native respawn latch, and can still be loaded
+     * before the native window reaches them.
      */
     List<SpriteSlotEmission> withDormantEmissions(int bucket, GraphicsManager graphics,
                                                   List<SpriteSlotEmission> external) {
@@ -563,7 +572,8 @@ final class DormantObjectLayer {
             }
             Frame frame = frameFor(pose);
             if (!frame.drawsIn(index) || liveLayout.contains(population, spawn, formation != null)
-                    || manager.placement.isRetiredForPresentation(spawn)) continue;
+                    || manager.placement.isRetiredForPresentation(spawn)
+                    || manager.placement.isPassedByLoader(spawn)) continue;
             int slot = SLOT_BASE + poseIndex;
             if (formation != null) {
                 for (int i = 0; i < formation.parts.size(); i++) {

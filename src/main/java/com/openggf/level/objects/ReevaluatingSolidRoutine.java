@@ -62,8 +62,8 @@ import com.openggf.sprites.playable.HostedPlayerBoost;
  * {@code Player_CheckFloor}, Collision Check.asm:14-125; {@code Player_GetCeilDist},
  * Collision Check.asm:298-312) use
  * the shared terrain scans without their angle-buffer writes; no hosted object moves by velocity,
- * so no native reference covers them yet. The charge-stop sound of {@code GetOffObject} and the
- * miniature player's radii (Object Solid.asm:32-35, 88-93) are not hosted.
+ * so no native reference covers them yet. The miniature player's radii
+ * (Object Solid.asm:88-93) are not hosted.
  */
 final class ReevaluatingSolidRoutine {
     private final ObjectSolidContactController latches;
@@ -218,6 +218,7 @@ final class ReevaluatingSolidRoutine {
     /** {@code GetOffObject} (Object Solid.asm:15-55). */
     void getOffObject(ObjectInstance instance, AbstractPlayableSprite p, ReevaluatingSolidRules rules) {
         if (!latches.standingLatch(p, instance) || !p.isOnObject() || latches.standObject(p) != instance) return;
+        com.openggf.sprites.playable.PlayerAbilityAudio.leavingPlatform(p);
         p.setStickToConvex(false);                             // clr.b oPlayerStick
         p.setAir(true);
         p.setOnObject(false);

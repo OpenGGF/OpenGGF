@@ -57,6 +57,7 @@ public final class RewindRegistry {
     public RewindRegistry(SectionProfiler profiler,
                           com.openggf.game.mode.GameplayFrameController controller) {
         this.profiler = profiler;
+        if (controller instanceof com.openggf.game.mode.SceneFrameController pair) controller = pair.gameplay();
         this.modeAdapter = controller instanceof RewindSnapshottable<?> ? controller : null;
     }
 

@@ -763,7 +763,11 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         LOGGER.fine("Loaded S3K Super Sonic palette data: " + len + " bytes from ROM 0x"
                 + Integer.toHexString(addr));
 
-        borrowedSonic = usesSonicFormPresentation() ? BorrowedSuperSonic.load(player) : null;
+        // Tails and Knuckles use the palette tables above but keep their
+        // normal sheets. Match the gate in installPoweredMappingPresentation.
+        if (!usesSonicFormPresentation()) return;
+
+        borrowedSonic = BorrowedSuperSonic.load(player);
         if (borrowedSonic != null) {
             superAnimSet = borrowedSonic.scripts();
             return; // The earlier game's normal renderer already owns the entire sheet.

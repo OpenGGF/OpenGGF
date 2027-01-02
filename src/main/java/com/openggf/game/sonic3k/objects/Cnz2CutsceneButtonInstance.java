@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.PlayableEntity;
@@ -69,7 +70,10 @@ public final class Cnz2CutsceneButtonInstance extends AbstractS3kCutsceneButtonI
 
     @Override
     protected void afterDispatch(boolean wasPressed) {
-        if (!ObjectRangeOps.outOfRangeX(x, services().camera().getX())) {
+        var camera = services().camera();
+        int range = subtype == WATER_FLASH_SUBTYPE && LevelFrameRuntimeAccess.usesWideEventWindow(camera)
+                ? coarseXCullRange() : ObjectRangeOps.OUT_OF_RANGE_BOUND;
+        if (!isCoarseXOutOfRange(x, camera.getX(), range)) {
             return;
         }
         if (wasPressed) {

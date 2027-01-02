@@ -1182,7 +1182,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		} else if (context == TouchControlContext.SESSION_MENU) {
 			touchPointer.touch(inputHandler, pointer, action, x, y, size.height() * layout.scale() / windowHeight);
 		} else if (context == TouchControlContext.ENGINE || context == TouchControlContext.TITLE
-				|| context.titleControls() || context == TouchControlContext.DEBUG_SELECT
+				|| context.titleControls() || context.levelSelectControls()
 				|| context == TouchControlContext.MENU || context == TouchControlContext.SOUND_TEST) {
 			touchPointer.touch(inputHandler, pointer, action, x, y,
 					size.height() * layout.scale() / windowHeight,
@@ -2109,6 +2109,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void handlePatchLaunchAbort(
 			com.openggf.game.patch.ResolutionResult.LaunchAborted aborted,
 			boolean activeSession) {
+		if (aborted.cause() instanceof com.openggf.game.patch.ControllerConflict conflict) {
+			String game = configService.getString(SonicConfiguration.DEFAULT_ROM);
+			if (activeSession) returnToMasterTitleScreen();
+			else openLaunchErrorScreen();
+			masterTitleScreen.showControllerConflict(game,
+					controllerName(conflict.existing()), controllerName(conflict.incoming()));
+			return;
+		}
 		LOGGER.log(java.util.logging.Level.SEVERE,
 				"Mod patch launch aborted at " + aborted.patchId(), aborted.cause());
 		java.util.Set<String> failedMods = aborted.failedOwners().stream()
@@ -2124,6 +2132,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		} else {
 			showModLaunchError();
 		}
+	}
+
+	private static String controllerName(String owner) {
+		if (owner == null) return "OpenGGF";
+		for (var mod : ModSubsystem.current().processCatalog().effective().orderedEnabled()) {
+			if (mod.manifest().id().equals(owner)) return mod.displayName();
+		}
+		return owner;
 	}
 
 	private void showModLaunchError() {
@@ -2147,6 +2163,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void showModLaunchError(String selectedGameId, String detail, MasterTitleScreen.ErrorAction recoveryAction) {
+		openLaunchErrorScreen();
+		// A failure with its own way out keeps it. The fault notice then waits for the next title.
+		if (recoveryAction != null || !showPendingModFault(selectedGameId))
+			masterTitleScreen.showModLaunchError(selectedGameId, detail, recoveryAction);
+	}
+
+	private void openLaunchErrorScreen() {
 		gameplayMode = null;
 		gameLoop.setGameplayMode(null);
 		if (masterTitleScreen != null) {
@@ -2156,9 +2179,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (graphicsManager.isGlInitialized()) {
 			masterTitleScreen.initialize();
 		}
-		// A failure with its own way out keeps it. The fault notice then waits for the next title.
-		if (recoveryAction != null || !showPendingModFault(selectedGameId))
-			masterTitleScreen.showModLaunchError(selectedGameId, detail, recoveryAction);
 		gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
 		SharedLevelLauncher.ensureTitleVisibleAfterError(graphicsManager);
 	}

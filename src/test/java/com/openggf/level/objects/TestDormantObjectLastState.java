@@ -4,14 +4,20 @@ import com.openggf.camera.Camera;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.GameModule;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindRegistry;
+import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic1.objects.Sonic1RingInstance;
+import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.objects.S2ObjectWindowing;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.HCZBreakableBarObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kCollapsingPlatformObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
+import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.game.soniccd.objects.CdObjectWindowing;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.tests.TestablePlayableSprite;
@@ -19,6 +25,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
@@ -27,6 +34,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -235,6 +243,109 @@ class TestDormantObjectLastState {
                 "an intact object unloaded by distance is still visible");
         rewind.restore(collapsed);
         assertTrue(manager.dormantLayer.withDormantEmissions(bucket, null, List.of()).isEmpty());
+    }
+
+    /** The production loader configurations: layout cursors, slot tables and unload windows. */
+    enum Loader {
+        S1(new Sonic1GameModule(), ObjectSlotLayout.SONIC_1, ObjectWindowingStrategy.LEGACY),
+        S2(new Sonic2GameModule(), ObjectSlotLayout.SONIC_2, S2ObjectWindowing.INSTANCE),
+        S3K(new Sonic3kGameModule(), ObjectSlotLayout.SONIC_3K, ObjectWindowingStrategy.LEGACY),
+        CD(new SonicCdGameModule(), ObjectSlotLayout.SONIC_1, CdObjectWindowing.INSTANCE);
+
+        final GameModule module;
+        final ObjectSlotLayout slots;
+        final ObjectWindowingStrategy windowing;
+
+        Loader(GameModule module, ObjectSlotLayout slots, ObjectWindowingStrategy windowing) {
+            this.module = module;
+            this.slots = slots;
+            this.windowing = windowing;
+        }
+    }
+
+    /**
+     * An enemy that walked out of range stays out of both margins while the loader has passed
+     * its entry. Turning round puts the entry ahead of the loader, which then brings it back.
+     */
+    @ParameterizedTest
+    @EnumSource(Loader.class)
+    void enemyThatWalkedAwayStaysOutOfTheMarginsUntilTheLoaderCanBringItBack(Loader loader) {
+        camera.setMaxX((short) 0x4000);
+        for (boolean right : new boolean[]{true, false}) {
+            // Each entry sits on the margin row one camera chunk before its loader reaches it.
+            var spawn = new ObjectSpawn(right ? 0x900 : 0x540, 96, 0x1F, 0, 0, true, 0x8060, 0);
+            int ahead = right ? 0x6FF : 0x600;
+            int passed = right ? 0x700 : 0x5FF;
+            manager = loaderManager(loader, spawn);
+            camera.setX((short) (right ? 0x680 : 0x780));
+            manager.reset(camera.getX());
+            for (int x = camera.getX(); x != ahead; x += Integer.signum(ahead - x) * Math.min(0x40, Math.abs(ahead - x)))
+                frame(x);
+            frame(ahead);
+            assertNull(manager.getActiveObjectForRewind(spawn));
+            assertEquals(1, drawn(), "an entry ahead of the loader is still visible");
+
+            frame(passed);
+            frame(passed);
+            var enemy = assertInstanceOf(TestObject.class, manager.getActiveObjectForRewind(spawn));
+            assertEquals(0, drawn(), "the live enemy draws itself");
+            var live = manager.rewindSnapshottable().capture();
+            enemy.x += right ? 0x100 : -0x100;
+            frame(passed);
+            frame(passed);
+            assertNull(manager.getActiveObjectForRewind(spawn), "the enemy left the load window");
+            assertEquals(0, drawn(), "the loader has passed the entry and will not recreate it");
+            frame(passed + (right ? 0x30 : -0x30));
+            assertNull(manager.getActiveObjectForRewind(spawn));
+            assertEquals(0, drawn(), "approaching it cannot bring it back");
+
+            frame(ahead);
+            frame(ahead);
+            assertNull(manager.getActiveObjectForRewind(spawn));
+            assertEquals(1, drawn(), "after turning round the entry is ahead of the loader again");
+            frame(passed);
+            frame(passed);
+            assertNotNull(manager.getActiveObjectForRewind(spawn), "the loader brought it back");
+
+            manager.rewindSnapshottable().restore(live);
+            camera.setX((short) passed);
+            assertEquals(0, drawn());
+        }
+    }
+
+    private ObjectManager loaderManager(Loader loader, ObjectSpawn spawn) {
+        var services = new TestObjectServices().withCamera(camera).withConfiguration(configuration)
+                .withGameModule(loader.module);
+        var built = new ObjectManager(List.of(spawn), new ObjectRegistry() {
+            @Override public ObjectSlotLayout objectSlotLayout() { return loader.slots; }
+            @Override public ObjectWindowingStrategy objectWindowingStrategy() { return loader.windowing; }
+            @Override public ObjectInstance create(ObjectSpawn entry) { return new TestObject(entry, 0); }
+            @Override public void reportCoverage(List<ObjectSpawn> spawns) { }
+            @Override public String getPrimaryName(int objectId) { return "dormant-last-state"; }
+        }, 0, null, null, null, camera, services);
+        services.withDirectObjectManager(built);
+        ObjectManagerInternalAccess.configureStoredLayoutOrder(built, loader.module, null, 0);
+        if (loader == Loader.S1 || loader == Loader.CD) {
+            built.enableCounterBasedRespawn();
+            ObjectManagerInternalAccess.configureCounterSpawner(built, loader.module);
+        } else {
+            built.enableExecThenLoadPlacement();
+            built.enforceSlotLimit();
+            if (loader == Loader.S3K) built.enablePermanentDestroyLatch();
+        }
+        built.prepareDormantPresentation(new RewindRegistry());
+        return built;
+    }
+
+    /** One level frame: objects run, the camera moves, then the post-camera loader pass. */
+    private void frame(int cameraX) {
+        step(cameraX, 1);
+        manager.postCameraPlacementUpdate(cameraX);
+    }
+
+    private int drawn() {
+        int bucket = manager.dormantLayer.poses().getFirst().frames()[0].instance().getPriorityBucket();
+        return manager.dormantLayer.withDormantEmissions(bucket, null, List.of()).size();
     }
 
     @Test

@@ -64,7 +64,7 @@ public final class ObjWoodBlock extends TtzObject implements ReevaluatingSolidOb
         AbstractPlayableSprite sprite = player instanceof AbstractPlayableSprite p ? p : null;
         if (routine == 4) {                                             // WoodBlockObject_0_Routine4 (:71-82)
             y = waterY() & 0xFFFF;
-            if (solidObject(Entry.TOP)) {                               // TopSolidObject; beq.s locret
+            if (solidObjectFor(Entry.TOP, sprite)) {                               // TopSolidObject; beq.s locret
                 routine = 6;
                 if (sprite != null) x = sprite.getCentreX() & 0xFFFF;   // move.w obj.x(a1),obj.x(a0)
                 var water = services().waterSystem();
@@ -101,7 +101,7 @@ public final class ObjWoodBlock extends TtzObject implements ReevaluatingSolidOb
                 }
             }
         }
-        if (solidObject(Entry.TOP) && sprite != null) {                 // loc_20EF4A
+        if (solidObjectFor(Entry.TOP, sprite) && sprite != null) {                 // loc_20EF4A
             NativePositionOps.writeXPosPreserveSubpixel(sprite, x);     // move.w obj.x(a0),obj.x(a1)
         }
     }

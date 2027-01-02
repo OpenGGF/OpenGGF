@@ -931,8 +931,10 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             applyKnucklesAiz1Line4Patch();
             releaseAizIntroSidekickMarker();
             paletteSwapped = true;
-            LOG.info("AIZ1: loaded main palette (PalPointers #0x2A) at cameraX=0x"
-                    + Integer.toHexString(frameEndCameraX));
+            if (LOG.isLoggable(java.util.logging.Level.FINE)) {
+                LOG.fine("AIZ1: loaded main palette (PalPointers #0x2A) at cameraX=0x"
+                        + Integer.toHexString(frameEndCameraX));
+            }
         }
 
         // --- Routine 2: Terrain swap at camera X >= $1400 ---

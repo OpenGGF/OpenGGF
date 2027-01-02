@@ -996,6 +996,8 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         state.routine = ROUTINE_DEFEAT;
         // loc_39BA4 (s2.asm:78063-78075) leaves Current_Boss_ID set for the corridor. Only the split ends.
         services().gameState().setHostedBossArena(false);
+        // Eggman's run and the Death Egg Robot follow in the same act.
+        com.openggf.game.NativeGameStateOps.continueBossFight(services().gameState());
         defeatTimer = DEFEAT_TIMER;
         state.xVel = 0;
         state.yVel = 0;

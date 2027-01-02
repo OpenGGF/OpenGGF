@@ -205,7 +205,7 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Maintenance and release preparation
 
-- Brought `next` up to 0.8.20261229.1 and the fixes on `develop` after it. The entries
+- Brought `next` up to 0.8.20270102 and the fixes on `develop` after it. The entries
   previously listed here shipped in 0.8 and are in [its changelog](CHANGELOG.0.8.md).
 - A failed scan for Sonic 3 & Knuckles level data no longer leaves the
   wrong table addresses in memory for the next cartridge. <!-- update:fix -->

@@ -32,6 +32,8 @@ public final class CdLevelFlags {
     public boolean bossTrackPlaying;
     /** The donated form's one-tick invincibility tail is not a monitor expiring. */
     public boolean borrowedRevert;
+    /** A borrowed form restored the stage while a shoes timer was still counting down. */
+    public boolean stageRestoredDuringShoes;
 
     /**
      * LevelStart clears this word with the flower buffer (Level/Main.asm:178-184).

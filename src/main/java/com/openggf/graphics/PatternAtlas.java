@@ -8,7 +8,6 @@ import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,11 +65,6 @@ public class PatternAtlas {
     private final Entry[][] rangeEntries = new Entry[PatternAtlasRange.values().length][];
     private final SparsePatternMap sparseFallback = new SparsePatternMap();
     private final List<AtlasPage> pages = new ArrayList<>();
-    // Per-(atlasIndex, slot) reference count. Replaces the O(N) scan in isSlotShared:
-    // multiple Entry objects (aliases) can point at the same physical atlas slot, and we
-    // must only free that slot when the last reference is removed. Key encoding:
-    //   ((long) atlasIndex << 32) | (slot & 0xFFFFFFFFL)
-    private final Map<Long, Integer> slotRefCounts = new HashMap<>();
     // The frame owner snapshots only immutable slot addresses. Discovery must
     // not walk the entire sparse ID space or inspect live pixels on a worker.
     private final java.util.Set<Entry> sessionEntries = java.util.Collections.newSetFromMap(
@@ -775,45 +769,18 @@ public class PatternAtlas {
                 old = sparseFallback.remove(patternId);
             }
         }
-        if (old != null) {
-            sessionEntries.remove(old);
-            invalidateSampleMatch(old);
-            if (releaseSlotRef(old.atlasIndex(), old.slot())) {
-                AtlasPage page = pages.get(old.atlasIndex());
-                if (inheritedSlots != null) inheritedSlots.clear(old.atlasIndex() * maxSlots + old.slot());
-                page.freeSlot(old.slot());
-            }
-            return true;
-        }
-        return false;
+        if (old == null) return false;
+        sessionEntries.remove(old);
+        releaseSlot(old);
+        return true;
     }
 
-    private static long slotRefKey(int atlasIndex, int slot) {
-        return ((long) atlasIndex << 32) | (slot & 0xFFFFFFFFL);
-    }
-
-    /** Increment the reference count for an (atlasIndex, slot) pair. */
-    private void retainSlotRef(int atlasIndex, int slot) {
-        long key = slotRefKey(atlasIndex, slot);
-        slotRefCounts.merge(key, 1, Integer::sum);
-    }
-
-    /**
-     * Decrement the reference count for an (atlasIndex, slot) pair.
-     * @return {@code true} if the count reached zero (caller may free the physical slot).
-     */
-    private boolean releaseSlotRef(int atlasIndex, int slot) {
-        long key = slotRefKey(atlasIndex, slot);
-        Integer count = slotRefCounts.get(key);
-        if (count == null) {
-            return true;
+    private void releaseSlot(Entry entry) {
+        invalidateSampleMatch(entry);
+        AtlasPage page = pages.get(entry.atlasIndex());
+        if (page.release(entry.slot()) && inheritedSlots != null) {
+            inheritedSlots.clear(entry.atlasIndex() * maxSlots + entry.slot());
         }
-        if (count <= 1) {
-            slotRefCounts.remove(key);
-            return true;
-        }
-        slotRefCounts.put(key, count - 1);
-        return false;
     }
 
     /**
@@ -894,14 +861,17 @@ public class PatternAtlas {
         for (int i = start; i < end; i++) {
             Entry entry = entries[i];
             if (entry != null) {
-                removeEntry(entry.patternId());
-                releaseScenePatternSample(entry.patternId());
+                // LEVEL_BANKS excludes session entries. We already have the
+                // exact storage cell, including for aliases of session art.
+                entries[i] = null;
+                releaseSlot(entry);
+                scenePatternSamples.remove(entry.patternId());
             }
         }
     }
 
     boolean usesMultiplePages() {
-        return pages.size() > 1 && pages.get(1).nextSlot > pages.get(1).freeSlots.size();
+        return pages.size() > 1 && pages.get(1).occupied() > 0;
     }
 
     String describeOccupancy() {
@@ -932,7 +902,7 @@ public class PatternAtlas {
                     counts.add(range + "=" + entries[index]);
                 }
             });
-            summary.add("page " + index + ": " + (page.nextSlot - page.freeSlots.size())
+            summary.add("page " + index + ": " + page.occupied()
                     + "/" + maxSlots + " occupied slots, pattern IDs (including aliases): " + counts);
         }
         return summary.toString();
@@ -976,7 +946,6 @@ public class PatternAtlas {
         Arrays.fill(rangeEntries, null);
         sparseFallback.clear();
         scenePatternSamples.clear();
-        slotRefCounts.clear();
         sessionEntries.clear();
         inheritedSlots = null;
         pages.clear();
@@ -999,7 +968,7 @@ public class PatternAtlas {
     int availableSlots() {
         int available = (MAX_ATLASES - pages.size()) * maxSlots;
         for (AtlasPage page : pages) {
-            available += page.maxSlots - page.nextSlot + page.freeSlots.size();
+            available += page.maxSlots - page.occupied();
         }
         return available;
     }
@@ -1078,14 +1047,11 @@ public class PatternAtlas {
         // If we displaced an existing entry at the same patternId, release its slot ref.
         // ensureEntry() short-circuits on existing IDs, so this branch is defensive — but
         // any code path that overwrites a live entry must keep ref counts balanced.
+        pages.get(entry.atlasIndex()).retain(entry.slot());
         if (previous != null) {
             sessionEntries.remove(previous);
-            invalidateSampleMatch(previous);
-            if (releaseSlotRef(previous.atlasIndex(), previous.slot())) {
-                pages.get(previous.atlasIndex()).freeSlot(previous.slot());
-            }
+            releaseSlot(previous);
         }
-        retainSlotRef(entry.atlasIndex(), entry.slot());
         if (!levelOwned(patternId)) sessionEntries.add(entry);
     }
 
@@ -1103,7 +1069,7 @@ public class PatternAtlas {
      * End batch mode and upload the dirty region of every dirty atlas page to the
      * GPU. Through {@value #DIRTY_SLOT_TRACK_LIMIT} distinct submissions, desktop
      * uses horizontal runs and GLES may bridge gaps or use the changed rectangle.
-     * Larger batches use one changed rectangle or up to three row spans.
+     * Larger batches use one changed rectangle or up to three disjoint horizontal bands.
      */
     public void endBatch() {
         if (!batchMode || --batchDepth > 0) {
@@ -1158,11 +1124,13 @@ public class PatternAtlas {
         clearDirtyState(atlasIndex);
     }
 
-    // A large animation publication often touches the source plus one or two
-    // distant copies. Spend at most two extra calls, and only if the average saving is
-    // at least a full 2048-pixel atlas row of eight-pixel tiles (R8).
+    // Replacing a sprite sheet can change a few tiles on widely separated
+    // rows. Keep the rows ordered so an upload can cover any adjacent group
+    // without overlapping the next one, even when we bridge an unchanged gap.
     private static final class ChangedRows {
-        private static final int LIMIT = 3;
+        // Six rows give at most 15 ways to cut the list into two or three
+        // bands. Bound both the work per dirty tile and the calls per page.
+        private static final int LIMIT = 6;
         private final int[] y = new int[LIMIT];
         private final int[] left = new int[LIMIT];
         private final int[] right = new int[LIMIT];
@@ -1185,19 +1153,76 @@ public class PatternAtlas {
                 requireRectangle();
                 return;
             }
-            y[count] = row;
-            left[count] = right[count] = x;
-            count++;
+            int at = count++;
+            while (at > 0 && y[at - 1] > row) {
+                y[at] = y[at - 1];
+                left[at] = left[at - 1];
+                right[at] = right[at - 1];
+                at--;
+            }
+            y[at] = row;
+            left[at] = right[at] = x;
         }
 
-        int width(int i) {
-            return (right[i] - left[i] + 1) * TILE_SIZE;
+        // All ranges use an exclusive end. One R8 texel occupies one byte.
+        private int startX(int first, int end) {
+            int min = left[first];
+            for (int i = first + 1; i < end; i++) min = Math.min(min, left[i]);
+            return min * TILE_SIZE;
         }
 
-        boolean worthSplitting(int bytes, int bytesPerCall) {
+        private int endX(int first, int end) {
+            int max = right[first];
+            for (int i = first + 1; i < end; i++) max = Math.max(max, right[i]);
+            return (max + 1) * TILE_SIZE;
+        }
+
+        private int height(int first, int end) {
+            return (y[end - 1] - y[first] + 1) * TILE_SIZE;
+        }
+
+        private int bytes(int first, int end) {
+            return (endX(first, end) - startX(first, end)) * height(first, end);
+        }
+
+        boolean uploadBands(AtlasUploadSink sink, byte[] page, int stride, int rectangleBytes, int extraCallBytes) {
             if (count < 2 || count > LIMIT) return false;
-            for (int i = 0; i < count; i++) bytes -= width(i) * TILE_SIZE;
-            return bytes >= (count - 1) * bytesPerCall;
+            // Keep the existing one-span-per-row plan for small row sets.
+            // Bridging a gap here can increase the payload on frequent updates.
+            if (count <= 3) {
+                int saved = rectangleBytes;
+                for (int i = 0; i < count; i++) saved -= bytes(i, i + 1);
+                if (saved < extraCallBytes * (count - 1)) return false;
+                for (int i = 0; i < count; i++) upload(sink, page, stride, i, i + 1);
+                return true;
+            }
+            int first = count;
+            int second = count;
+            int best = rectangleBytes;
+            for (int a = 1; a < count; a++) {
+                int prefix = bytes(0, a) + extraCallBytes;
+                for (int b = count; b > a; b--) {
+                    int cost = prefix + bytes(a, b);
+                    if (b < count) cost += extraCallBytes + bytes(b, count);
+                    if (cost < best) {
+                        best = cost;
+                        first = a;
+                        second = b;
+                    }
+                }
+            }
+            if (first == count) return false;
+            // Retain the original dirty bounds until every upload succeeds.
+            upload(sink, page, stride, 0, first);
+            upload(sink, page, stride, first, second);
+            if (second < count) upload(sink, page, stride, second, count);
+            return true;
+        }
+
+        private void upload(AtlasUploadSink sink, byte[] page, int stride, int first, int end) {
+            int x = startX(first, end);
+            int top = y[first] * TILE_SIZE;
+            sink.upload(page, top * stride + x, stride, x, top, endX(first, end) - x, height(first, end));
         }
     }
 
@@ -1250,14 +1275,8 @@ public class PatternAtlas {
                     return;
                 }
             } else {
-                ChangedRows rows = changedRows[atlasIndex];
-                if (rows.worthSplitting(width * height, embedded ? GLES_CALL_BYTES : 16 * 1024)) {
-                    for (int i = 0; i < rows.count; i++) {
-                        int x = rows.left[i] * TILE_SIZE;
-                        int y = rows.y[i] * TILE_SIZE;
-                        uploadSink.upload(page, y * atlasWidth + x, atlasWidth,
-                                x, y, rows.width(i), TILE_SIZE);
-                    }
+                if (changedRows[atlasIndex].uploadBands(uploadSink, page, atlasWidth,
+                        width * height, embedded ? GLES_CALL_BYTES : 16 * 1024)) {
                     return;
                 }
             }
@@ -1461,7 +1480,7 @@ public class PatternAtlas {
         public void upload(byte[] src, int srcOffset, int srcStride, int x, int y,
                 int width, int height) {
             // A session holds either the exact runs (at most DIRTY_SLOT_TRACK_LIMIT
-            // tiles) or disjoint rows or one rectangle, so a page-sized buffer fits it.
+            // tiles) or disjoint bands or one rectangle, so a page-sized buffer fits it.
             ByteBuffer staging = ensureFullPageUploadBuffer();
             int stagingOffset = staging.position();
             if (srcStride == width) {
@@ -1586,7 +1605,11 @@ public class PatternAtlas {
         private final Entry[] matchingSamples;
         private Object[] pixelVersions;
         private int nextSlot;
-        private final ArrayDeque<Integer> freeSlots = new ArrayDeque<>();
+        // A live slot holds its alias count. A free slot uses the same word
+        // to link the LIFO free list. No boxed keys or per-release allocation.
+        private final int[] refsOrNextFree;
+        private int firstFree = -1;
+        private int freeCount;
 
         // A frozen picture or a different upload may certify the same entry
         // again with new bytes. Never carry over the previous source identity.
@@ -1600,15 +1623,24 @@ public class PatternAtlas {
             this.textureId = textureId;
             this.maxSlots = maxSlots;
             this.matchingSamples = new Entry[maxSlots];
+            this.refsOrNextFree = new int[maxSlots];
+        }
+
+        private int occupied() {
+            return nextSlot - freeCount;
         }
 
         private boolean hasCapacity() {
-            return nextSlot < maxSlots || !freeSlots.isEmpty();
+            return nextSlot < maxSlots || firstFree >= 0;
         }
 
         private int allocateSlot() {
-            if (!freeSlots.isEmpty()) {
-                return freeSlots.removeLast();
+            if (firstFree >= 0) {
+                int slot = firstFree;
+                firstFree = refsOrNextFree[slot];
+                refsOrNextFree[slot] = 0;
+                freeCount--;
+                return slot;
             }
             if (nextSlot >= maxSlots) {
                 return -1;
@@ -1616,8 +1648,21 @@ public class PatternAtlas {
             return nextSlot++;
         }
 
+        private void retain(int slot) {
+            refsOrNextFree[slot]++;
+        }
+
+        /** A session or level alias can keep the slot alive after its original ID goes away. */
+        private boolean release(int slot) {
+            if (--refsOrNextFree[slot] != 0) return false;
+            freeSlot(slot);
+            return true;
+        }
+
         private void freeSlot(int slot) {
-            freeSlots.addLast(slot);
+            refsOrNextFree[slot] = firstFree;
+            firstFree = slot;
+            freeCount++;
         }
 
         private int atlasIndex() {

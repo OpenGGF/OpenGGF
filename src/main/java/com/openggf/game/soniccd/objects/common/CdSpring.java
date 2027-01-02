@@ -161,22 +161,18 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
             animState = animator.scriptState();
             return;
         }
-        if (!(player instanceof AbstractPlayableSprite sprite)) return;
-        switch (kind) {
-            // ObjSpring_Main_Up: bsr ObjSpring_SolidObject; bne .Action (Spring/Main.asm:257-262).
-            case UP -> { if (solidObject(ReevaluatingSolidObject.Entry.SOLID)) launchUp(sprite); }
-            // ObjSpring_Main_Side: SolidObject, then btst #5,oFlags(a0) (Spring/Main.asm:304-315).
-            case SIDE -> {
-                solidObject(ReevaluatingSolidObject.Entry.SOLID);
-                if (pushedBy(sprite)) launchSide(sprite);
+        if (!(player instanceof AbstractPlayableSprite)) return;
+        // Resolve once, before the first launch starts the animation. The side and diagonal
+        // routines test bit 5 after SolidObject (Spring/Main.asm:304-315, 414-425).
+        var contacts = solidContacts(kind == Kind.DOWN ? Entry.BOTTOM : Entry.SOLID);
+        forEachSolidPlayer(contacts, player, (sprite, contact) -> {
+            switch (kind) {
+                case UP -> { if (contact) launchUp(sprite); }
+                case DOWN -> { if (contact) launchDown(sprite); }
+                case SIDE -> { if (pushedBy(sprite)) launchSide(sprite); }
+                case DIAGONAL -> { if (contact || pushedBy(sprite)) launchDiagonal(sprite); }
             }
-            // ObjSpring_Main_Down: BtmSolidObject; bne .Action (Spring/Main.asm:373-380).
-            case DOWN -> { if (solidObject(ReevaluatingSolidObject.Entry.BOTTOM)) launchDown(sprite); }
-            // ObjSpring_Main_Diag: SolidObject; bne, else btst #5,oFlags(a0) (Spring/Main.asm:414-425).
-            case DIAGONAL -> {
-                if (solidObject(ReevaluatingSolidObject.Entry.SOLID) || pushedBy(sprite)) launchDiagonal(sprite);
-            }
-        }
+        });
     }
 
     /** ObjSpring_Main_Up .Action (Spring/Main.asm:267-276). */
@@ -187,7 +183,7 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
         player.setOnObject(false);
         player.setAnimationId(CdSonicAnimation.SPRING);   // move.b #$10,oAnim(a1)
         clearStoodOn();                                     // bclr #3,oFlags(a0)
-        trigger();
+        trigger(player);
     }
 
     /** ObjSpring_Main_Side .Action (Spring/Main.asm:319-342). */
@@ -209,7 +205,7 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
         player.setAngle((byte) 0);                          // clr.b oAngle(a1)
         clearPushedBy(player);                              // bclr #5,oFlags(a0)
         player.setPushing(false);
-        trigger();
+        trigger(player);
     }
 
     /** ObjSpring_Main_Down .Action (Spring/Main.asm:386-395). */
@@ -219,7 +215,7 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
         player.setAir(true);
         player.setOnObject(false);
         clearStoodOn();                                     // bclr #3,oFlags(a0)
-        trigger();
+        trigger(player);
     }
 
     /**
@@ -252,10 +248,11 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
         player.setPushing(false);
         clearStoodOn();                                     // bclr #3 / #5,oFlags(a0) (Spring/Main.asm:458-462)
         clearPushedBy(player);
-        trigger();
+        trigger(player);
     }
 
-    private void trigger() {
+    private void trigger(AbstractPlayableSprite player) {
+        com.openggf.sprites.playable.PlayerAbilityAudio.stopHeld(player);
         animating = true;
         animState[0] = -1;
         if (animator != null) animator.restart();

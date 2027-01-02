@@ -89,22 +89,8 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
     private final Map<String, ObjectSpriteSheet> sheets = new LinkedHashMap<>();
     private final Map<String, PatternSpriteRenderer> renderers = new HashMap<>();
     private final Map<String, SpriteAnimationSet> animations = new HashMap<>();
-    private com.openggf.sprites.art.SpriteArtSet donorLifeArt;
-    private com.openggf.sprites.render.PlayerSpriteRenderer donorLife;
-    /** The lives piece's replacement icon: a donor's life art, or a creator leader's HUD icon. */
-    public com.openggf.sprites.render.PlayerSpriteRenderer donorLifeRenderer() {
-        if (donorLife != null && creatorLife) {
-            // The leader's private palette context exists once its art is initialized.
-            var sprites = com.openggf.game.GameServices.spritesOrNull();
-            var player = sprites == null ? null : sprites.getMainPlayable();
-            var renderer = player == null ? null : player.getSpriteRenderer();
-            if (renderer == null || renderer.getRenderContext() == null) return null;
-            donorLife.setRenderContext(renderer.getRenderContext());
-        }
-        return donorLife;
-    }
-    /** Whether {@link #donorLifeArt} is a creator leader's icon rather than donor art. */
-    private boolean creatorLife;
+    /** ObjHUD's lives piece, whose icon can be a donor's or a creator's. Null before a stage loads. */
+    private LivesSheet lives;
     private CdStagePayload loaded;
     private CdStageImage image;
     private CdObjectCatalogue.Entry entry;
@@ -139,20 +125,6 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         loaded = level.payload();
         entry = CdObjectCatalogue.entry(image);
         vram = loadVram(stage, loaded);
-        if (CrossGameFeatureInternalAccess.mainArt() != null) {
-            String character = com.openggf.game.session.ActiveGameplayTeamResolver.resolveMainCharacterCode(
-                    com.openggf.game.GameServices.configuration());
-            Pattern[] icon = CrossGameFeatureInternalAccess.loadLifeArt(
-                    CrossGameFeatureInternalAccess.mainArt(), character);
-            var frame = new SpriteMappingFrame(List.of(new SpriteMappingPiece(0, 0, 2, 2, 0, false, false, 0, false)));
-            donorLifeArt = lifeArt(icon);
-        }
-        var creator = creatorArt();
-        if (donorLifeArt == null && creator != null && creator.hudLifeIcon() != null) {
-            // The creator's indexed 16x16 icon replaces LoadLifeIcon's four tiles in its own palette.
-            donorLifeArt = lifeArt(com.openggf.game.presentation.CharacterNameComposer.tiles(creator.hudLifeIcon()));
-            creatorLife = true;
-        }
         RomByteReader reader = stage.reader();
 
         registerDebugPreviews(level, reader);
@@ -173,15 +145,10 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         register(EXPLOSION, sheet(reader, entry.explosionMappings(), entry.explosionTile()));
         animations.put(EXPLOSION, animationSet(reader, entry.explosionAnimations()));
         register(POINTS, sheet(reader, entry.pointsMappings(), POINTS_TILE));
-        ObjectSpriteSheet hud = sheet(reader, entry.hudMappings(), HUD_TILE);
-        if (donorLifeArt != null) {
-            var frames = new ArrayList<SpriteMappingFrame>();
-            for (int i = 0; i < hud.getFrameCount(); i++) frames.add(i == 1
-                    ? new SpriteMappingFrame(hud.getFrame(i).pieces().subList(1, hud.getFrame(i).pieces().size()))
-                    : hud.getFrame(i));
-            hud = new ObjectSpriteSheet(hud.getPatterns(), frames, hud.getPaletteIndex(), hud.getFrameDelay());
-        }
-        register(HUD, hud);
+        List<SpriteMappingFrame> hudFrames = frames(reader, entry.hudMappings(), frameCount(reader, entry.hudMappings()));
+        lives = new LivesSheet(vram.window(HUD_TILE & 0x7FF, span(hudFrames)), hudFrames);
+        startLifeIcon(lives);
+        register(HUD, lives);
         register(TITLE_CARD, sheet(reader, entry.titleCardMappings(), TITLE_CARD_TILE));
         // Per-owner sheets: the common fragment, then the loaded zone's fragment (each lane owns its own).
         for (var fragment : com.openggf.game.soniccd.objects.SonicCdObjectRegistry.artFragments(loaded.stage().zone())) {
@@ -283,9 +250,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
     }
 
     private void clearStageArt() {
-        donorLife = null;
-        donorLifeArt = null;
-        creatorLife = false;
+        lives = null;
         image = null;
         loaded = null;
         entry = null;
@@ -401,13 +366,83 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         return type.cast(zoneArt.computeIfAbsent(type, t -> create.get()));
     }
 
-    /** The lives piece's icon as a one-frame, four-tile player bank at the lives piece's origin. */
-    private static com.openggf.sprites.art.SpriteArtSet lifeArt(Pattern[] icon) {
-        var frame = new SpriteMappingFrame(List.of(new SpriteMappingPiece(0, 0, 2, 2, 0, false, false, 0, false)));
-        return new com.openggf.sprites.art.SpriteArtSet(
-                java.util.Arrays.copyOf(icon, 4), List.of(frame),
-                List.of(new com.openggf.level.render.SpriteDplcFrame(List.of(
-                        new com.openggf.level.render.TileLoadRequest(0, 4)))), 0, 0, 1, 4, null, null);
+    /** The icon a stage starts with: the main character's donor face, creator face or LoadLifeIcon's. */
+    private static void startLifeIcon(LivesSheet lives) throws IOException {
+        var donor = CrossGameFeatureInternalAccess.mainArt();
+        if (donor != null) {
+            lives.show(CrossGameFeatureInternalAccess.loadLifeArt(donor,
+                            com.openggf.game.session.ActiveGameplayTeamResolver.resolveMainCharacterCode(
+                                    com.openggf.game.GameServices.configuration())),
+                    fallback -> donor.getDonorRenderContext().getEffectivePaletteLine(fallback));
+        } else {
+            var creator = creatorArt();
+            if (creator != null && creator.hudLifeIcon() != null) {
+                lives.show(com.openggf.game.presentation.CharacterNameComposer.tiles(creator.hudLifeIcon()),
+                        com.openggf.game.presentation.CharacterIconPalette::activeLine);
+            }
+        }
+        lives.startsHere();
+    }
+
+    /**
+     * ObjHUD's sheet. The first piece of the lives frame is LoadLifeIcon's 2x2 face; its four tiles are
+     * replaced in place and its piece names the face's own palette line.
+     */
+    private static final class LivesSheet extends ObjectSpriteSheet {
+        private static final int LIVES_FRAME = 1;
+        private final int cell;
+        private final Pattern[] stageFace;
+        private Pattern[] startFace;
+        private IntUnaryOperator startLine;
+        private IntUnaryOperator line;
+        private SpriteMappingFrame drawn;
+
+        LivesSheet(Pattern[] patterns, List<SpriteMappingFrame> frames) {
+            super(patterns, frames, tilePalette(HUD_TILE), 1);
+            cell = frames.get(LIVES_FRAME).pieces().getFirst().tileIndex();
+            stageFace = face();
+        }
+
+        void startsHere() {
+            startFace = face();
+            startLine = line;
+        }
+
+        void show(Pattern[] face, IntUnaryOperator line) {
+            for (int i = 0; i < 4; i++) getPatterns()[cell + i].copyFrom(face[i]);
+            this.line = line;
+        }
+
+        private Pattern[] face() {
+            Pattern[] face = new Pattern[4];
+            for (int i = 0; i < 4; i++) (face[i] = new Pattern()).copyFrom(getPatterns()[cell + i]);
+            return face;
+        }
+
+        @Override public SpriteMappingFrame getFrame(int index) {
+            var frame = super.getFrame(index);
+            if (index != LIVES_FRAME || line == null) return frame;
+            var icon = frame.pieces().getFirst();
+            int own = line.applyAsInt(icon.paletteIndex());
+            if (drawn == null || drawn.pieces().getFirst().paletteIndex() != own) {
+                var pieces = new ArrayList<>(frame.pieces());
+                pieces.set(0, com.openggf.level.render.SpriteMappingPieces.withAttributes(icon, icon.tileIndex(),
+                        icon.hFlip(), icon.vFlip(), own, icon.priority()));
+                drawn = new SpriteMappingFrame(List.copyOf(pieces));
+            }
+            return drawn;
+        }
+    }
+
+    @Override public Object lifeIconIdentity() { return lives; }
+
+    @Override public Pattern[] nativeLifeIcon() { return lives == null ? null : lives.stageFace; }
+
+    @Override public void showLifeIcon(Pattern[] face, IntUnaryOperator line) {
+        if (lives == null) return;
+        if (face == null) lives.show(lives.startFace, lives.startLine);
+        else lives.show(face, line);
+        renderers.get(HUD).updatePatternRange(com.openggf.game.GameServices.graphics(), lives.cell, 4);
     }
 
     /** A creator leader's Sonic CD presentation, or {@code null} for stock and donated characters. */
@@ -672,8 +707,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
 
     @Override
     public int getRegularPatternCount() {
-        return sheets.values().stream().mapToInt(sheet -> sheet.getPatterns().length).sum()
-                + (donorLifeArt == null ? 0 : donorLifeArt.bankSize());
+        return sheets.values().stream().mapToInt(sheet -> sheet.getPatterns().length).sum();
     }
 
     @Override
@@ -682,18 +716,6 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         for (var e : sheets.entrySet()) {
             renderers.get(e.getKey()).ensurePatternsCached(graphicsManager, next);
             next += e.getValue().getPatterns().length;
-        }
-        if (donorLifeArt != null) {
-            // The icon belongs to this provider's regular object allocation. Cartridge
-            // tile addresses (especially zero, the host's blank tile) are not ours.
-            var art = donorLifeArt;
-            donorLife = new com.openggf.sprites.render.PlayerSpriteRenderer(
-                    new com.openggf.sprites.art.SpriteArtSet(art.artTiles(), art.mappingFrames(),
-                            art.dplcFrames(), art.paletteIndex(), next, art.frameDelay(), art.bankSize(),
-                            art.animationProfile(), art.animationSet()), graphicsManager);
-            if (!creatorLife) donorLife.setRenderContext(CrossGameFeatureInternalAccess.mainArt().getDonorRenderContext());
-            donorLife.ensureCached(graphicsManager);
-            next += art.bankSize();
         }
         return next;
     }
