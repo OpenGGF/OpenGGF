@@ -102,6 +102,8 @@ under the matching area heading; see the
   passes on tablets. Thanks to Ralsei peluche for testing on the Galaxy Tab A7 Lite!
 
 ## Multiplayer
+- **The master server** uses less temporary memory when checking for expired
+  rooms and answering requests for a page of rooms in the server browser.
 
 ## Playback
 

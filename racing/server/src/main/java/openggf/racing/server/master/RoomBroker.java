@@ -466,16 +466,10 @@ public final class RoomBroker {
                 reject(member, HANDSHAKE_TIMEOUT_REASON);
             }
         }
-        List<SessionRegistry.RoomEntry> directRooms = registry.list(null).stream()
-                .filter(room -> "DIRECT".equals(room.routing()))
-                .toList();
-        registry.expireStale();
-        for (SessionRegistry.RoomEntry room : directRooms) {
-            if (registry.find(room.roomId()).isEmpty()) {
-                invites.remove(room.roomId(), room.lease());
-                accessChanges.remove(room.roomId());
-                tunnels.unregisterHost(room.roomId(), room.lease());
-            }
+        for (SessionRegistry.RoomEntry room : registry.expireStaleRooms()) {
+            invites.remove(room.roomId(), room.lease());
+            accessChanges.remove(room.roomId());
+            tunnels.unregisterHost(room.roomId(), room.lease());
         }
         if (now >= nextGcMillis) {
             long cutoff = now - config.identityGcInactiveDays() * 24 * 3_600_000L;
@@ -922,20 +916,16 @@ public final class RoomBroker {
         }
         member.lastListMillis = now;
         int page = Math.max(0, request.page());
-        List<SessionRegistry.RoomEntry> all = registry.listed(request.gameFilter());
-        int from = (int) Math.min(all.size(),
-                Math.min(Integer.MAX_VALUE, (long) page * config.browserPageSize()));
-        int to = Math.min(all.size(), from + config.browserPageSize());
-        List<ControlMessage.RoomSummary> summaries = new ArrayList<>();
-        for (SessionRegistry.RoomEntry room : all.subList(from, to)) {
+        SessionRegistry.RoomPage result = registry.listedPage(request.gameFilter(), page);
+        List<ControlMessage.RoomSummary> summaries = new ArrayList<>(result.rooms().size());
+        for (SessionRegistry.RoomEntry room : result.rooms()) {
             ControlMessage.RoomDescriptor descriptor = room.descriptor();
             summaries.add(new ControlMessage.RoomSummary(room.roomId(), descriptor.name(),
                     descriptor.gameId(), descriptor.zone(), descriptor.act(),
                     descriptor.characterPolicy(), room.playerCount(), descriptor.maxPlayers(),
                     room.routing(), descriptor.verified(), descriptor.chatMode(), descriptor.trackKind(), descriptor.mode()));
         }
-        send(member, new ControlMessage.RoomListResult(summaries, page,
-                registry.totalPagesForCount(all.size())), requestId);
+        send(member, new ControlMessage.RoomListResult(summaries, page, result.totalPages()), requestId);
     }
 
     private void joinRoom(Member member, ControlMessage.RoomJoinRequest request, long requestId) {

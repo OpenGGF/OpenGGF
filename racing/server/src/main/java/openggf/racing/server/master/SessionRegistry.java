@@ -5,13 +5,13 @@ import com.openggf.net.hub.HubConnection;
 import com.openggf.net.protocol.RoomAccessPolicy;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.SequencedMap;
 import java.util.Set;
 import java.util.HashSet;
 import java.util.function.LongSupplier;
@@ -54,7 +54,7 @@ public final class SessionRegistry {
     private final LongSupplier clock;
     private final MasterConfig config;
     private final int capacity;
-    private final Map<String, RoomEntry> rooms = new LinkedHashMap<>();
+    private final SequencedMap<String, RoomEntry> rooms = new LinkedHashMap<>();
     private final Map<String, RoomEntry> pending = new LinkedHashMap<>();
     private final Set<String> activeDirect = new HashSet<>();
     private long counter;
@@ -290,12 +290,22 @@ public final class SessionRegistry {
     }
 
     public int expireStale() {
+        return expireStaleRooms().size();
+    }
+
+    /** Remove the whole batch before the broker unregisters hosts, newest publication first. */
+    List<RoomEntry> expireStaleRooms() {
         long cutoff = clock.getAsLong() - config.roomHeartbeatTimeoutSeconds() * 1000;
-        int before = rooms.size();
-        rooms.values().removeIf(room -> "DIRECT".equals(room.routing())
-                && room.lastHeartbeatMillis() < cutoff);
-        activeDirect.removeIf(roomId -> !rooms.containsKey(roomId));
-        return before - rooms.size();
+        List<RoomEntry> expired = new ArrayList<>();
+        for (var it = rooms.sequencedValues().reversed().iterator(); it.hasNext();) {
+            RoomEntry room = it.next();
+            if ("DIRECT".equals(room.routing()) && room.lastHeartbeatMillis() < cutoff) {
+                it.remove();
+                activeDirect.remove(room.roomId());
+                expired.add(room);
+            }
+        }
+        return expired;
     }
 
     public void remove(String roomId) {
@@ -337,33 +347,69 @@ public final class SessionRegistry {
     }
 
     public List<RoomEntry> list(String gameFilterOrNull) {
-        List<RoomEntry> result = new ArrayList<>();
-        for (RoomEntry room : rooms.values()) {
-            if (gameFilterOrNull == null
-                    || room.descriptor().gameId().equals(gameFilterOrNull)) {
-                result.add(room);
-            }
-        }
-        // Players' rooms newest first, after the official rooms in their configured order.
-        Collections.reverse(result);
-        result.sort(Comparator.comparingInt(room -> officialRank.getOrDefault(room.roomId(),
-                Integer.MAX_VALUE)));
-        return List.copyOf(result);
+        return select(gameFilterOrNull, false, 0, Integer.MAX_VALUE).rooms();
     }
 
     public List<RoomEntry> listed(String gameFilterOrNull) {
-        return list(gameFilterOrNull).stream()
-                .filter(room -> isJoinable(room)
-                        && !room.descriptor().accessPolicy().passwordRequired()).toList();
+        return select(gameFilterOrNull, true, 0, Integer.MAX_VALUE).rooms();
     }
 
     public int totalPages(String gameFilterOrNull) {
-        return totalPagesForCount(listed(gameFilterOrNull).size());
+        int count = 0;
+        for (RoomEntry room : rooms.values()) {
+            if (matches(room, gameFilterOrNull, true)) count++;
+        }
+        return totalPagesForCount(count);
+    }
+
+    record RoomPage(List<RoomEntry> rooms, int totalPages) { }
+
+    RoomPage listedPage(String gameFilterOrNull, int page) {
+        if (page < 0) throw new IllegalArgumentException("negative room page");
+        int size = config.browserPageSize();
+        return select(gameFilterOrNull, true, (long) page * size, size);
+    }
+
+    private RoomPage select(String gameFilter, boolean listedOnly, long offset, int limit) {
+        // Some official rooms may be pending or filtered out. Until we know how many
+        // precede the players' rooms, skip only those guaranteed to fall before the page.
+        long skip = Math.max(0L, offset - officialRank.size());
+        long end = offset + limit;
+        List<RoomEntry> officials = new ArrayList<>();
+        List<RoomEntry> candidates = new ArrayList<>();
+        int playerRooms = 0;
+        for (RoomEntry room : rooms.sequencedValues().reversed()) {
+            if (!matches(room, gameFilter, listedOnly)) continue;
+            if (rank(room) != Integer.MAX_VALUE) {
+                officials.add(room);
+            } else {
+                if (playerRooms >= skip && playerRooms < end) candidates.add(room);
+                playerRooms++;
+            }
+        }
+        if (!officials.isEmpty()) {
+            // A stable sort keeps equal ranks in reverse publication order.
+            officials.sort(Comparator.comparingInt(this::rank));
+            candidates.addAll(0, officials);
+        }
+        int from = (int) Math.min(candidates.size(), offset - skip);
+        int to = (int) Math.min(candidates.size(), end - skip);
+        return new RoomPage(List.copyOf(candidates.subList(from, to)),
+                totalPagesForCount(playerRooms + officials.size()));
+    }
+
+    private int rank(RoomEntry room) {
+        Integer rank = officialRank.get(room.roomId());
+        return rank == null ? Integer.MAX_VALUE : rank;
+    }
+
+    private boolean matches(RoomEntry room, String gameFilter, boolean listedOnly) {
+        return (gameFilter == null || room.descriptor().gameId().equals(gameFilter))
+                && (!listedOnly || isJoinable(room) && !room.descriptor().accessPolicy().passwordRequired());
     }
 
     int totalPagesForCount(int count) {
         if (count < 0) throw new IllegalArgumentException("negative room count");
-        return count == 0 ? 0
-                : (count + config.browserPageSize() - 1) / config.browserPageSize();
+        return Math.ceilDiv(count, config.browserPageSize());
     }
 }

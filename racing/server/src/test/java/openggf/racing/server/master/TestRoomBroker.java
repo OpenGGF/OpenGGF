@@ -13,7 +13,9 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
+import java.util.function.BiConsumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -231,6 +233,7 @@ class TestRoomBroker {
     static final class FakeTunnels implements RoomBroker.DirectTunnelDirectory {
         final List<String> registered = new ArrayList<>();
         final List<String> opened = new ArrayList<>();
+        BiConsumer<String, SessionRegistry.RegistrationLease> onUnregister = (id, lease) -> { };
 
         @Override public void registerHost(String roomId,
                                            SessionRegistry.RegistrationLease registration) {
@@ -245,6 +248,7 @@ class TestRoomBroker {
         @Override public void unregisterHost(String roomId,
                                              SessionRegistry.RegistrationLease registration) {
             registered.remove(roomId);
+            onUnregister.accept(roomId, registration);
         }
     }
 
@@ -546,6 +550,40 @@ class TestRoomBroker {
     }
 
     @Test
+    void tickRemovesAllExpiredDirectRoomsBeforeUnregisteringExactLeasesNewestFirst() throws Exception {
+        var descriptor = new ControlMessage.RoomDescriptor("Room", "s3k", 0, 0, "OPEN", null, 8, false);
+        var source = new FakeConnection();
+        var old = new SessionRegistry.RegistrationLease(source, 1);
+        var replacement = new SessionRegistry.RegistrationLease(source, 2);
+        var installing = new SessionRegistry.RegistrationLease(new FakeConnection(), 3);
+        var stale = registry.create(descriptor, "DIRECT", "owner", "ip", 1, "f", List.of(), null, old);
+        var relay = registry.create(descriptor, "RELAY", "relay", "ip", 0, "f");
+        var fresh = registry.create(descriptor, "DIRECT", "owner", "ip", 1, "f", List.of(), null, replacement);
+        var pending = registry.reserve(descriptor, "DIRECT", "other", "ip", 1, "f",
+                List.of(), null, installing, "installing", 0);
+        assertTrue(registry.publishPendingDirect(pending));
+        List<Map.Entry<String, SessionRegistry.RegistrationLease>> retired = new ArrayList<>();
+        tunnels.onUnregister = (id, lease) -> {
+            assertTrue(registry.find(stale.roomId()).isEmpty());
+            assertTrue(registry.find(pending.roomId()).isEmpty());
+            assertTrue(!registry.isJoinable(stale));
+            retired.add(Map.entry(id, lease));
+        };
+
+        now += MasterConfig.defaults().roomHeartbeatTimeoutSeconds() * 1000;
+        registry.heartbeat(fresh.roomId(), 3);
+        broker.tick();
+        assertTrue(retired.isEmpty(), "the heartbeat cutoff is exclusive");
+        now++;
+        broker.tick();
+        broker.tick();
+        assertEquals(List.of(Map.entry(pending.roomId(), installing), Map.entry(stale.roomId(), old)), retired);
+        assertEquals(replacement, registry.find(fresh.roomId()).orElseThrow().lease());
+        assertTrue(registry.isJoinable(fresh));
+        assertTrue(registry.find(relay.roomId()).isPresent());
+    }
+
+    @Test
     void hostDisconnectRemovesTheirRooms(@TempDir Path hostDir) throws Exception {
         FakeConnection host = new FakeConnection();
         String token = admit(host, hostDir, "HOST");
@@ -604,6 +642,23 @@ class TestRoomBroker {
         broker.onText(unrelated, ControlCodec.encode(unrelatedToken, new ControlMessage.RoomChatModeUpdate(roomId, "OFF")));
         broker.onText(unrelated, ControlCodec.encode(unrelatedToken, new ControlMessage.RoomTrackUpdate(roomId, 0, 1)));
         assertEquals(original, registry.find(roomId).orElseThrow());
+    }
+
+    @Test
+    void invalidPageDoesNotConsumeRefreshAndDistantPageStillReportsTheFilteredTotal(
+            @TempDir Path identityDir) throws Exception {
+        FakeConnection browser = new FakeConnection();
+        String token = admit(browser, identityDir, "BROWSER");
+        registry.create(new ControlMessage.RoomDescriptor("Room", "s3k", 0, 0,
+                "OPEN", null, 8, false), "RELAY", "fp", "ip", 0, "f");
+        int before = browser.text.size();
+        broker.onText(browser, ControlCodec.encode(token, new ControlMessage.RoomListRequest("s3k", -1), 11));
+        assertEquals(before, browser.text.size());
+        broker.onText(browser, ControlCodec.encode(token,
+                new ControlMessage.RoomListRequest("s3k", Integer.MAX_VALUE), 12));
+        var reply = ControlCodec.decode(browser.text.getLast());
+        assertEquals(12, reply.requestId());
+        assertEquals(new ControlMessage.RoomListResult(List.of(), Integer.MAX_VALUE, 1), reply.message());
     }
 
     @Test

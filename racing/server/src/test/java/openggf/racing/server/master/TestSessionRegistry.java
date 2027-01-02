@@ -1,8 +1,11 @@
 package openggf.racing.server.master;
 
 import com.openggf.net.protocol.ControlMessage;
+import com.openggf.net.protocol.RoomAccessPolicy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -53,6 +56,44 @@ class TestSessionRegistry {
         assertEquals(1, registry.list("s3k").size());
         assertEquals(1, registry.totalPages(null));
         assertTrue(registry.find(room.roomId()).isPresent());
+    }
+
+    @Test
+    void browserPagesSplitTiedOfficialRanksAndCountOnlyVisibleRooms() throws Exception {
+        MasterConfig twoPerPage = new MasterConfig(null, null, null, false, null, null,
+                null, 0, 0, 0, 0, 0, 0, false, 0, 0, 0, 2, 0, 0, 0);
+        registry = new SessionRegistry(() -> now, twoPerPage);
+        var late = registry.reserveOfficial("official-late", 1, desc("Late"), "m", "f", List.of(), "a");
+        var early = registry.reserveOfficial("official-early", 1, desc("Early"), "m", "f", List.of(), "b");
+        var first = registry.reserveOfficial("official-first", 0, desc("First"), "m", "f", List.of(), "c");
+        registry.reserveOfficial("official-pending", 0, desc("Pending"), "m", "f", List.of(), "d");
+        assertTrue(registry.publish(first));
+        assertTrue(registry.publish(early));
+        var oldest = registry.create(desc("Oldest"), "DIRECT", "old", "old", 1, "f");
+        assertTrue(registry.publish(late));
+        var newest = registry.create(desc("Newest"), "RELAY", "new", "new", 0, "f");
+        var other = registry.create(new ControlMessage.RoomDescriptor("Other", "s2", 0, 0,
+                "OPEN", null, 8, false), "RELAY", "other", "other", 0, "f");
+        registry.create(new ControlMessage.RoomDescriptor("Private", "s3k", 0, 0,
+                "OPEN", null, 8, false, new RoomAccessPolicy(RoomAccessPolicy.Mode.PRIVATE, false)),
+                "DIRECT", "hidden", "hidden", 1, "f");
+        var pending = registry.reserve(desc("Installing"), "DIRECT", "host", "ip", 1, "f",
+                List.of(), null, null, "instance", 0);
+        assertTrue(registry.publishPendingDirect(pending));
+
+        assertEquals(List.of(first, late), registry.listedPage("s3k", 0).rooms());
+        assertEquals(List.of(early, newest), registry.listedPage("s3k", 1).rooms());
+        assertEquals(List.of(oldest), registry.listedPage("s3k", 2).rooms());
+        assertThrows(IllegalArgumentException.class, () -> registry.listedPage(null, -1));
+        assertEquals(new SessionRegistry.RoomPage(List.of(), 3), registry.listedPage("s3k", Integer.MAX_VALUE));
+        assertEquals(new SessionRegistry.RoomPage(List.of(), 0), registry.listedPage("s1", 0));
+        assertEquals(List.of(first, late, early, other, newest, oldest), registry.listed(null));
+
+        assertTrue(registry.activateDirect(pending));
+        registry.heartbeat(oldest.roomId(), 4);
+        assertEquals(List.of(early, pending), registry.listedPage(null, 1).rooms());
+        assertEquals(4, registry.totalPages(null));
+        assertEquals(4, registry.listedPage(null, 3).rooms().getFirst().playerCount());
     }
 
     @Test
