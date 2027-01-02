@@ -28,7 +28,7 @@ final class CdCourseAtlas {
     private final float[][] light = new float[16][3];
     private final CdCourse course;
 
-    // Upper half locates the two outline tiles, lower half the fitting, its turn and the stamp type.
+    // Upper half locates the two outline tiles, lower half the fitting, its turn and profile.
     final byte[] grid = new byte[MAP_STAMPS * MAP_STAMPS * 8];
     final Shore shore = new Shore();
     // One texel per 4x4 square. RGB averages light, A says how much is water or rough ground.
@@ -57,7 +57,7 @@ final class CdCourseAtlas {
             int at = grid.length / 2 + i * 4;
             grid[at] = (byte) cell.part().ordinal();
             grid[at + 1] = (byte) cell.turn();
-            grid[at + 2] = (byte) course.map.type(x, y);
+            grid[at + 2] = (byte) cell.profile();
             for (int line = 0; line < 8; line++) {
                 System.arraycopy(s.colours, line * 32, distant, ((y * 8 + line) * FAR + x * 8) * 4, 32);
             }

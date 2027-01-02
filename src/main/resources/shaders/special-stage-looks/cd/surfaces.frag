@@ -59,6 +59,8 @@ vec4 gravel(vec2 uv)
     float tone = (0.24 + 0.76 * dome) * (0.56 + 0.51 * pebble.z) + 0.13 * grit;
     return surface(tone, high, 7.0);
 }
+#elif defined(STAGE_5)
+#include "cd/works.glsl"
 #else
 vec4 turf(vec2 uv)
 {
@@ -109,6 +111,8 @@ void main()
     if (at.y < 576.0) {
 #ifdef STAGE_2
         outColour = at.x < 576.0 ? stone(uv) : gravel(uv);
+#elif defined(STAGE_5)
+        outColour = at.x < 576.0 ? stone(uv) : works(uv);
 #else
         outColour = at.x < 576.0 ? stone(uv) : turf(uv);
 #endif

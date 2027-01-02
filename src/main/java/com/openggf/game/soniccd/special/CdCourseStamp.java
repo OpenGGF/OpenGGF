@@ -30,19 +30,24 @@ final class CdCourseStamp {
             colours |= 1 << c;
         }
         inks = colours;
+        int stamp = course.map.entry(x, y) >> 2 & 511;
         type = course.map.type(x, y);
         band = has(2) || has(3);
         if (inks == 1) {
             Arrays.fill(relief, (byte) WATER);
         } else if (part.machine()) {
             Arrays.fill(relief, (byte) METAL);
-        } else if (part == Part.STONE) {
+        } else if (part == Part.WORKS) {
+            works(stamp);
+        } else if (part == Part.STONE || part == Part.HALF_GRATE && course.ground == Ground.DECK) {
             switch (course.ground) {
                 case CONCRETE -> concrete();
-                case GRAVEL -> gravel(course.map.entry(x, y) >> 2 & 511);
+                case GRAVEL -> gravel(stamp);
                 case LAWN, SANDSTONE -> lawn(course.ground == Ground.SANDSTONE);
+                case DECK -> deck(stamp);
             }
-        } else if (part == Part.NOTCH || part == Part.RAM || part == Part.CLAMP || part == Part.VENT) {
+        } else if (part == Part.NOTCH || part == Part.RAM || part == Part.CLAMP || part == Part.VENT
+                || part == Part.PAIR || part == Part.FLUTE && course.ground == Ground.DECK) {
             // The darker half of a fitting lies in the same painted shadow as its slab.
             for (int i = 0; i < AREA; i++) if (dots[i] == 6 || dots[i] == 3) paint[i] = SHADOW;
         }
@@ -107,6 +112,55 @@ final class CdCourseStamp {
             }
             mark(i, band, !band && !bank, !band && !bank);
         }
+    }
+
+    // Cable runs are engraved into the deck. The same grey fills the
+    // shadow of a railing and the hairline in a circuit diagram.
+    private void deck(int stamp) {
+        boolean engraved = stamp >= 9 && stamp <= 17 || stamp >= 32 && stamp <= 35
+                || stamp == 42 || stamp == 43 || stamp == 50 || stamp == 51;
+        for (int i = 0; i < AREA; i++) {
+            int c = dots[i];
+            if (type == 3 && stamp >= 86) {
+                // Beyond the bumpers the city lights run in long strips
+                // across black water. Preserve all four inks separately.
+                relief[i] = WATER;
+                if (c != 8) paint[i] = switch (c) {
+                    case 4 -> YELLOW;
+                    case 9 -> GROOVE;
+                    case 10 -> SHADOW;
+                    default -> WHITE;
+                };
+            } else if (c == 0 || band && c == 8 && solid(i)) relief[i] = WATER;
+            else if (engraved && c == 6) paint[i] = GROOVE;
+            else if (stamp == 39) paint[i] = SHADOW;
+            else mark(i, false, true, !band);
+        }
+    }
+
+    private void works(int stamp) {
+        // The brass fittings and even the gaps between adjacent cylinders
+        // belong to the machine. Only at the clipped corners can the deck
+        // run into the same stamp. A black pair out on the deck is a bolt.
+        boolean clipped = stamp == 62 || stamp >= 71 && stamp <= 75;
+        for (int i = 0; i < AREA; i++) {
+            int c = dots[i];
+            if (!clipped || c >= 9 || c == 2 || c == 3 || c == 8 && (stamp >= 72 || onFrame(i))
+                    || stamp == 74 && c != 7 && (c != 5 || !solid(i))) relief[i] = HIGH | ROUGH;
+            else if (c == 8) paint[i] = GROOVE;
+            else if (c == 6) paint[i] = SHADOW;
+        }
+    }
+
+    // The isolated pins are two dots across. On the frame the dark
+    // outline continues, or meets the metal, two dots away on one axis.
+    private boolean onFrame(int i) {
+        return i >= 64 && iron(i - 64) || i < AREA - 64 && iron(i + 64)
+                || i % 32 >= 2 && iron(i - 2) || i % 32 < 30 && iron(i + 2);
+    }
+
+    private boolean iron(int i) {
+        return dots[i] >= 8 || dots[i] == 2 || dots[i] == 3;
     }
 
     // Some bends have a second, single-dot line in the stone. Only

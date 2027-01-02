@@ -1,7 +1,8 @@
 #include "cd/circuit.glsl"
 uniform sampler2D uGrid, uEdges, uNatural, uReflection;
 uniform vec2 uPictureSize;
-uniform mediump vec3 uPool, uStud; // deep water, from the same palette as cd/sea.frag
+uniform mediump vec3 uPool; // deep water, from the same palette as cd/sea.frag
+uniform mediump vec3 uStud, uRust;
 uniform vec3 uSweep;          // translation and turn over the shutter interval
 in vec2 vScreen;
 out vec4 outColour;
@@ -143,7 +144,13 @@ mediump vec3 painted(vec2 p, vec2 ray, vec4 shape, float low, vec3 view)
     mediump vec3 yellow = mix(lin(uYellow), lin(uAmber), shadow) * vec3(0.92, 0.80, 1.0) * wear;
     colour = mix(colour, white, cover(-marks.r, pixel));
     colour = mix(colour, yellow, cover(-marks.g, pixel));
+#ifdef STAGE_5
+    // The deck's engraved traces have a bright lip and a narrow dark bed.
+    colour *= 1.0 + 0.36 * cover(0.48 - abs(marks.b - 0.62), max(pixel, 0.40)) * detail;
+    colour = mix(colour, lin(uShade) * 0.40, cover(0.28 - marks.b, max(0.48, pixel)));
+#else
     colour = mix(colour, vec3(0.028, 0.026, 0.021), cover(-marks.b, pixel));
+#endif
     mediump vec3 n = normalize(vec3((concrete.gb - 0.5) * 1.1 * detail, 1.0));
     colour *= 0.34 + 0.94 * max(dot(n, SUN), 0.0);
     colour += 0.035 * pow(max(dot(n, normalize(SUN - view)), 0.0), 18.0);
@@ -175,6 +182,78 @@ mediump vec3 gravel(vec2 p, vec2 ray, float bank, float low)
         pebbles = mix(pebbles, lin(uShade) * 0.42, cover(side, pixel));
     }
     return pebbles;
+}
+#elif defined(STAGE_5)
+// On the city course a meadow's worth of storage holds the profiles of
+// the pipework. Leave two dots of gutter on all sides in the mip levels.
+mediump vec4 section(vec2 tile, vec2 q, float level)
+{
+    return textureLod(uSurfaces, tile + clamp(q, -16.0, 16.0) * (3.5 / 1152.0), level);
+}
+
+mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
+{
+    mediump vec3 fleck = grain(CAST, p, 29.0).rgb - 0.5;
+    mediump float grit = fleck.r;
+    mediump vec3 rust = lin(uRust);
+    if (part == SIDE) {
+        vec2 face = slopeAt(p, 0);
+        mediump float edge = smoothstep(0.0, 0.9, z / (KERB * low));
+        return rust * (0.16 + 0.69 * max(0.0, dot(face, SUN.xy))) * (0.32 + 0.66 * edge + 0.18 * grit);
+    }
+    ivec3 info = ivec3(texelFetch(uGrid, ivec2(p / 32.0) + ivec2(0, 128), 0).rgb * 255.0 + 0.5);
+    vec2 tile = (vec2(672.0, 96.0) + 128.0 * vec2(info.z & 3, info.z >> 2)) / 1152.0;
+    vec2 flip = vec2((info.y & 4) == 0 ? 1.0 : -1.0, 1.0);
+    vec2 q = turn((mod(p, 32.0) - 16.0) * flip, info.y & 3);
+    vec2 face = q;
+    vec2 slope = turn(ray * flip, info.y & 3);
+    // Follow the view through the gaps and interpolate the crossing.
+    // Fade the displacement out before a single stride could skip a pipe.
+    float level = clamp(log2(max(pixel, 0.28 * length(longer)) * 3.5), 0.0, 3.0);
+    float room = 16.0 - max(abs(q.x), abs(q.y));
+    vec2 step_ = slope * (low * KERB * detail * smoothstep(0.0, 4.0, room) / (6.0 + length(ray)));
+    float before = 1.0 - textureLod(uSurfaces, tile + q * (3.5 / 1152.0), level).a;
+    for (int i = 1; i <= 6; ++i) {
+        float gap = (1.0 - float(i) / 6.0) - section(tile, q + step_, level).a;
+        if (gap <= 0.0) {
+            q += step_ * (before / max(0.001, before - gap));
+            break;
+        }
+        q += step_;
+        before = gap;
+    }
+    mediump vec4 panel = section(tile, q, level);
+    vec2 across = turn(panel.gb * 2.0 - 1.0, (-info.y) & 3) * flip;
+    mediump float patina = info.z >= 8 ? 1.0 : 0.27;
+    mediump vec3 n = normalize(vec3(across + fleck.gb * (0.92 * patina), sqrt(max(0.014, 1.0 - dot(across, across)))));
+    mediump float lit = max(dot(n, SUN), 0.0), height = panel.a;
+    mediump vec3 own = lin(textureLod(uNatural, p / 4096.0, 0.0).rgb);
+    mediump vec3 paint = mix(own * 1.36, rust * 1.2, 0.45) * vec3(1.0, 0.76, 0.58);
+    mediump float wear = grain(STAIN, p, 36.0).g - 0.5;
+    paint *= 1.0 + patina * (1.4 * wear + 0.52 * grit);
+    mediump vec3 metal = mix(paint, vec3(0.47, 0.49, 0.55), panel.r);
+    mediump float hot = max(0.0, dot(n, normalize(SUN - normalize(vec3(ray, -1.0)))));
+    metal *= (0.30 + 0.92 * lit) * (0.10 + 1.2 * height + 0.43 * grit);
+    metal += (0.10 + 0.38 * panel.r) * pow(hot, 19.0) * detail;
+    metal = metal * smoothstep(0.01, 0.48, height) + vec3(0.009, 0.006, 0.008);
+    if (info.z == 2 || info.z == 3) {
+        // Keep the milled edge circular up close, even between two texels.
+        bool glass = info.z == 2;
+        vec2 hub = glass ? face + vec2(5, 2) : face;
+        float r = length(hub), gap = r - (glass ? 4.8 : 7.2);
+        mediump float light = 0.46 - 0.26 * clamp(hub.y / 7.2, -1.0, 1.0) + 0.23 * grit;
+        metal = mix(metal, vec3(0.032), cover(1.4 - abs(gap), pixel));
+        metal = mix(metal, vec3(light), cover(0.65 - abs(gap - 1.0), pixel));
+        metal = mix(metal, vec3(light * 0.83 + 0.15), cover(-gap - 0.46, pixel));
+        if (glass) metal = mix(metal, lin(uStud) + 0.08, cover(1.84 - r, pixel));
+        else metal *= 1.0 - 0.89 * cover(-rounded(hub, vec2(3.2, 0.85), 0.55), pixel);
+    } else if (info.z == 11) {
+        // The curved rim around the landing pad crosses four different
+        // stamps. Follow the edge of the deck through all four.
+        float d = abs(shape.r + 2.6);
+        metal = mix(metal, rust * (1.53 - 0.44 * d + 0.5 * grit), cover(2.4 - d, pixel));
+    }
+    return metal;
 }
 #else
 mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
@@ -277,7 +356,14 @@ mediump vec3 pool(vec2 p, vec2 ray, float bank, float low, vec3 view)
 #endif
     mediump vec3 deep = lin(uPool);
     mediump vec3 own = lin(textureLod(uNatural, p / 4096.0, 0.0).rgb);
-#ifdef STAGE_2
+#ifdef STAGE_5
+    // Traffic lights in the black water beyond the barrier. Their
+    // positions belong to the course, even as the reflections turn.
+    vec4 lamp = field(p, true);
+    mediump vec3 bottom = deep + vec3(1.0, 0.58, 0.02) * cover(-lamp.r, pixel)
+            + lin(uRed) * cover(-lamp.g, pixel) + lin(uLamp) * cover(-lamp.b, pixel)
+            + lin(uStud) * cover(-lamp.a, pixel);
+#elif defined(STAGE_2)
     // The wide, deep channels have a dark bottom. Reflected clouds
     // and a little green light from the rails move over it.
     mediump vec3 bottom = deep * (0.84 + 0.56 * swell.x + 0.37 * net * detail);
@@ -367,11 +453,20 @@ void main()
     colour = shown(mix(colour, sky, haze * distanceHaze));
     if (farMix > 0.0) {
         mediump vec4 far = distanceColour(floorAt, dy, wide, deep);
-        mediump vec3 land = mix(lin(far.rgb), sky, 0.06 + 0.10 * distanceHaze + 0.44 * exp(-down * 0.25));
+        mediump float mist = 0.06 + 0.10 * distanceHaze + 0.44 * exp(-down * 0.25);
+        mediump float water = smoothstep(0.06, 1.0, far.a);
         // The reflection has already passed through shown(). Rolling off
         // its lights a second time leaves a faint edge in a white sky.
         mediump vec3 sea = textureLod(uReflection, vScreen, 0.0).rgb;
-        colour = mix(colour, mix(sqrt(land), sea, smoothstep(0.06, 1.0, far.a)), farMix);
+#ifdef STAGE_5
+        // The black water has no ink of its own. Its lamps and the
+        // fraction of deck in this pixel are already in the same mip.
+        mediump vec3 farLight = lin(far.rgb) * (1.0 - mist) + mix(sky * mist, lin(sea), water);
+        colour = mix(colour, sqrt(farLight), farMix);
+#else
+        mediump vec3 land = mix(lin(far.rgb), sky, mist);
+        colour = mix(colour, mix(sqrt(land), sea, water), farMix);
+#endif
     }
     outColour = vec4(colour, 0.0);
 }

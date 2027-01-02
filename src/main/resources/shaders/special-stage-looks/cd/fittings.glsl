@@ -3,7 +3,7 @@
 const int GRATE = 8, SLOTS = 9, DRAIN = 10, LID = 11, HALF_GRATE = 12,
           JOINT = 13, QUAY = 14, SLOT = 15, STRIPES = 16, ROLLERS = 17, END = 18, CHANNEL = 19,
           NOTCH = 20, CLAMP = 21, RAM = 22, VENT = 23, RIM = 24, TRUSS = 25, GIRDER = 26, BRACKET = 27,
-          LADDER = 28, PLATE = 29, FLUTE = 30, TREAD = 31;
+          LADDER = 28, PLATE = 29, FLUTE = 30, TREAD = 31, PAIR = 32;
 
 float rounded(vec2 p, vec2 extent, float radius)
 {
@@ -147,7 +147,14 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
             float pin = length(vec2(mod(c.x, 8.0) - 4.0, c.y + 4.8));
             colour = mix(colour, steel * (1.9 - 1.7 * smoothstep(0.5, 1.0, pin)), cover(1.2 - pin, pixel));
         }
-#ifdef STAGE_4
+#ifdef STAGE_5
+    } else if (kind == PAIR) {
+        cut(colour, vec2(mod(c.x, 16.0) - 8.0, c.y), vec2(7.05, 2.05), 0.65, 4.0 * low,
+                0.60, run, sun, vec3(0.033));
+    } else if (kind == HALF_GRATE) {
+        grate(colour, vec2(mod(c.x, 16.0) - 8.0, c.y - 9.0), vec2(7.3, 6.0), run, low, chip);
+#endif
+#if defined(STAGE_4) || defined(STAGE_5)
     } else if (kind == LADDER) {
         // Two runs of rungs with a rail at either edge and a spine down
         // the middle. The next stamp continues the same dark channel.
@@ -188,7 +195,7 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
         float joint = min(abs(off.x - off.y) * 0.7071, abs(m - 13.5));
         colour = mix(plate, steel * 0.12, cover(0.47 - joint, max(0.40, pixel)) * smoothstep(2.8, 3.9, m));
         colour = mix(colour, vec3(0.045), cover(1.0 - length(off - 8.2), pixel));
-#else
+#elif defined(STAGE_3)
     } else if (kind == CLAMP) {
         vec2 off = c - vec2(0, 1.8);
         float d = rounded(off, vec2(9.6, 8.2), 2.8);

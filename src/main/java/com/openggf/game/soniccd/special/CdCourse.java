@@ -15,7 +15,7 @@ final class CdCourse {
     enum Part {
         STONE, RAIL, STAR, FAN, SPRING, DOOR, BOOSTER, LAUNCHER,
         GRATE, SLOTS, DRAIN, LID, HALF_GRATE, JOINT, QUAY, SLOT, STRIPES, ROLLERS, END, CHANNEL,
-        NOTCH, CLAMP, RAM, VENT, RIM, TRUSS, GIRDER, BRACKET, LADDER, PLATE, FLUTE, TREAD;
+        NOTCH, CLAMP, RAM, VENT, RIM, TRUSS, GIRDER, BRACKET, LADDER, PLATE, FLUTE, TREAD, PAIR, WORKS;
 
         boolean machine() { return this != STONE && ordinal() < GRATE.ordinal(); }
 
@@ -25,7 +25,7 @@ final class CdCourse {
     /** Track and rough ground share a palette. The ground selects the materials
      * in surfaces.frag and road.frag when the display opens. */
     enum Ground {
-        CONCRETE(10, 18), GRAVEL(14, 18), LAWN(14, 23), SANDSTONE(14, 23);
+        CONCRETE(10, 18), GRAVEL(14, 18), LAWN(14, 23), SANDSTONE(14, 23), DECK(9, 23);
 
         final int lamp, grate;
 
@@ -38,13 +38,14 @@ final class CdCourse {
     }
 
     /** A quarter turn takes the artwork into the fitting's local coordinates. */
-    private record Fitting(Part part, int turn) {}
+    record Cell(Part part, int turn, int profile) {
+        Cell(Part part, int turn) { this(part, turn, 0); }
+    }
 
-    record Cell(Part part, int turn) {}
     record Machine(Part part, int x, int y, int turn) {}
 
     private static final Cell PLAIN = new Cell(Part.STONE, 0);
-    private final Fitting[] fittings = new Fitting[512];
+    private final Cell[] fittings = new Cell[512];
     private final Cell[] cells = new Cell[MAP_STAMPS * MAP_STAMPS];
     final List<Machine> machines = new ArrayList<>();
     final CdLookMap.Cells map;
@@ -77,10 +78,14 @@ final class CdCourse {
 
     private void fittings() {
         fit(Part.GRATE, 0, ground.grate);
-        if (ground == Ground.LAWN || ground == Ground.SANDSTONE) {
+        if (ground == Ground.LAWN || ground == Ground.SANDSTONE || ground == Ground.DECK) {
             fit(Part.NOTCH, 0, 21, 22);
-            fit(Part.RAM, 0, 33);
-            fit(Part.VENT, 0, 41);
+            fit(ground == Ground.DECK ? Part.VENT : Part.RAM, 0, 33);
+            fit(ground == Ground.DECK ? Part.RIM : Part.VENT, 0, 41);
+        }
+        if (ground == Ground.SANDSTONE || ground == Ground.DECK) {
+            fit(Part.PLATE, 0, 38);
+            fit(Part.FLUTE, 0, 49);
         }
         switch (ground) {
             case CONCRETE -> {
@@ -109,17 +114,43 @@ final class CdCourse {
             }
             case SANDSTONE -> {
                 fit(Part.LADDER, 0, 40);
-                fit(Part.PLATE, 0, 38);
-                fit(Part.FLUTE, 0, 49);
                 fit(Part.FLUTE, 2, 57);
                 fit(Part.TREAD, 0, 48);
                 fit(Part.TREAD, 2, 56);
+            }
+            case DECK -> {
+                fit(Part.HALF_GRATE, 0, 11);
+                fit(Part.PAIR, 0, 18, 19);
+                fit(Part.LID, 0, 31);
+                fit(Part.LADDER, 1, 40);
+                fit(Part.FLUTE, 0, 48);
+                // Each profile is a square of cd/works.glsl. Opposite
+                // elbows and frames share a profile turned through 180°.
+                works(0, 0, 36, 77);
+                works(1, 0, 44);
+                works(1, 2, 45);
+                works(2, 0, 37, 84);
+                works(3, 0, 46, 47, 78);
+                works(4, 0, 52, 53);
+                works(5, 0, 54, 61);
+                works(6, 0, 60, 68);
+                works(7, 0, 70);
+                works(8, 0, 56, 57, 64);
+                works(9, 0, 66);
+                works(9, 2, 76);
+                works(10, 0, 62);
+                works(10, 2, 71);
+                works(11, 0, 72, 73, 74, 75);
             }
         }
     }
 
     private void fit(Part part, int turn, int... stamps) {
-        for (int stamp : stamps) fittings[stamp] = new Fitting(part, turn);
+        for (int stamp : stamps) fittings[stamp] = new Cell(part, turn);
+    }
+
+    private void works(int profile, int turn, int... stamps) {
+        for (int stamp : stamps) fittings[stamp] = new Cell(Part.WORKS, turn, profile);
     }
 
     private Cell read(int x, int y) {
@@ -136,10 +167,10 @@ final class CdCourse {
             case 7 -> new Cell(Part.LAUNCHER, turn);
             case 8 -> new Cell(Part.BOOSTER, turn);
             default -> {
-                Fitting f = fittings[stamp];
+                Cell f = fittings[stamp];
                 // A drain or stripe follows the art. CdStampGeometry.artNibble
                 // mirrors X before applying the quarter turns.
-                yield f == null ? PLAIN : new Cell(f.part, (orientation & 4) | ((orientation + f.turn) & 3));
+                yield f == null ? PLAIN : new Cell(f.part, (orientation & 4) | ((orientation + f.turn) & 3), f.profile);
             }
         };
     }
