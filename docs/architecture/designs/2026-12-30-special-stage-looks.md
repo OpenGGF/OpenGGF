@@ -111,7 +111,8 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
 - **A checkpoint's rings hang on their arch.** The ROM puts seven ring sprites round the balls
   of the third arch ahead and moves them once a picture, as its arches move. In 3D the arches
   never stand still, so the displays place the rings on the balls themselves. They grow with
-  them, too.
+  them, too. A display that is chosen while the rings are on their way finds the arch they hang
+  on from how many steps they have taken.
 - **A switch moves nothing.** Every display keeps the original's proportions and
   its places for the runners, rings, bombs and counters. A
   television showed the game's pixels a quarter wider than that.

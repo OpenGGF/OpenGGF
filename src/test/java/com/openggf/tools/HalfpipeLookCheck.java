@@ -76,7 +76,7 @@ final class HalfpipeLookCheck {
             for (int picture = 0, update = 0; picture < 150; picture++) {
                 for (; update / 39.0 <= picture / 60.0; update++) {
                     motion.add(new HalfpipeTick(update, update / 39.0, 0, straight, update / 5.0, List.of(), List.of(), List.of(), List.of(), List.of(),
-                            0, 0, 0, 0, false, 0, 0), picture / 60.0);
+                            -1, 0, 0, 0, 0, false, 0, 0), picture / 60.0);
                 }
                 HalfpipeFrame frame = motion.show(picture / 60.0);
                 colours(frame, UPDATES / 2);
@@ -179,7 +179,7 @@ final class HalfpipeLookCheck {
             for (int i = 0; i < 8; i++) spilled.add(sprite(60 + i, Role.RING, ring, 128 + (i - 4) * (update % 230 - 200) * 2, 150, '\0'));
         }
         return new HalfpipeTick(update, update / 39.0, 0, track, s, players, items, spilled, overlay, counters,
-                update / 20, update / 50, update / 14, Math.max(0, 40 - update / 14), update > 200, update / 9 % 256, update / 13 % 256);
+                update > 300 && update < 360 ? (update - 301) / 5 : -1, update / 20, update / 50, update / 14, Math.max(0, 40 - update / 14), update > 200, update / 9 % 256, update / 13 % 256);
     }
 
     private static LookSprite sprite(long id, Role role, LookImage image, float x, float y, char letter) {

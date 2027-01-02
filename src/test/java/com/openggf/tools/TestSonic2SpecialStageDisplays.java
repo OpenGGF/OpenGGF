@@ -164,13 +164,17 @@ class TestSonic2SpecialStageDisplays {
         });
     }
 
-    /** The ROM moves its rings once a picture, like the arch they hang on. In 3D both move all the time, and must do so together. */
-    @Test
+    /**
+     * The ROM moves its rings once a picture, like the arch they hang on. In 3D both move all the time, and must do so together,
+     * even if the display is chosen while the rings are on their way.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {1640, 1690})
     @RequiresRom(SonicGame.SONIC_2)
-    void aCheckpointsRingsComeWithTheirArch() throws Exception {
+    void aCheckpointsRingsComeWithTheirArch(int from) throws Exception {
         List<int[]> rom = new ArrayList<>(), smooth = new ArrayList<>();
         play(RECORDING, 320, 1715, (row, stage, recording) -> {
-            if (row < 1690) return;
+            if (row < from) return;
             byte[] original = picture(stage, ORIGINAL, 320, false), seen = picture(stage, "3D_HIGH", 320, false);
             // They flash in four colours. Only this one is nowhere else on the screen.
             if (row < 1702) return;

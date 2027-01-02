@@ -49,6 +49,7 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
     /** An item this close to the camera, in pictures, is passing it, and one this close has passed it. */
     private static final double PASSING = HalfpipeTrack.ITEM_AHEAD + 0.25, PASSED = 0.1;
     private static final int PASSING_UPDATES = 2;
+    private static final long UPDATES_PER_PICTURE = 5;
     /** Feet sit this many 224-high pixels from the middle of the body (word_3417A, s2.asm:69999). */
     private static final double FEET = 24;
 
@@ -92,6 +93,8 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
             reset();
             last = null;
         }
+        // Also for a display that is chosen, or a rewind that ends, while the rings are on their way.
+        if (tick.archStep() >= 0 && (last == null || last.archStep() < 0)) checkpoint(tick);
         if (last != null) {
             notice(last, tick);
             if (previous() != null) {
@@ -423,12 +426,13 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
             happenings.add(new Happening(kind, ++eventCount, index, after.s() + ahead(after.track(), after.s(), b.z()),
                     Math.toDegrees(Math.atan2(b.x(), b.y())), b.role(), true));
         }
-        if (rainbow(after) != null && rainbow(before) == null) {
-            double arch = after.track().hoopNear(after.s() + HalfpipeTrack.RINGED);
-            happenings.add(new Happening(EventKind.CHECKPOINT, ++eventCount, index, arch, 0, null, false));
-        }
         happenings.removeIf(h -> (index - h.index) / rate > EVENT_SECONDS + 1);
         if (touchedAt.size() > 256) touchedAt.values().removeIf(at -> index - at > 1000);
+    }
+
+    private void checkpoint(HalfpipeTick tick) {
+        double arch = tick.track().hoopNear(tick.s() + HalfpipeTrack.RINGED - tick.archStep());
+        happenings.add(new Happening(EventKind.CHECKPOINT, ++eventCount, newest + 1 - tick.archStep() * UPDATES_PER_PICTURE, arch, 0, null, false));
     }
 
     /** The picture that all of a checkpoint's rings have. */
