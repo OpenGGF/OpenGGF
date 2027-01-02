@@ -16,6 +16,9 @@ public interface NativeArenaCameraFraming {
      */
     default java.util.OptionalInt lockedNativeHorizontalCamera() { return java.util.OptionalInt.empty(); }
 
+    /** Whether the view scrolls to the fixed origin at the player's pace. Otherwise it moves there at once. */
+    default boolean easesToLockedHorizontalCamera() { return false; }
+
     /** Optional presentation origin for a native screen-coordinate scene.
      * Its 320px window no longer describes the gameplay world's camera bounds;
      * the bounds mask must use this origin without changing those native words.

@@ -6,6 +6,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.palette.PaletteSurface;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Path;
@@ -94,6 +96,23 @@ class TestOrdinaryBossCamera {
         assertFalse(player.getDead());
         assertTrue(boss.ownsPostResultsTransition());
         assertEquals(12, leftTicks, "escape opened the level with the player able to walk left");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"400, false", "528, false", "800, false", "800, true"})
+    void deathEggScrollsIntoItsBossRoomAtThePlayersPace(int width, boolean recording) {
+        start(11, 1, 0x326C, 0x4AC, width);
+        if (recording) GameplayRunRouting.beginUserRecording(SessionManager.getCurrentGameplayMode().getWorldSession());
+        int room = NativeViewportFraming.visibleLeft(0x3470, width);
+        int fastest = 0;
+        for (int tick = 0; tick < 300 && camera.getX() != room; tick++) {
+            int before = camera.getX();
+            fixture.stepFrame(false, false, false, true, false);
+            fastest = Math.max(fastest, camera.getX() - before);
+        }
+        assertEquals(room, camera.getX());
+        if (recording) assertTrue(fastest > 100, "a recording keeps the camera it ran with");
+        else assertTrue(fastest <= 16, "the picture jumped " + fastest + " pixels");
     }
 
     @Test void launchBasePansTwoNativePixelsPerTickEvenFromAnOffset() {

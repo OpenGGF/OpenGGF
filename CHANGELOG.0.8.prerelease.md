@@ -15,6 +15,9 @@ under the matching area heading; see the
 - **Heroes mode:** your shield now always stays with the character you control, even if you
   switch before it leaves the monitor. It used to get stuck on a teammate. Other items still
   rising when you switch go to you as well. Thanks to SYM for reporting this!
+- In widescreen, the picture now scrolls smoothly into **Death Egg 2**'s boss
+  room as you run in. It used to jump there in one frame. Boss Rush does the same
+  if the fight starts as you walk.
 - In Edge widescreen, the ground and lava rise in both **Hill Top** acts.
   The floor appears in time in **Spring Yard 3** and **Scrap Brain 2**.
   You can get past the tower in **Launch Base 1** and take the spring to

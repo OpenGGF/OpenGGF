@@ -356,6 +356,15 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         }
     }
 
+    @Test
+    void deathEggOpensWithItsRoomAlreadyInPlace() throws Exception {
+        screenWidth = 400;
+        boot(false, List.of("s3k"));
+        open(BossRushTestDriver.cartridges("sonic", "SKDEZ2").withPitStops("OFF"));
+        for (int i = 0; i < 400 && player().isControlLocked(); i++) tick();
+        assertEquals(0x3448, GameServices.camera().getX() & 0xFFFF);
+    }
+
     /** Star Light has the shortest exit. The widest picture and one repeat of its floor must both fit. */
     @Test
     void starLightExitFitsTheWidestPicture() throws Exception {

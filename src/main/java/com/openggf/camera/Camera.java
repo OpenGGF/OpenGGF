@@ -581,11 +581,15 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		// Do not use the full camera freeze: the native vertical routine below
 		// must still follow the player (e.g. DEZ2's gravity-reversing arena).
 		var horizontalLock = widescreenHorizontalArenaLock();
-		if (horizontalLock.isPresent()) return (short) horizontalLock.getAsInt();
+		if (horizontalLock.isPresent() && (x == (short) horizontalLock.getAsInt()
+				|| !com.openggf.game.internal.NativeArenaCameraFraming.current().easesToLockedHorizontalCamera())) {
+			return (short) horizontalLock.getAsInt();
+		}
 		var arena = NativeViewportFraming.arena(this);
 		// Move the native picture first. Fitting a whole room into a wide view
 		// must not feed its display offset back into the next scroll step.
 		short nextX = (short) (x + (arena == null ? 0 : arena.offset()));
+		short followStart = nextX;
 		short focusedSpriteRealX;
 		if (horizScrollDelayFrames > 0) {
 			// ROM: MoveCameraX stores the delay count in the high byte of
@@ -669,6 +673,14 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		}
 		// else: ROM sweet spot - no scroll, no boundary clamp.
 
+		if (horizontalLock.isPresent()) {
+			// The ROM scrolls into this room as it follows the player. Keep that
+			// pace on the way to the held position, or ease in if nobody moves.
+			int held = horizontalLock.getAsInt();
+			int travel = held > x ? nextX - followStart : followStart - nextX;
+			int step = Math.min(fastScrollCap, Math.max(BOUNDARY_EASE_STEP, travel));
+			return (short) Math.clamp(held, x - step, x + step);
+		}
 		return arena == null ? nextX : arena.project(this, nextX, consumeDelayState, false);
 	}
 
