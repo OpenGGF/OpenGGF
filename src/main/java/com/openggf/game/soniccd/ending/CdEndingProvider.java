@@ -54,8 +54,6 @@ public final class CdEndingProvider implements EndingProvider, EndingEntryPresen
     public void initialize() {
         CdProgramRequest.Ending step = coordinator.pendingEnding();
         good = step != null ? step.good() : coordinator.flow().endingId() == 0x7F;
-        var manager = GameServices.audio();
-        audio = manager != null && manager.getAudioProfile() instanceof SonicCdAudioProfile cd ? cd.subCpuAudio() : null;
         program = null;
         entry = null;
         streamStart = null;
@@ -104,6 +102,7 @@ public final class CdEndingProvider implements EndingProvider, EndingEntryPresen
             // A replayed ending (mmdReturnCode negative) is outside the recorded proof.
             throw new IllegalStateException("A replayed Sonic CD ending has no recorded disc work");
         }
+        audio = SonicCdAudioProfile.takeVideoAudio(GameServices.audio());
         CdSubCpuAudio.ProgramPcm pcm = audio != null ? audio.beginProgramPcm() : CdSubCpuAudio.ProgramPcm.detached();
         program = CdEndings.program(new CdFmvAssets(coordinator.data()), coordinator.disc().assets(), good, pcm,
                 com.openggf.game.soniccd.CdLoadTiming.programTiming(),

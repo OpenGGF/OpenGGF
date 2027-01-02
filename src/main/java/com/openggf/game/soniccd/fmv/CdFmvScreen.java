@@ -55,7 +55,7 @@ public final class CdFmvScreen implements NativeMenuScreen {
     }
 
     private void startOpening() {
-        audio = subCpuAudio();
+        audio = SonicCdAudioProfile.takeVideoAudio(GameServices.audio());
         CdSubCpuAudio.ProgramPcm pcm = audio != null ? audio.beginProgramPcm() : CdSubCpuAudio.ProgramPcm.detached();
         program = opening(new CdFmvAssets(coordinator.data()), coordinator.disc().assets(), pcm,
                 com.openggf.game.soniccd.CdLoadTiming.programTiming(),
@@ -136,11 +136,6 @@ public final class CdFmvScreen implements NativeMenuScreen {
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException("directory entry for " + file, e);
         }
-    }
-
-    static CdSubCpuAudio subCpuAudio() {
-        var manager = GameServices.audio();
-        return manager != null && manager.getAudioProfile() instanceof SonicCdAudioProfile cd ? cd.subCpuAudio() : null;
     }
 
     @Override

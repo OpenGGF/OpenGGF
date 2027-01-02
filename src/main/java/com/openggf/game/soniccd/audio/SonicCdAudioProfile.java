@@ -153,6 +153,18 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
         fmDriver.setJumpCondition(true);
     }
 
+    /** Acquire the video program's audio owner, also retiring any replacement for the outgoing disc track. */
+    public static CdSubCpuAudio takeVideoAudio(AudioManager manager) {
+        if (manager == null || !(manager.getAudioProfile() instanceof SonicCdAudioProfile cd)) return null;
+        if (cd.subCpu.musicSuppressed()) {
+            // Retire the replacement through its presentation voice. Stopping the streamed port
+            // directly leaves a live cursor with no source on the next frame.
+            manager.stopMusic();
+            cd.subCpu.suppressMusic(false);
+        }
+        return cd.subCpu;
+    }
+
     public CdSubCpuAudio subCpuAudio() {
         return subCpu;
     }
