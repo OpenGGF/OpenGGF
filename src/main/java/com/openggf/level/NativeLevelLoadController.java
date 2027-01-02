@@ -1,6 +1,8 @@
 package com.openggf.level;
 
 import com.openggf.game.InitialProcessSpritesLifecycle;
+import com.openggf.game.LevelLoadCause;
+import com.openggf.game.internal.EntryPreparation;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.LevelLoadMode;
 import com.openggf.game.LevelLoadRuntimeAccess;
@@ -21,6 +23,17 @@ final class NativeLevelLoadController {
     boolean titlePrefixReady;
     long ordinal;
     private PlayerAssemblyY primaryPlayerAssemblyY;
+
+    // Start at the successful handoff, so preparation overlaps the title card and fade
+    // without competing with terrain assembly or launching on a failed load.
+    void prepareOpening(LevelManager manager, LevelLoadMode mode, LevelLoadCause cause) {
+        if (mode != LevelLoadMode.FULL || manager.completedProductionLoadGeneration != 1
+                || cause != LevelLoadCause.FULL_LEVEL_ASSEMBLY || manager.preparedLoads.assemblingHostedEntry()) return;
+        var gameplay = SessionManager.getCurrentGameplayMode();
+        if (gameplay == null || gameplay.getLevelManager() != manager) return;
+        var opening = manager.activeGameModule().getGameService(EntryPreparation.class);
+        if (opening != null) opening.start();
+    }
 
     PlayerAssemblyY takePrimaryPlayerAssemblyY() {
         var publication = primaryPlayerAssemblyY;
@@ -267,7 +280,10 @@ final class NativeLevelLoadController {
         pending.cleanup = manager::clearNativeRuntimeAssembly;
         // Activation observes the completed generation and terminal cleanup,
         // just as the synchronous outer load does before publishing its receipt.
-        pending.succeeded = manager::activateScheduledPlaybackForLoadedLevel;
+        pending.succeeded = () -> {
+            manager.activateScheduledPlaybackForLoadedLevel();
+            prepareOpening(manager, mode, cause);
+        };
         return true;
     }
 

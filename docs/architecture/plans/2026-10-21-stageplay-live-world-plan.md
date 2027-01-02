@@ -3330,3 +3330,44 @@ requests can enter the mailbox, retaining housekeeping and ordinary effects. The
 existing playback lease continues across producers and releases on Stop/close.
 The audit owns this follow-up's red/green evidence and local-only handoff; earlier
 validation entries above remain historical results for their stated commits.
+
+## Playback cost and the 0.9 worker, 2027-01-02 (#2010)
+
+The 0.8 path keeps one synchronous request per picture. A private cinematic
+view can reuse the foreground descriptors while the map, blocks and chunks
+agree. Pattern art, palettes and camera transforms remain live. Only a known
+detached entry prepares frame zero as the first load hands off to the title
+card. Starting earlier competed with terrain assembly. Three Islands
+chooses a scene one tick before it can play or skip it. Starting all six at
+load would keep several idle worlds alive.
+
+| Mean step and draw, ms | Radeon, 4 CPUs | Radeon, 2 CPUs | llvmpipe, 2 CPUs |
+| --- | ---: | ---: | ---: |
+| Original worker | 11.65 | 12.25 | 20.97 |
+| Foreground reuse, early start and asynchronous shutdown prototype | 8.08 | 8.46 | 16.10 |
+| Same with four pictures ahead and raw RGBA | 1.52 | 2.47 | 2.07 |
+
+These were exploratory builds on `816802ff50`, Stageplay Demo 0.1.0 in
+Emerald Hill 1, Java 25, Linux EGL, Ryzen 9950X and RX 9070 XT. Parent and
+worker shared the indicated logical CPUs. The 60 Hz harness excluded pacing
+sleeps and the first 30 pictures, then timed 870 pictures and the return to
+play. Queue figures measure the consumer's cost when production overlaps
+those sleeps. The four-CPU queued prototype averaged 4.92 ms uncapped.
+
+For 0.9, let one I/O owner produce at most four consecutive responses ahead.
+Bound and validate lengths for metadata, PCM and raw RGBA before reading.
+Only the presented frame may upload pixels, play sound or move a bound actor.
+Match each response to a session, level visit, scene and asset revision,
+playback generation, frame and requested camera. Invalidate the generation
+on seek, skip, edit, cancellation or level replacement. Drop late replies,
+pause production when full and wait for the exact next picture on underrun.
+
+On timeout, broken pipe or invalid data, retire the child and discard its
+pending output. Retry the exact request once in a fresh worker, then report
+a persistent failure through the owning boundary. Test rewind against the
+existing seek path. Rewinding from 145 to 126 already gives different native
+pictures at 127 and 126 from playing straight through, so a forward cache
+cannot stand in for seek. Android needs a separately owned world in an
+Android service or an isolated in-process runtime, an offscreen EGL context,
+bounded shared buffers, media access and lifecycle handling for suspension,
+memory pressure and process death. It cannot relaunch a desktop JVM.

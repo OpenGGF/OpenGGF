@@ -75,3 +75,8 @@ under the matching area heading; see the
 ## Playback
 
 ## Routes and Stageplay
+
+- **Stageplay** scenes play more smoothly in the game, editor and film capture.
+  Stageplay Demo now gets its opening ready during the title card, and returning
+  to play no longer waits for the scene worker to exit. Thanks to Amar Aliji
+  for reporting the slowdown!
