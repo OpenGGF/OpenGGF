@@ -1,0 +1,34 @@
+// What all backdrops need to put themselves together. Needs modern/light.glsl.
+// SHEET is how many lines the sheet has, and STRIP0, STRIP1 and so on are the strips in it: the first of the disc's lines
+// and the last, where line 0 would be, and how many dots share the texels of one.
+// SINGLE is a thing with a texture of its own: its first line and its last, and how many columns.
+uniform sampler2D uSheet;
+uniform float uTime;       // seconds
+uniform vec4 uMoved;       // how far some of the disc's lines have scrolled, in dots
+uniform float uFine;       // which of the sheet's halved copies has a texel to a pixel
+uniform float uPixel;      // lines to a pixel
+in vec2 vAt;
+out vec4 outColour;
+
+// Its light is multiplied by how much it hides.
+vec4 strip(vec4 its, float moved)
+{
+    if (vAt.y < its.x) return vec4(0.0);
+    vec2 at = vec2((vAt.x - moved) / (512.0 * its.w), (its.z + min(vAt.y, its.y) / its.w) / SHEET);
+    vec4 c = textureLod(uSheet, at, uFine - log2(its.w));
+    return vec4(lin(c.rgb), c.a);
+}
+
+#ifdef SINGLE
+uniform sampler2D uSingle;
+
+// At a line, and so many columns to the right of its middle. Drawn so many times smaller.
+vec4 single(vec2 at, float smaller)
+{
+    if (abs(at.x) > SINGLE.z * 0.5 || at.y < SINGLE.x) return vec4(0.0);
+    vec4 c = textureLod(uSingle, vec2(at.x / SINGLE.z + 0.5, (at.y - SINGLE.x) / (SINGLE.y - SINGLE.x)), uFine + log2(smaller));
+    return vec4(lin(c.rgb), c.a);
+}
+#endif
+
+vec3 over(vec4 top, vec3 below) { return top.rgb + below * (1.0 - top.a); }

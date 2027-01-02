@@ -8,10 +8,17 @@ import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
+import com.openggf.game.specialstage.look.LookArt;
+import com.openggf.game.specialstage.look.LookTarget;
+import com.openggf.game.specialstage.look.modern.ModernScene;
+import com.openggf.game.specialstage.look.modern.ModernStage;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.tools.HeadlessGameBoot;
 import com.openggf.tools.SpecialStagePilot;
+import com.openggf.tools.StageLookCheck;
 
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -111,6 +118,7 @@ final class CdLookCheck {
         now = 0;
         draw(WIDTH, false, false);
         config.setSessionOverride(SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
+        var frames = new ArrayList<CdLookFrame>();
         for (int row = 0; !game.ended(); row++) {
             if (row > 12000) throw new AssertionError("Stage " + number + " did not finish");
             now = (row + 1L) * 1_000_000_000L / 60;
@@ -147,6 +155,7 @@ final class CdLookCheck {
                     // possible dot of a piece that DrawObject could emit.
                     byte[] bare = draw(WIDTH, false, true);
                     checkSky(bare, high);
+                    frames.add(provider.looks.frame(GameServices.graphics()));
                     for (int i = 0; i < bare.length; i += 4) {
                         if (Arrays.equals(bare, i, i + 4, all, i, i + 4)) continue;
                         int x = i / 4 % WIDTH - (WIDTH - 256) / 2;
@@ -158,7 +167,35 @@ final class CdLookCheck {
             }
         }
         measurements.report("Stage " + number);
+        // So far Modern has a sky of its own in three of the stages.
+        if (List.of(1, 2, 5).contains(number)) checkModernSky(number, frames);
         counters(SpecialStagePilot.entry(number));
+    }
+
+    /** It must look the same whether or not the display has been on all along. */
+    private void checkModernSky(int number, List<CdLookFrame> frames) throws Exception {
+        var screen = new LookTarget(glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING), 0, 0, WIDTH, HEIGHT, WIDTH, 0, 1);
+        try (var check = new StageLookCheck<>("Sky of stage " + number, () -> new Sky(number),
+                provider.looks.sky(GameServices.graphics()), true)) {
+            for (int i = 0; i < frames.size(); i++) check.draw("Sky of stage " + number + ", picture " + i, frames.get(i), screen, i % 4 == 3);
+        }
+    }
+
+    /** Modern's sky without the course that hides most of it. */
+    private static final class Sky extends ModernStage<CdLookFrame, Sky.Scene> {
+        private static final class Scene extends ModernScene<CdLookFrame> { }
+        private final int stage;
+        private CdModernSky sky;
+
+        private Sky(int stage) { this.stage = stage; }
+
+        @Override protected Scene newScene(LookArt art) { return new Scene(); }
+        @Override protected void furnish(LookArt art) throws IOException { sky = new CdModernSky(scene, art, stage); }
+        @Override protected int ground() { return 0; }
+        @Override protected void gather() { }
+        @Override protected void prepare() { sky.prepare(frame, target); }
+        @Override protected void paint() { sky.draw(frame, target); }
+        @Override protected void write(LookTarget screen) { }
     }
 
     // Compare where the planes have reached the same columns. In particular,

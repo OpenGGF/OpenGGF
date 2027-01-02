@@ -29,7 +29,7 @@ CLASSPATH_="$OUT:src/main/resources:target/classes:$(cat $CP)"
 # measurements never include another display check competing for the GPU.
 if [ "$1" = check ]; then
   case "${2:-s2}" in
-    scd) resources=(--cores 3 --mem 640M --vram 192M --est 2m) ;;
+    scd) resources=(--cores 3 --mem 640M --vram 448M --est 2m) ;;
     s3k) resources=(--cores 3 --mem 704M --vram 384M --est 1m) ;;
     *)   resources=(--cores 4 --mem 768M --vram 576M --est 1m) ;;
   esac
