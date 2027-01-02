@@ -2,6 +2,7 @@ package com.openggf.game.soniccd;
 
 import com.openggf.camera.Camera;
 import com.openggf.camera.CameraMotionInternalAccess;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
@@ -98,7 +99,7 @@ final class CdStageEvents {
     private static void zoneEvents(CdStagePayload payload, Camera camera, AbstractPlayableSprite player, Bounds b,
                                    boolean timerRunning) {
         int act = payload.stage().actNumber();
-        int camX = camera.getX() & 0xFFFF;
+        int camX = LevelFrameRuntimeAccess.levelLimitX(camera) & 0xFFFF;
         switch (payload.stage().zone()) {
             case PALMTREE_PANIC -> {
                 if (act == 1 && payload.stage().period() == CdPeriod.PRESENT) {
@@ -113,7 +114,7 @@ final class CdStageEvents {
                     }
                     // LevEvents_PPZ1 (Level/_Events.asm:96-116) locks the return past the first ramp.
                     if (camX >= 0x840 && timerRunning && (camera.getMinX() & 0xFFFF) < 0x820) {
-                        camera.setMinX((short) 0x820);
+                        LevelFrameRuntimeAccess.lockLevelEntrance(camera, 0x820);
                     }
                     // _Events.asm:96-116: $710 before the first 3D ramp, $410 from camera X
                     // $840, $310 from $E00.

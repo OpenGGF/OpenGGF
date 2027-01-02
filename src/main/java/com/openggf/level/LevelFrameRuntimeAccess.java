@@ -158,10 +158,29 @@ public final class LevelFrameRuntimeAccess {
     /** Height changes follow the original 320px window. Only EDGE shifts the
      * simulation camera left. A wall clamping the visible edge still uses getX(). */
     public static short levelLimitX(Camera camera) {
-        if (camera.getWidth() <= SimulationViewport.NATIVE_WIDTH || GameplayRunRouting.usesLegacyLevelLimits()) {
-            return camera.getX();
+        return (short) (camera.getX() + triggerInset(camera));
+    }
+
+    private static int triggerInset(Camera camera) {
+        if (camera == null || camera.getWidth() <= SimulationViewport.NATIVE_WIDTH
+                || GameplayRunRouting.usesLegacyLevelLimits()) return 0;
+        return NativeViewportFraming.inset(camera.getWidth());
+    }
+
+    /** Choose a scroll or art table using the original camera, then draw from the supplied left edge. */
+    public static int scrollTriggerX(int left) {
+        return left + triggerInset(GameServices.cameraOrNull());
+    }
+
+    /** Keep the player wall in world coordinates. Clamping the wider picture to the same
+     * X would push it right as soon as the player turns back towards the entrance. */
+    public static void lockLevelEntrance(Camera camera, int left) {
+        int inset = triggerInset(camera);
+        if (inset > 0) {
+            NativeViewportFraming.shutEntrance(camera, left, left - inset);
+        } else {
+            camera.setMinX((short) left);
         }
-        return (short) NativeViewportFraming.nativeLeft(camera.getX(), camera.getWidth());
     }
 
     /** Published attempts and movies keep the event and placement checks they ran with.

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.RuntimeArtAdmissionLease;
@@ -1087,9 +1088,11 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
         if (eventRoutine != 0) {
             return;
         }
-        if (camera().getX() >= ICZ2_MIN_X_LOCK_CAMERA_X
+        // loc_1CA20 (sonic3k.asm:39510-39516) installs $740. Player_LevelBound
+        // (sonic3k.asm:23207-23217) then stops Sonic's centre at $750.
+        if (LevelFrameRuntimeAccess.levelLimitX(camera()) >= ICZ2_MIN_X_LOCK_CAMERA_X
                 && camera().getY() < ICZ2_MIN_X_LOCK_CAMERA_Y) {
-            camera().setMinX((short) ICZ2_MIN_X_LOCK_CAMERA_X);
+            LevelFrameRuntimeAccess.lockLevelEntrance(camera(), ICZ2_MIN_X_LOCK_CAMERA_X);
             eventRoutine = 2;
         }
     }

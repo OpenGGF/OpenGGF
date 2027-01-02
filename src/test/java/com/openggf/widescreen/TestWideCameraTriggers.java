@@ -4,6 +4,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameServices;
+import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance;
@@ -47,9 +48,11 @@ class TestWideCameraTriggers {
         camera.refreshViewportDimensions(config);
         camera.setX((short) 0x3AF8);
         assertEquals(0x3BE8, LevelFrameRuntimeAccess.eventTriggerX(camera));
+        assertEquals(0x3BE8, LevelFrameRuntimeAccess.levelLimitX(camera));
 
         mode.beginSceneRun(GameplayRunPolicy.isolatedAct().withFastRestarts(), Sonic3kZoneIds.ZONE_LBZ, 0, false);
         assertEquals(0x3AF8, LevelFrameRuntimeAccess.eventTriggerX(camera));
+        assertEquals(0x3AF8, LevelFrameRuntimeAccess.levelLimitX(camera));
         LevelFrameRuntimeAccess.armEncounterEntry(mode.getLevelManager());
         assertEquals(0x3BE8, LevelFrameRuntimeAccess.eventTriggerX(camera), "a fight the host starts at the boss");
         mode.beginSceneRun(GameplayRunPolicy.isolatedAct().withFastRestarts(), Sonic3kZoneIds.ZONE_LBZ, 0, true);
@@ -57,6 +60,7 @@ class TestWideCameraTriggers {
         mode.endGameplayRun();
         GameplayRunRouting.beginUserRecording(mode.getWorldSession());
         assertEquals(0x3AF8, LevelFrameRuntimeAccess.eventTriggerX(camera));
+        assertEquals(0x3AF8, LevelFrameRuntimeAccess.levelLimitX(camera));
     }
 
     @Test
@@ -256,6 +260,30 @@ class TestWideCameraTriggers {
             step(session, RIGHT, 300);
             assertTrue(session.player().getCentreY() < 0x800);
             assertFalse(session.player().isControlLocked());
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void angelIslandFirstPostIsPastTheAnimatedWaterColour() throws Exception {
+        var settings = edgeStart(800, 0x2E0, 0x2BD, true);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_AIZ, 1, settings);
+            step(session, IDLE, 40);
+            var line = GameServices.level().getCurrentLevel().getPalette(2);
+            assertEquals(0xA0E, PaletteWriteSupport.segaWordFromColor(line.getColor(14)));
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void iceCapActTwoStopsSonicAtTheEntrance() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(800, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_ICZ, 1, settings);
+            step(session, LEFT, 120);
+            assertEquals(0x750, session.player().getCentreX());
+            assertEquals(0x740, LevelFrameRuntimeAccess.eventTriggerX(GameServices.camera()));
         }
     }
 

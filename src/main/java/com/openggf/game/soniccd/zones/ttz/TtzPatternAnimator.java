@@ -6,6 +6,7 @@ import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.zones.CdScriptedTiles;
 import com.openggf.level.Level;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.Pattern;
 
 import java.util.ArrayList;
@@ -82,7 +83,7 @@ final class TtzPatternAnimator extends CdScriptedTiles {
         // VBlankStagePlayerGfxDone (r4/main.asm:1135-1138).
         if (level instanceof com.openggf.game.soniccd.level.CdLevel stage && stage.flags().timeStopped()) return;
         Camera camera = GameServices.camera();
-        int x = camera == null ? 0 : camera.getX() & 0xFFFF;
+        int x = camera == null ? 0 : LevelFrameRuntimeAccess.levelLimitX(camera) & 0xFFFF;
         int y = camera == null ? 0 : camera.getY() & 0xFFFF;
         if (x >= LIMIT_X || y >= LIMIT_Y) return;                  // :7-10 bcc.w locret
         for (int slot = 0; slot < scripts.size(); slot++) {

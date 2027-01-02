@@ -9,6 +9,7 @@ import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.SpriteMappingFrame;
@@ -89,7 +90,7 @@ public final class PpzObjectArt {
     /** The renderer key of a Palmtree Panic sheet for the camera's section, or {@code null} when not loaded. */
     public static String key(CdObjectArtProvider art, String kind, int tileWord, int cameraX) {
         PpzObjectArt state = art == null ? null : art.zoneArt(PpzObjectArt.class);
-        return state == null ? null : state.ppzKey(kind, tileWord, cameraX);
+        return state == null ? null : state.ppzKey(kind, tileWord, LevelFrameRuntimeAccess.scrollTriggerX(cameraX));
     }
 
     /** An animator over one of the Palmtree Panic script tables, or {@code null} before art is loaded. */
@@ -265,7 +266,7 @@ public final class PpzObjectArt {
     /** The camera's section ({@code SectionRanges}, Section Art Load.asm:11-17); 0 before art is loaded. */
     public static int section(CdObjectArtProvider art, int cameraX) {
         PpzObjectArt state = art == null ? null : art.zoneArt(PpzObjectArt.class);
-        return state == null ? 0 : state.ppzSection(cameraX);
+        return state == null ? 0 : state.ppzSection(LevelFrameRuntimeAccess.scrollTriggerX(cameraX));
     }
 
     /** ObjScenery_BaseTileList's tile for the loaded stage (see {@link #sceneryTiles()}). */

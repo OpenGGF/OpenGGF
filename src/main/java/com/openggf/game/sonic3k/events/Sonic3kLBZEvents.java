@@ -1073,7 +1073,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         }
         if (!state.isDeathEggTerrainSwapQueued()) {
             Camera camera = camera();
-            if ((camera.getX() & 0xFFFF) < LBZ2_DEATH_EGG_SWAP_CAMERA_X
+            if ((LevelFrameRuntimeAccess.eventTriggerX(camera) & 0xFFFF) < LBZ2_DEATH_EGG_SWAP_CAMERA_X
                     || (camera.getY() & 0xFFFF) < LBZ2_DEATH_EGG_SWAP_CAMERA_Y) {
                 return;
             }

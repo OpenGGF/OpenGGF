@@ -7,6 +7,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.compose.DeformationPlan;
 import com.openggf.level.scroll.compose.ScrollEffectComposer;
@@ -564,7 +565,7 @@ public class SwScrlSsz extends SwScrlS3kDefault
      */
     static void plainParameters(SszZoneRuntimeState state, int cameraX, int cameraY) {
         boolean far = state.backgroundFarFraming() != 0;
-        boolean shouldBeFar = (cameraX & 0xFFFF) >= FAR_FRAMING_CAMERA_X;
+        boolean shouldBeFar = (LevelFrameRuntimeAccess.scrollTriggerX(cameraX) & 0xFFFF) >= FAR_FRAMING_CAMERA_X;
         if (far != shouldBeFar) {
             state.setBackgroundFarFraming(shouldBeFar ? 0xFFFF : 0);
             plainParameters(state, cameraX, cameraY);

@@ -151,7 +151,7 @@ class Sonic1LZEvents extends Sonic1ZoneEvents {
             return; // locret_6F64: already past boss spawn
         }
 
-        int camX = camera().getX() & 0xFFFF;
+        int camX = limitCameraX();
         int camY = camera().getY() & 0xFFFF;
 
         // cmpi.w #boss_lz_x-$140,(v_screenposx).w
