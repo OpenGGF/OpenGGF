@@ -184,6 +184,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
                         // request from the donated controller's deferred expiry.
                         cd.flags().borrowedRevert = player.getInvincibleFrames() == 1;
                         if (cd.flags().bossTrackPlaying) return;
+                        cd.flags().stageRestoredDuringShoes = CdLevelEventProvider.anySpeedShoes(player);
                     }
                     int music = level.getCurrentLevelMusicId();
                     GameServices.audio().stopMusic();

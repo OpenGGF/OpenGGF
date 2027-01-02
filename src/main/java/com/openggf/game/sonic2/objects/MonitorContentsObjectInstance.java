@@ -13,6 +13,7 @@ import com.openggf.level.objects.AbstractMonitorObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnNullableReferenceRewindRecreatable;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 
 import java.util.List;
 
@@ -87,6 +88,24 @@ public final class MonitorContentsObjectInstance extends AbstractMonitorObjectIn
     }
 
     int selectedSubtype() { return subtype; }
+
+    /**
+     * Obj2E_Raise (s2.asm:25785-25813) and Obj2E_Wait (s2.asm:26227-26230) have no range
+     * deletion. A Heroes mode switch can cut the camera far from the monitor, so the item
+     * outlives the cut. Play without switching, which includes races, recordings and a leader
+     * with no team, keeps the shared unload.
+     */
+    @Override
+    public boolean usesCustomOutOfRangeCheck() {
+        var services = tryServices();
+        return services != null && SpriteManagerInternalAccess.leaderCanSwitch(services.spriteManager());
+    }
+
+    /** Asked only where the leader can switch. */
+    @Override
+    public boolean isCustomOutOfRange(int cameraX) {
+        return false;
+    }
 
     @Override
     protected void applyPowerup(PlayableEntity player) {

@@ -35,6 +35,11 @@ public final class CrossGameFeatureInternalAccess {
                 && player.currentCrossGameFeatures().getDonorGameId() != null;
     }
 
+    /** The game this player's art is borrowed from, or null for the running game's own. */
+    public static String artGame(AbstractPlayableSprite player) {
+        return donatedArt(player) ? player.currentCrossGameFeatures().getDonorGameId() : null;
+    }
+
     /** True when scripts supplied with the move would address a different player's sprite sheet. */
     public static boolean separateMoveArt(AbstractPlayableSprite player) {
         if (!CrossGameFeatureProvider.isActive()) return false;
@@ -165,6 +170,27 @@ public final class CrossGameFeatureInternalAccess {
         }
         if (source == null) GameServices.audio().playSfx(cue);
         else GameServices.audio().playDonorSfx(source.getDonorGameId(), cue);
+    }
+
+    /** Sound selection follows the original team slot even after a leader change. */
+    public static com.openggf.audio.GameAudioProfile rollSoundProfile(AbstractPlayableSprite player, AudioManager audio) {
+        var team = CrossGameFeatureProvider.isActive() ? GameServices.crossGameFeatures().team() : null;
+        var member = team == null ? null : team.member(player);
+        var source = member == null ? null : team.sources().get(member.sound());
+        return source == null ? audio.getAudioProfile() : source.sourceAudio();
+    }
+
+    /** A missing Spin Dash cue falls back to the charge source, just as in TeamDonations. */
+    public static boolean heldChargeSound(AbstractPlayableSprite player, AudioManager audio) {
+        var profile = rollSoundProfile(player, audio);
+        if (profile instanceof com.openggf.audio.NativeAudioEffectCues.HeldRoll) return true;
+        if (!CrossGameFeatureProvider.isActive()) return false;
+        var root = GameServices.crossGameFeatures();
+        if (root.team() != null && profile != null && profile.getSoundMap().containsKey(GameSound.SPINDASH_CHARGE)) {
+            return false;
+        }
+        var source = chargeFor(root, player);
+        return source != null && source.chargeIncludesRollSound();
     }
 
     public static boolean playDonatedAbilitySound(AbstractPlayableSprite player, AudioManager audio, GameSound sound) {

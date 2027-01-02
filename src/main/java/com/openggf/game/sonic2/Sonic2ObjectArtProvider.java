@@ -857,7 +857,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     }
 
     @Override
-    public HudStaticArt hudStaticArtForLifeIcon(String characterCode, Pattern[] donor) {
+    public HudStaticArt hudStaticArtForLifeIcon(String characterCode, Pattern[] donor, String donorGame) {
         if (!"knuckles".equalsIgnoreCase(characterCode)) return hudStaticArtForLifeIcon(characterCode);
         if (hudTextPatterns == null || donor == null) return null;
         // Solo Knuckles uses the same K.T.E lettering. Leave the face in the donor's colour order.
@@ -866,7 +866,14 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     }
 
     @Override
-    public HudStaticArt hudStaticArtForLifeIcon(String characterCode) {
+    public HudStaticArt hudStaticArtForCreator(com.openggf.game.CharacterPresentation presentation) throws IOException {
+        var rom = GameServices.rom().getRom();
+        return hudTextPatterns == null ? null : Sonic2HudStaticArtFactory.create(hudTextPatterns,
+                Sonic2CharacterPresentation.hud(rom, com.openggf.util.PatternDecompressor.nemesis(rom,
+                        Sonic2Constants.ART_NEM_SONIC_LIFE_ADDR), presentation), false);
+    }
+
+    private HudStaticArt hudStaticArtForLifeIcon(String characterCode) {
         int addr;
         if ("sonic".equalsIgnoreCase(characterCode)) {
             addr = Sonic2Constants.ART_NEM_SONIC_LIFE_ADDR;

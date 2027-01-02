@@ -274,10 +274,23 @@ public final class SpriteManagerInternalAccess {
         manager.setPlayableDrawHook(hook);
     }
 
-    /** Heroes mode: installs the session's answer to whether its team may switch leaders. */
-    public static void setTeamSwitchSource(SpriteManager manager, java.util.function.BooleanSupplier source) {
+    /** Heroes mode: installs the session's answers to {@link #teamSwitchEnabled} and {@link #leaderCanSwitch}. */
+    public static void setTeamSwitchSource(SpriteManager manager, java.util.function.BooleanSupplier enabled,
+            java.util.function.BooleanSupplier active) {
         requireEngineCaller();
-        manager.setTeamSwitchSource(source);
+        manager.setTeamSwitchSource(enabled, active);
+    }
+
+    /**
+     * Who receives an item that {@code breaker} earned earlier, such as a monitor's contents. In
+     * Heroes mode items belong to the leader role: a breaker that has since become a CPU follower
+     * passes them to the current leader. Otherwise, and for a human Player 2, it is the breaker.
+     */
+    public static com.openggf.game.PlayableEntity itemRecipient(SpriteManager manager,
+            com.openggf.game.PlayableEntity breaker) {
+        if (breaker == null || !breaker.isCpuControlled() || !teamSwitchEnabled(manager)) return breaker;
+        var leader = manager.getMainPlayable();
+        return leader != null ? leader : breaker;
     }
 
     /**
@@ -286,5 +299,10 @@ public final class SpriteManagerInternalAccess {
      */
     public static boolean teamSwitchEnabled(SpriteManager manager) {
         return manager != null && manager.teamSwitchEnabled();
+    }
+
+    /** Whether the leader can switch now: the setting, the run, the moment and the team all allow it. */
+    public static boolean leaderCanSwitch(SpriteManager manager) {
+        return manager != null && manager.leaderCanSwitch();
     }
 }

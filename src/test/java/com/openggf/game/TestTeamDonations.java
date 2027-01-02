@@ -395,6 +395,55 @@ class TestTeamDonations {
     }
 
     @Test
+    void borrowedRollReleasesTheHeldCdVoiceOnceWithCartridgeMoves() throws Exception {
+        CdTestMedia.usaCue();
+        var fixture = boot(List.of("sonic"), "s3k+sound=scd");
+        var audio = GameServices.audio();
+        var module = GameServices.module();
+        AudioManagerInternalAccess.installMatchedSource(audio, GameServices.rom().getRom(),
+                module.getAudioProfile(), module.getPolicies().audio());
+        fixture.stepIdleFrames(60);
+        var timeline = audio.commandTimeline();
+        int start = timeline.entryCount();
+        for (int i = 0; i < 50; i++) fixture.stepFrame(false, false, false, true, false);
+        fixture.stepFrame(false, true, false, false, false);
+        assertTrue(fixture.sprite().getRolling());
+        audio.presentFrame(PresentationMode.FORWARD);
+        fixture.stepIdleFrames(360);
+        assertFalse(fixture.sprite().getRolling());
+        audio.presentFrame(PresentationMode.FORWARD);
+        assertEquals(List.of(0x9C, 0xAB), timeline.entries().stream().skip(start)
+                .map(entry -> entry.command()).filter(AudioCommand.PlaySfx.class::isInstance)
+                .map(AudioCommand.PlaySfx.class::cast).filter(effect -> "scd".equals(effect.donorGameId()))
+                .map(AudioCommand.PlaySfx::sfxId).toList());
+        assertTrue(audio.captureLogicalSnapshot().presentation().voices().isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void clearingSpindashStopsTheCdChargeUnlessTheDashReleases(boolean launch) throws Exception {
+        CdTestMedia.usaCue();
+        var fixture = boot(List.of("sonic"), "s3k+sound=scd");
+        var audio = GameServices.audio();
+        var module = GameServices.module();
+        AudioManagerInternalAccess.installMatchedSource(audio, GameServices.rom().getRom(),
+                module.getAudioProfile(), module.getPolicies().audio());
+        fixture.stepIdleFrames(60);
+        var timeline = audio.commandTimeline();
+        int start = timeline.entryCount();
+        fixture.stepFrame(false, true, false, false, false);
+        fixture.stepFrame(false, true, false, false, true);
+        assertTrue(fixture.sprite().getSpindash());
+        if (launch) fixture.sprite().setSpindash(false); // Catapult, plunger and cloud launch.
+        fixture.stepIdleFrames(3);
+        assertFalse(fixture.sprite().getSpindash());
+        assertEquals(List.of(0x9C, launch ? 0xAB : 0x91), timeline.entries().stream().skip(start)
+                .map(entry -> entry.command()).filter(AudioCommand.PlaySfx.class::isInstance)
+                .map(AudioCommand.PlaySfx.class::cast).filter(effect -> "scd".equals(effect.donorGameId()))
+                .map(AudioCommand.PlaySfx::sfxId).toList());
+    }
+
+    @Test
     void borrowedPeelOutStopsOnceOnCancellationAndLeavesIdleMusicAlone() throws Exception {
         CdTestMedia.usaCue();
         var fixture = boot(List.of("sonic"), "s1+charge=scd");
@@ -653,36 +702,119 @@ class TestTeamDonations {
     @Test
     @RequiresRom(SonicGame.SONIC_2)
     void theLivesIconAfterAHeroesSwitchMatchesABorrowedTailsInSonic2() throws Exception {
-        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_2, "sonic", "s2", "tails", "s3k");
+        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_2, "sonic", "s2", "tails", "s3k", 0, 0);
     }
 
     @ParameterizedTest
     @CsvSource({"tails, s2", "sonic, s1"})
     @RequiresRom(SonicGame.SONIC_3K)
     void theLivesIconAfterAHeroesSwitchMatchesTheBorrowedPaletteInSonic3k(String character, String donor) throws Exception {
-        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_3K, "knuckles", "s3k", character, donor);
+        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_3K, "knuckles", "s3k", character, donor, 0, 0);
     }
 
-    private void assertBorrowedFace(MasterTitleScreen.GameEntry game, String first, String host,
-                                    String character, String donor) throws Exception {
-        var fixture = boot(game, List.of(first, character), host + "," + donor);
-        assertEquals(host, GameServices.module().getGameId().code());
+    /** #1987: the same team in the two games that kept the starting character's icon. */
+    @Test
+    void theLivesIconFollowsTheLeaderInSonic1() throws Exception {
+        var fixture = boot(SONIC_1, ICON_TEAM, "s1,s2,s3k,s3k");
         fixture.stepIdleFrames(12);
-        var heroes = fixture.gameplayMode().getHeroesMode();
-        heroes.requestSwitch(1);
-        fixture.stepIdleFrames(2);
-        var leader = GameServices.sprites().getMainPlayable();
-        assertEquals(character, leader.characterKey().persisted());
-        assertEquals(donor, leader.currentCrossGameFeatures().getDonorGameId());
+        assertLivesIconFollows(ICON_TEAM.size(), () -> fixture.stepIdleFrames(1), TestTeamDonations::hudFace);
+    }
+
+    /** The level load gives these starters the host's own face. */
+    @Test
+    void aBorrowedStarterShowsTheirOwnLivesIconInSonic1() throws Exception {
+        assertBorrowedFace(SONIC_1, "sonic", "s3k", "sonic", "s1", 0, 0);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"sonic, s1", "tails, s3k"})
+    @RequiresRom(SonicGame.SONIC_2)
+    void aBorrowedStarterShowsTheirOwnLivesIconInSonic2(String first, String donor) throws Exception {
+        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_2, first, donor, "sonic", "s2", 0, 0);
+    }
+
+    /** Angel Island's opening holds the controls, so this starts in Carnival Night 2. */
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void aBorrowedStarterShowsTheirOwnLivesIconInSonic3k() throws Exception {
+        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_3K, "sonic", "s2", "sonic", "s3k",
+                com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_CNZ, 1);
+    }
+
+    private static com.openggf.level.Pattern[] hudFace() {
         var art = com.openggf.level.LevelHudCoverAccess.staticArt(GameServices.level());
         int face = art.livesFrame().pieces().getFirst().tileIndex();
-        var expected = CrossGameFeatureInternalAccess.loadLifeArt(leader.currentCrossGameFeatures(), character);
-        for (int tile = 0; tile < 4; tile++) {
-            for (int pixel = 0; pixel < 64; pixel++) {
-                assertEquals(expected[tile].getPixel(pixel % 8, pixel / 8),
-                        art.patterns()[face + tile].getPixel(pixel % 8, pixel / 8), "tile " + tile + " pixel " + pixel);
-            }
+        return Arrays.copyOfRange(art.patterns(), face, face + 4);
+    }
+
+    @Test
+    void theLivesIconFollowsTheLeaderInSonicCd() throws Exception {
+        configureCdTeam(ICON_TEAM, "scd,s2,s3k,s3k");
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            var loop = boot.boot(disc, new SonicCdGameModule(), 0, 0);
+            for (int i = 0; i < 240; i++) loop.step();
+            assertLivesIconFollows(ICON_TEAM.size(), loop::step, () -> {
+                var sheet = GameServices.level().getObjectRenderManager().getSheet(
+                        com.openggf.game.soniccd.objects.art.CdObjectArtProvider.HUD);
+                var icon = sheet.getFrame(1).pieces().getFirst();
+                var leader = GameServices.sprites().getMainPlayable();
+                assertEquals(CrossGameFeatureInternalAccess.donatedArt(leader)
+                        ? leader.getSpriteRenderer().getRenderContext().getEffectivePaletteLine(0) : 0, icon.paletteIndex());
+                return Arrays.copyOfRange(sheet.getPatterns(), icon.tileIndex(), icon.tileIndex() + 4);
+            });
         }
+    }
+
+    private static final List<String> ICON_TEAM = List.of("sonic", "tails", "knuckles", "sonic");
+
+    private static void assertLivesIconFollows(int members, Runnable step,
+                                               java.util.function.Supplier<com.openggf.level.Pattern[]> icon) throws Exception {
+        var mode = SessionManager.getCurrentGameplayMode();
+        var heroes = mode.getHeroesMode();
+        var start = pixels(icon.get());
+        assertOwnFace(start);
+        for (int i = 1; i <= members; i++) {
+            var previous = pixels(icon.get());
+            var before = mode.getRewindRegistry().capture();
+            for (int idle = 0; idle < 5; idle++) step.run();
+            heroes.requestSwitch(1);
+            step.run();
+            assertSame(heroes.team().get(i % members), GameServices.sprites().getMainPlayable());
+            var shown = pixels(icon.get());
+            assertNotEquals(previous, shown, "leader " + i);
+            assertOwnFace(shown);
+            if (i == members) assertEquals(start, shown);
+            for (int idle = 0; idle < 40; idle++) step.run();
+            var after = mode.getRewindRegistry().capture();
+            // Held rewind draws the restored frame before the level runs again.
+            mode.getRewindRegistry().restore(before);
+            assertEquals(previous, pixels(icon.get()), "rewound to before leader " + i);
+            mode.getRewindRegistry().restore(after);
+            assertEquals(shown, pixels(icon.get()), "forward again to leader " + i);
+        }
+    }
+
+    /** A borrowed leader shows their own cartridge's face. */
+    private static void assertOwnFace(List<Integer> shown) throws Exception {
+        var leader = GameServices.sprites().getMainPlayable();
+        if (CrossGameFeatureInternalAccess.donatedArt(leader)) {
+            assertEquals(pixels(Arrays.copyOf(CrossGameFeatureInternalAccess.loadLifeArt(
+                    leader.currentCrossGameFeatures(), leader.characterKey().persisted()), 4)), shown);
+        }
+    }
+
+    private static List<Integer> pixels(com.openggf.level.Pattern[] tiles) {
+        return Arrays.stream(tiles).flatMap(tile -> java.util.stream.IntStream.range(0, 64)
+                .mapToObj(i -> (int) tile.getPixel(i % 8, i / 8))).toList();
+    }
+
+    private void assertBorrowedFace(MasterTitleScreen.GameEntry game, String first, String firstGame,
+                                    String second, String secondGame, int zone, int act) throws Exception {
+        var fixture = boot(game, List.of(first, second), firstGame + "," + secondGame, zone, act);
+        assertEquals(game.gameId, GameServices.module().getGameId().code());
+        fixture.stepIdleFrames(12);
+        assertLivesIconFollows(2, () -> fixture.stepIdleFrames(1), TestTeamDonations::hudFace);
     }
 
     private static List<Integer> sonicBlues() {
@@ -752,6 +884,85 @@ class TestTeamDonations {
         var plan = DonationPlan.parse(GameId.SCD, team, choices);
         new LaunchProfileApplier(config).apply(LaunchProfile.stockFor(game).withDonations(plan), game);
         config.setSessionOverride(SonicConfiguration.HEROES_MODE, true);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2}) // Up for Peel-Out, Down for Spin Dash
+    void hurtReleasesTheCdChargeEvenWhenTailsBorrowsMoves(int direction) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
+        try (var game = new GameplayCaptureSession(settings)) {
+            game.enableAudio();
+            configureCdTeam(List.of("sonic", "tails"), "scd,s2");
+            game.boot(DISC.borrow(), new SonicCdGameModule(), 0, 0, settings);
+            var audio = GameServices.audio();
+            var player = game.player();
+            for (int i = 0; i < 180; i++) game.step(null);
+            var timeline = audio.commandTimeline();
+            int start = timeline.entryCount();
+            for (int i = 0; i < 20; i++) {
+                boolean press = i == 8;
+                game.step(new Bk2FrameInput(i, direction | (press ? 16 : 0), press ? 1 : 0, false, ""));
+                game.loop().presentOuterFrame(false, false);
+            }
+            assertTrue(SpinDashState.chargeUnderWay(player));
+            player.addRings(3);
+            assertTrue(player.applyHurt(player.getCentreX() + 10));
+            for (int i = 0; i < 6; i++) {
+                game.step(null);
+                game.loop().presentOuterFrame(false, false);
+            }
+            assertFalse(SpinDashState.chargeUnderWay(player));
+            var effects = timeline.entries().stream().skip(start).map(entry -> entry.command())
+                    .filter(AudioCommand.PlaySfx.class::isInstance).map(AudioCommand.PlaySfx.class::cast)
+                    .map(AudioCommand.PlaySfx::sfxId).toList();
+            assertTrue(effects.contains(0x93), "The hit must still sound");
+            assertEquals(List.of(0x9C, 0xAB), effects.stream().filter(id -> id == 0x9C || id == 0xAB).toList());
+        }
+    }
+
+    @Test
+    void cdShoesWaitForTheBorrowedSuperTrackToFinish() throws Exception {
+        configureCdTeam("scd+moves=s3k,scd");
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            var loop = boot.boot(DISC.borrow(), new SonicCdGameModule(), 0, 0);
+            for (int i = 0; i < 240; i++) loop.step();
+            var team = SessionManager.getCurrentGameplayMode().getHeroesMode().team();
+            var leader = team.getFirst();
+            leader.addRings(99);
+            com.openggf.game.internal.HostedSuperForm.forPlayer(leader).giveAllCollectibles();
+            assertTrue(leader.getSuperStateController().activateFromAirAbility());
+            for (int i = 0; i < 100; i++) loop.step();
+            var requests = new java.util.ArrayList<Integer>();
+            var audio = GameServices.audio();
+            audio.setRequestObserver((kind, id) -> {
+                if (kind == com.openggf.audio.AudioRequestObserver.RequestClass.MUSIC) requests.add(id);
+            });
+            try {
+                for (var wearer : team) {
+                    wearer.giveSpeedShoes(8);
+                    for (int i = 0; i < 10; i++) loop.step();
+                    assertTrue(leader.isSuperSonic());
+                    assertFalse(wearer.hasSpeedShoes());
+                    assertEquals(List.of(), requests);
+                }
+                // The reverse order must not start the stage a second time.
+                team.getLast().giveSpeedShoes(12);
+                leader.giveSpeedShoes(8);
+                leader.getSuperStateController().debugDeactivate();
+                assertEquals(List.of(GameServices.level().getCurrentLevelMusicId()), requests);
+                var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+                var restored = rewind.capture();
+                for (int pass = 0; pass < 2; pass++) {
+                    if (pass != 0) rewind.restore(restored);
+                    requests.clear();
+                    for (int i = 0; i < 14; i++) loop.step();
+                    assertFalse(team.getLast().hasSpeedShoes());
+                    assertTrue(requests.isEmpty(), "The stage song must continue across both expiries");
+                }
+            } finally {
+                audio.setRequestObserver(null);
+            }
+        }
     }
 
     @Test

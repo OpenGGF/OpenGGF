@@ -25,6 +25,11 @@ final class PlayableHurtRadiusTransition {
             sprite.setDoubleJumpFlag(0);
         }
         boolean wasRolling = sprite.getRolling();
+        // HurtPlayer and KillPlayer call Player_ResetOnFloor while still curled.
+        // Use the ordinary queue so the simultaneous hurt sound can replace the stop.
+        if (wasRolling && !com.openggf.game.CrossGameFeatureProvider.isActive()) {
+            PlayerAbilityAudio.nativeRollStop(sprite, sprite.currentAudioManager());
+        }
         int nativeXBeforeRadiusChange = sprite.getCentreX();
         int nativeYBeforeRadiusChange = sprite.getCentreY();
         int oldYRadius = sprite.getYRadius();
