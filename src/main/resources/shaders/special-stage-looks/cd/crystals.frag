@@ -46,7 +46,7 @@ float edge(int stone, vec3 p, vec3 n)
     for (int i = 0; i < PLANES * once(); i++) {
         vec4 q = plane(stone, i);
         float c = dot(q.xyz, n);
-        if (c < 0.9995) e = min(e, (q.w - dot(q.xyz, p)) / sqrt(1.0 - c * c));
+        if (abs(c) < 0.9995) e = min(e, (q.w - dot(q.xyz, p)) / sqrt(1.0 - c * c));
     }
     return e;
 }

@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.special;
 import com.openggf.game.soniccd.special.CdSkyPlace.Plate;
 import com.openggf.game.specialstage.look.LookImage;
 import com.openggf.game.specialstage.look.LookKit;
-import com.openggf.platform.gl.GlAside;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -77,6 +76,9 @@ final class CdSkyPlates implements LookKit.Resource {
                 billows = picture;
             } else if (each.kind() == Kind.MAP) {
                 map = picture;
+                // As the disc's planes, it goes round sideways.
+                glBindTexture(GL_TEXTURE_2D, map);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
             } else {
                 single = picture;
                 halve(single, tile, tile);
@@ -200,8 +202,7 @@ final class CdSkyPlates implements LookKit.Resource {
         for (int i = 0; i < parts; i++) {
             glScissor(width / parts * i, line * fine, width / parts, height);
             screen.draw();
-            if (GlAside.here()) glFinish();
-            else glFlush();
+            LookKit.giveWay();
         }
         glDisable(GL_SCISSOR_TEST);
         glDeleteFramebuffers(buffer);

@@ -84,7 +84,7 @@ final class CdSigns extends Lettering {
 
     private void title(double x, double y, double left) {
         panel(2, x + 8, y + 31.5, 64, 4.5);
-        panel(3, x + 0.5, y, 6.5, 25);
+        panel(3, x - 1.5, y, 7.5, 25);
         // A 54-dot initial with six-dot crossbars. Stretching an ordinary
         // letter to that height would more than double the stroke.
         for (int i = 0; i < 2; i++) panel(8, x - 66, y - 29 + i * 56, 7.7, 28);

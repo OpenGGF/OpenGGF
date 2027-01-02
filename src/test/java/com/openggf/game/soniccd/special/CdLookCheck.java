@@ -51,6 +51,8 @@ final class CdLookCheck {
             var provider = new CdSpecialStageProvider(() -> disc);
             try (var grabber = new GlReadPixelsGrabber(WIDTH, HEIGHT)) {
                 var check = new CdLookCheck(provider, grabber);
+                check.fadeIn();
+                check.pausedSteps();
                 check.pausedImpact();
                 int paused = 0;
                 for (int row = 1783; row <= 1785; row++) for (int early = 0; early <= 3; early++) paused += check.pausedTurn(row, early);
@@ -72,6 +74,119 @@ final class CdLookCheck {
                 GameServices.graphics().cleanup();
             }
         }
+    }
+
+    /**
+     * The disc fades in from white itself: red first, then green, then blue. Every display is there from the first picture
+     * that isn't white, and the title comes in at one speed.
+     */
+    private void fadeIn() throws Exception {
+        var config = GameServices.configuration();
+        for (String display : List.of("ORIGINAL", "3D_LOW", "3D_HIGH", "MODERN")) {
+            config.setSessionOverride(provider.displaySetting(), display);
+            provider.begin(CdSpecialStageEntry.normal(0, 0));
+            double was = 0;
+            // The title's last step, after this, is a shorter one.
+            for (int frame = 0; frame <= 36; frame++) {
+                now = frame * 1_000_000_000L / 60;
+                if (frame > 0) provider.update();
+                byte[] seen = draw(WIDTH, false, false);
+                String when = display + ", frame " + frame;
+                int red = darkest(seen, 0), green = darkest(seen, 1), blue = darkest(seen, 2);
+                if ((red > 250) != (frame <= 2) || (green > 250) != (frame <= 10) || (blue > 250) != (frame <= 18)) {
+                    throw new AssertionError("Faded to " + red + ", " + green + ", " + blue + " in " + when);
+                }
+                if (frame <= 2) continue;
+                if (!provider.shown().display().equals(display)) throw new AssertionError("Not there yet in " + when);
+                if (display.equals("ORIGINAL")) continue;
+                double title = provider.looks.frame(GameServices.graphics()).actors.stream()
+                        .filter(a -> a.kind() == CdLookFrame.Kind.TEXT).findFirst().orElseThrow().x();
+                if (frame > 3 && Math.abs(was - title - CdSpecialStageTitleCard.TEXT_STEP / 3.0) > 0.01) {
+                    throw new AssertionError("The title moved by " + (was - title) + " in " + when);
+                }
+                was = title;
+            }
+        }
+        // The second update takes over from the first on frame 27. The view stands still, and the targets fly on evenly.
+        config.setSessionOverride(provider.displaySetting(), "3D_HIGH");
+        int followed = 0;
+        for (int stage = 1; stage <= 8; stage++) {
+            provider.begin(SpecialStagePilot.entry(stage));
+            now = 0;
+            draw(WIDTH, false, false);
+            CdLookFrame before = null, last = null;
+            for (int frame = 1; frame <= 36; frame++) {
+                now = frame * 1_000_000_000L / 60;
+                provider.update();
+                var f = provider.looks.frame(GameServices.graphics());
+                String when = "stage " + stage + ", frame " + frame;
+                if (last != null && !f.eye.equals(last.eye)) throw new AssertionError("The view moved in " + when + " from " + last.eye + " to " + f.eye);
+                if (before != null) for (var a : f.actors) {
+                    if (a.kind() != CdLookFrame.Kind.UFO) continue;
+                    Double x = across(last, a.id()), earlier = across(before, a.id());
+                    if (Math.abs(a.x() - 128) > WIDTH / 2) continue;
+                    // Its first step from a standing start is measured by the next one.
+                    if (x != null && x.equals(earlier)) continue;
+                    if (x == null || earlier == null || Math.abs(a.x() - 2 * x + earlier) > 2.5) {
+                        throw new AssertionError("Target " + a.id() + " jumped in " + when + ": " + earlier + ", " + x + ", " + a.x());
+                    }
+                    followed++;
+                }
+                before = last;
+                last = f;
+            }
+        }
+        if (followed < 60) throw new AssertionError("Hardly a target in sight: " + followed);
+        config.setSessionOverride(provider.displaySetting(), "ORIGINAL");
+        System.out.println("Every display fades in once, in the disc's own order. The title and " + followed + " places of targets move evenly through it.");
+    }
+
+    private static Double across(CdLookFrame frame, int target) {
+        for (var a : frame.actors) if (a.kind() == CdLookFrame.Kind.UFO && a.id() == target) return a.x();
+        return null;
+    }
+
+    private static int darkest(byte[] picture, int channel) {
+        int least = 255;
+        for (int i = channel; i < picture.length; i += 4) least = Math.min(least, picture[i] & 255);
+        return least;
+    }
+
+    /** One wait after another in a pause. What was saved there has to bring back the same picture. */
+    private void pausedSteps() throws Exception {
+        var config = GameServices.configuration();
+        for (String display : List.of("3D_HIGH", "MODERN")) {
+            config.setSessionOverride(provider.displaySetting(), display);
+            provider.begin(SpecialStagePilot.entry(1));
+            for (int frame = 0; frame < 460; frame++) {
+                now = frame * 1_000_000_000L / 60;
+                provider.handleInput(SpecialStagePilot.pad(provider.session().stage()), 0);
+                provider.update();
+                // Once every update has been on the screen, the clock of the display is in step with the stage.
+                if (frame % 60 == 0 || frame > 400) draw(WIDTH, false, false);
+            }
+            provider.displayPaused(true);
+            for (int step = 0; step < 4; step++) {
+                if (step > 0) provider.update();
+                byte[] seen = draw(WIDTH, false, false).clone();
+                provider.restore(provider.capture());
+                if (!samePicture(seen, draw(WIDTH, false, false))) {
+                    throw new AssertionError("Restoring what was saved after " + step + " steps in a pause changed " + display);
+                }
+            }
+            provider.displayPaused(false);
+        }
+        // A corner in a rail and the centre on a spring, in one update.
+        var stage = provider.session().stage();
+        stage.sonic().flags |= CdSpecialStageSonic.FLAG_BUMP;
+        stage.sonic().routine = CdSpecialStageSonic.JUMP;
+        stage.sonic().spriteYVel = -0x100000;
+        var hits = CdMachineHit.observe(stage, null);
+        if (hits.part() != CdCourse.Part.RAIL || hits.next() == null || hits.next().part() != CdCourse.Part.SPRING
+                || hits.x() != hits.next().x() || hits.y() != hits.next().y()) {
+            throw new AssertionError("One of two machines touched at once is missing: " + hits);
+        }
+        config.setSessionOverride(provider.displaySetting(), "ORIGINAL");
     }
 
     /** A straight run into a rail. Compare a cold switch with an uninterrupted
@@ -275,6 +390,16 @@ final class CdLookCheck {
         try (var check = new StageLookCheck<>("Sky of stage " + number, () -> new Sky(number),
                 provider.looks.sky(GameServices.graphics()), true)) {
             for (int i = 0; i < frames.size(); i++) check.draw("Sky of stage " + number + ", picture " + i, frames.get(i), screen, i % 4 == 3);
+            // Stage 1's light leans by such a number, stage 5's farther houses go a quarter faster, and stage 8 stands still.
+            if (number == 1 || number == 5 || number == 8) return;
+            // The planes have gone round after 512 dots. Nothing in the sky may look different then.
+            var frame = frames.getFirst();
+            byte[] once = check.draw("Sky of stage " + number, frame, screen, true);
+            for (int i = 0; i < frame.scroll.length; i++) frame.scroll[i] += 512;
+            byte[] again = check.draw("Sky of stage " + number + ", once round", frame, screen, true);
+            int others = 0;
+            for (int i = 0; i < once.length; i++) if (Math.abs((once[i] & 255) - (again[i] & 255)) > 8) others++;
+            if (others > 200) throw new AssertionError(others + " other values once the sky of stage " + number + " has gone round");
         }
     }
 

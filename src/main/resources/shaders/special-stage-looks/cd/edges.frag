@@ -51,11 +51,13 @@ float along(vec2 p, float d, int channel)
     vec2 a = vec2(1.6, 0.0);
     vec2 across = vec2(field(p + a)[channel] - field(p - a)[channel],
                        field(p + a.yx)[channel] - field(p - a.yx)[channel]);
-    vec2 tangent = vec2(-across.y, across.x) / max(length(across), 0.01);
+    float steep = length(across);
+    if (steep <= 1.3) return d;
+    vec2 tangent = vec2(-across.y, across.x) / steep;
     float sum = d, weights = 1.0;
     for (int direction = -1; direction <= 1; direction += 2) {
         vec2 q = p, step_ = tangent * float(direction);
-        float w = smoothstep(1.3, 2.8, length(across));
+        float w = smoothstep(1.3, 2.8, steep);
         for (int i = 1; i <= (uRange + 1) / 2; ++i) {
             q += 1.8 * step_;
             float next = field(q)[channel];

@@ -234,6 +234,23 @@ class TestCdLook {
     }
 
     @Test
+    void aLauncherFiresOnceForEachTimeHeRollsAcrossIt() {
+        byte[] types = new byte[512];
+        types[2] = 7;
+        short[] cells = new short[128 * 128];
+        for (int i : new int[]{0, 1, 128, 129}) cells[i] = 2 << 2;
+        var course = new CdCourse(new CdLookMap(new byte[CdStampFloor.stampSpaceBytes()], types, cells, new int[0][], new int[0][]), 0);
+        var first = new CdMachineHit[course.machines.size()];
+        assertEquals(1, first.length);
+        for (var back : new CdMachineHit[]{null, new CdMachineHit(20, 40, CdCourse.Part.LAUNCHER, 30, 30, null)}) {
+            var hits = back;
+            for (int update = 12; update >= 10; update--) hits = new CdMachineHit(update, update + 20, CdCourse.Part.LAUNCHER, 30, 30, hits);
+            CdMachines.contacts(course, hits, first);
+            assertEquals(back == null ? 10 : 20, first[0].update());
+        }
+    }
+
+    @Test
     void seventhPoolStaysCrimsonInTheDistantMapEvenUnderAPlatform() {
         // An empty stamp beside one shaded by the platform. The two
         // transparent inks are green, but the water behind them is red.

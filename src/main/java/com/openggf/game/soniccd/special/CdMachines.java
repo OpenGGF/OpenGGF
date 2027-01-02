@@ -62,12 +62,7 @@ final class CdMachines implements LookKit.Resource {
             b.reflected.clear();
         }
         spots.clear();
-        Arrays.fill(contact, null);
-        // A plate can trigger on two successive updates. Its ram only fires once.
-        for (var h = f.tick.hits(); h != null; h = h.next()) {
-            int i = course.machines.indexOf(h.which(course));
-            if (i >= 0 && (contact[i] == null || h.update() > contact[i].update() + 1)) contact[i] = h;
-        }
+        contacts(course, f.tick.hits(), contact);
         var eye = f.eye.camera();
         double opening = width / (2.0 * FOCAL);
         int count = 0;
@@ -97,6 +92,18 @@ final class CdMachines implements LookKit.Resource {
                 double high = max(eye.height() - CdSpecialStageSonic.GROUND_Z / 8.0, 0);
                 shadow(eye.x(), eye.y(), 7.5 * (1 + high / 90), 0.62 * max(1 - high / 120, 0.35));
             }
+        }
+    }
+
+    /** For each machine the hit that set it off last. A plate can trigger on several successive updates. Its ram only fires once. */
+    static void contacts(CdCourse course, CdMachineHit hits, CdMachineHit[] first) {
+        Arrays.fill(first, null);
+        int[] latest = new int[first.length];
+        for (var h = hits; h != null; h = h.next()) {
+            int i = course.machines.indexOf(h.which(course));
+            if (i < 0) continue;
+            if (first[i] == null || h.update() > latest[i] + 1) first[i] = h;
+            latest[i] = h.update();
         }
     }
 
@@ -183,7 +190,11 @@ final class CdMachines implements LookKit.Resource {
     }
 
     void shadows() { shadows.of(spots).draw(GL_TRIANGLE_STRIP); }
-    void rehearse() { for (var b : batches) if (b != null) b.copies.rehearse(GL_TRIANGLES); }
+    void rehearse() {
+        // Not a saucer: where one stands decides its shape.
+        var one = new Floats().add(0, 0, 0, Part.RAIL.ordinal(), 0, 0, 0, 0);
+        for (var b : batches) if (b != null) b.copies.of(one).draw(GL_TRIANGLES);
+    }
     void rehearseShadows() { shadows.rehearse(GL_TRIANGLE_STRIP); }
 
     @Override public void close() {

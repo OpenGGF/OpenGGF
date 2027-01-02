@@ -32,13 +32,13 @@ mediump vec4 fall(mediump float its, mediump float much)
 // Light on a pool, in the rhythm of the disc's colours: eight steps of 9/60 s. Flat ripples take turns.
 mediump float glint(vec2 p)
 {
-    float at = uTime / 0.6, step_ = floor(at), high = p.y / 0.9, line = floor(high), x = p.x / 2.9 + line * 0.37, cell = floor(x);
+    float at = uTime / 0.6, step_ = floor(at), high = p.y / 0.9, line = floor(high), x = p.x * 176.0 / 512.0 + line * 0.37, cell = floor(x);
     mediump float f = x - cell, now = at - step_;
     f = f * f * (3.0 - 2.0 * f);
     mediump float two[2];
     for (int i = 0; i < 2; i++) {
         vec2 seed = vec2(line, mod(step_ + float(i), 64.0) * 7.0);
-        two[i] = mix(hash(vec2(cell, 1.0) + seed), hash(vec2(cell + 1.0, 1.0) + seed), f);
+        two[i] = mix(hash(vec2(mod(cell, 176.0), 1.0) + seed), hash(vec2(mod(cell + 1.0, 176.0), 1.0) + seed), f);
     }
     high -= line;
     return mix(two[0], two[1], now * now * (3.0 - 2.0 * now)) * (1.0 - sq(2.0 * high - 1.0));

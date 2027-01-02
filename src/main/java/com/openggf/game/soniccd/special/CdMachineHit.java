@@ -13,16 +13,17 @@ record CdMachineHit(int update, int until, Part part, int x, int y, CdMachineHit
         int now = stage.updates();
         while (hits != null && now >= hits.until) hits = hits.next;
         var s = stage.sonic();
+        // ObjSonic_StampCollide (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:582-617) tries the four
+        // corners for a bumper first, and then whatever lies under the centre. One update can touch both.
+        boolean bumped = (s.flags & FLAG_BUMP) != 0;
+        if (bumped) hits = insert(hits, now, now + 16, Part.RAIL, s.x >> 16, s.y >> 16);
         Part part;
         int lifetime;
-        // ObjSonic_CheckBumper (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:871-987)
-        // shares its routine with ObjSonic_SmallBooster (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:811-867).
-        if ((s.flags & FLAG_BUMP) != 0) {
-            part = Part.RAIL;
-            lifetime = 16;
-        } else if (s.routine == BUMPED && s.stampCenter == 8 && s.bumpTime == 8) {
+        if (s.routine == BUMPED && s.stampCenter == 8 && s.bumpTime == 8) {
+            // ObjSonic_SmallBooster (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:811-867)
+            // shares its routine with the bumpers, but for half as long.
             part = Part.BOOSTER;
-            lifetime = 8;
+            lifetime = 16;
         } else if (s.routine == BOOSTED && s.bumpTime == 20) {
             // ObjSonic_BigBooster (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:749-806).
             part = Part.LAUNCHER;
@@ -40,7 +41,7 @@ record CdMachineHit(int update, int until, Part part, int x, int y, CdMachineHit
         // ObjSonic (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:75-90)
         // tests the stamp BEFORE moving. Only a bumper cancels that move.
         int x = s.x, y = s.y;
-        if (part != Part.RAIL) {
+        if (!bumped) {
             short[] sine = stage.sineTable();
             int angle = ((s.yaw >> 16) + 0x180) & 511;
             x -= CdSpecialMath.muls(CdSpecialMath.cosine(sine, angle), s.speed);

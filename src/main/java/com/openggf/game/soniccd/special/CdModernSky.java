@@ -28,6 +28,8 @@ final class CdModernSky {
     private final CdSkyPlates plates;
     private final Brush sky, sea;
     private final LookKit.Canvas small;
+    /** How far the planes that this place shows have gone, for both of its pictures. */
+    private final float[] moved;
     private int mirrored;
 
     /** @param stage 1 to 8 */
@@ -38,6 +40,7 @@ final class CdModernSky {
         sky = scene.brush(BEHIND, place.shader, plates.layout());
         sea = scene.brush(BEHIND, "cd/sea.frag");
         small = scene.keep(new LookKit.Canvas(false));
+        moved = new float[place == CdSkyPlace.DREAM ? 65 : 8];
         scene.solid();
         glDisable(GL_DEPTH_TEST);
         plates.paint(scene.screen);
@@ -47,6 +50,8 @@ final class CdModernSky {
 
     /** Before the scene's own picture begins: a small picture of the sky, for whatever mirrors it. */
     void prepare(CdLookFrame frame, LookTarget target) {
+        for (int i = 0; i < place.moved.length; i++) moved[i] = frame.scroll[place.moved[i]];
+        if (place == CdSkyPlace.DREAM) CdFlow.sway(frame.scroll, moved, 1);
         int width = Math.max(1, target.width / COARSE), height = Math.max(1, target.height * CdSkyPlace.HORIZON / LINES / COARSE);
         small.begin(width, height);
         glDisable(GL_DEPTH_TEST);
@@ -69,9 +74,6 @@ final class CdModernSky {
 
     /** In a picture of so many of the disc's lines, and as many pixels high. */
     private void sky(CdLookFrame frame, LookTarget target, int lines, int height) {
-        float[] moved = new float[place == CdSkyPlace.DREAM ? 65 : 8];
-        for (int i = 0; i < place.moved.length; i++) moved[i] = frame.scroll[place.moved[i]];
-        if (place == CdSkyPlace.DREAM) CdFlow.sway(frame.scroll, moved, 1);
         plates.show(lines(sky, frame, target, 0, CdSkyPlace.HORIZON, lines, height).array("uMoved", moved), lines / (double) height);
         scene.screen.draw();
     }

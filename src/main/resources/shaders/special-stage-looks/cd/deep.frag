@@ -32,7 +32,8 @@ mediump vec4 bubble(vec2 at)
     float size = hash(seed + 7.3), r = 0.16 + 0.44 * size * size;
     float aside = (hash(seed) - 0.5) * 6.0 * r / (r + 0.1) + 0.5 * sin(uTime * 3.0 + row * 2.1);
     vec2 q = vec2(mod(at.x - string_.x - aside + 256.0, 512.0) - 256.0, rise - (row + 0.2 + 0.6 * hash(seed + 3.1)) * APART) / r;
-    mediump float far = length(q), there = cover((1.0 - far) * r, uPixel) * smoothstep(string_.y, string_.y + 14.0, at.y);
+    float far = length(q);
+    mediump float there = cover((1.0 - far) * r, uPixel) * smoothstep(string_.y, string_.y + 14.0, at.y);
     mediump float light = 0.25 + 0.75 * far * far + 1.5 * (1.0 - smoothstep(0.1, 0.55, length(q + vec2(0.35, 0.4))));
     return vec4(vec3(0.30, 0.72, 1.0) * light, 1.0) * there * 0.85;
 }

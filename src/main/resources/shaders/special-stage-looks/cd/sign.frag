@@ -25,10 +25,11 @@ void main()
         ink = mix(vec3(0.96, 0.025, 0.05), vec3(0.03, 0.16, 0.58), cover(distance, fwidth(distance)));
         ink *= 0.92 + 0.08 * cos(vPart.x * 2.1);
     } else if (kind == 3) {
-        vec2 p = abs(vPart * vec2(6.5, 25));
-        float inside = min(1.85 - abs(p.x - 2.8), 23.6 - p.y);
+        // Three bars, three dots wide and five apart, on one plate.
+        vec2 p = abs(vPart * vec2(7.5, 25));
+        float inside = min(1.5 - min(p.x, abs(p.x - 5.0)), 23.7 - p.y);
         ink = mix(INK, mix(vec3(1.0), vec3(0.76, 0.81, 0.92), 0.45 + 0.45 * vPart.y), cover(inside, fwidth(inside)));
-        alpha = cover(inside + 0.92, fwidth(inside));
+        alpha = cover(min(6.5 - p.x, 23.7 - p.y) + 0.92, fwidth(p.x));
     } else if (kind == 4) {
         vec2 p = vPart * vec2(10, 8.5);
         float r = length(p);

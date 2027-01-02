@@ -7,5 +7,5 @@ void main()
 {
     vec2 at = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1));
     vAt = vec2((at.x - 0.5) * uWidth + 128.0, mix(uLines.y, uLines.x, at.y));
-    gl_Position = vec4(at.x * 2.0 - 1.0, 1.0 - 2.0 * vAt.y / uLines.z, 0.99999, 1.0);
+    gl_Position = vec4(at.x * 2.0 - 1.0, 1.0 - 2.0 * vAt.y / max(uLines.z, 1.0), 0.99999, 1.0);
 }

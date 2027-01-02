@@ -125,13 +125,16 @@ final class CdCourseAtlas {
         });
     }
 
-    /** Four stamps per tile, only until the two passes of the distance transform have run. */
-    LookImage squares() {
-        int width = COLUMNS * 64, height = (corners.size() + COLUMNS - 1) / COLUMNS * 64;
+    /** How many rows of tiles the atlas has. */
+    int rows() { return Math.ceilDiv(corners.size(), COLUMNS); }
+
+    /** Some of those rows, with four stamps per tile, only until the two passes of the distance transform have run. */
+    LookImage squares(int first, int rows) {
+        int width = COLUMNS * 64, height = rows * 64;
         byte[] pixels = new byte[width * height];
-        for (int i = 0; i < corners.size(); i++) {
+        for (int i = first * COLUMNS; i < Math.min(corners.size(), (first + rows) * COLUMNS); i++) {
             long key = corners.get(i);
-            int start = (i / COLUMNS * width + i % COLUMNS) * 64;
+            int start = ((i / COLUMNS - first) * width + i % COLUMNS) * 64;
             for (int j = 0; j < 4; j++, key >>>= 16) {
                 byte[] mask = masks.get((int) key & 0xffff);
                 int at = start + (j / 2 * width + j % 2) * 32;
