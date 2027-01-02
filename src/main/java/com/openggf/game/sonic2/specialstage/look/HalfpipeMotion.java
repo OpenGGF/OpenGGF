@@ -85,6 +85,13 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
         lastNewest = -1;
     }
 
+    /** Nobody has seen a guess that could turn out to be wrong. */
+    @Override public void follow(double now) {
+        super.follow(now);
+        surprises.clear();
+        lastNewest = -1;
+    }
+
     /** The stage has run an update. {@code now} is in seconds. */
     public void add(HalfpipeTick tick, double now) {
         HalfpipeTick last = newest();

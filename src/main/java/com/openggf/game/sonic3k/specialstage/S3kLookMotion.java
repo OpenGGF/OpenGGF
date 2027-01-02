@@ -2,6 +2,8 @@ package com.openggf.game.sonic3k.specialstage;
 
 import com.openggf.game.specialstage.look.LookMotion;
 
+import java.util.Arrays;
+
 import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants.*;
 
 /**
@@ -79,6 +81,18 @@ final class S3kLookMotion extends LookMotion<S3kLookMotion.View> {
     @Override public void reset() {
         super.reset();
         last = null;
+    }
+
+    /** In a new stage no sphere has turned red yet. */
+    void forget() {
+        reset();
+        Arrays.fill(red, 0);
+    }
+
+    /** A pause holds the last view, so there has to be one while the original has the screen too. */
+    @Override public void follow(double now) {
+        super.follow(now);
+        if (newest() != null) show(now);
     }
 
     void accept(View view, double now) {

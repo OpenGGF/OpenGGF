@@ -14,19 +14,18 @@ import java.util.function.Supplier;
 import static com.openggf.game.soniccd.special.CdLookFrame.*;
 
 /** Follows the CD program's sprite copy. The stage never reads this history. */
-final class CdLookHost extends LookHost<CdLookFrame> {
-    private final CdLookMotion motion = new CdLookMotion();
+final class CdLookHost extends LookHost<CdLookFrame, CdLookMotion> {
     private CdSpecialStageSession game;
     private CdLookPictures pictures;
     private CdLookMap map;
     private Tick previous, current;
     private int yaw, z, margin;
     private float[] start;
-    private boolean paused, ready, sampled;
+    private boolean ready;
 
     CdLookHost(Supplier<CdSpecialStageSession> session) {
         // Modern has its own pace. For now it uses the same art as High.
-        super(1, CdSpecialStageScreen.HEIGHT, () -> plain(session.get()), () -> plain(session.get()));
+        super(new CdLookMotion(), 1, CdSpecialStageScreen.HEIGHT, () -> plain(session.get()), () -> plain(session.get()));
     }
 
     private static CdPlainLook plain(CdSpecialStageSession session) {
@@ -46,22 +45,17 @@ final class CdLookHost extends LookHost<CdLookFrame> {
         }
         // A cold switch can fall between two 60 Hz waits. Start the clock on
         // a real wait, even on a display that draws several pictures per wait.
-        if (current == null && (paused || game.fadingIn())) still();
+        if (current == null && (paused() || game.fadingIn())) still();
         // Keep Original during the entry fade, and while collecting the first
         // two poses after a cold mid-stage change. Paused choices work at once.
-        if (!ready && !paused) {
+        if (!ready && !paused()) {
             pictures.scenery(6);
             motion.follow(now());
             return false;
         }
         margin = width > 320 && "LEFT_EDGE".equals(GameServices.configuration()
                 .getString(SonicConfiguration.DISPLAY_HUD_ANCHOR)) ? (width - CdSpecialStageScreen.WIDTH) / 2 : 0;
-        // The picture that nobody sees takes a frame() as well, and that
-        // already advances the clock. Count this refresh only once.
-        sampled = false;
-        boolean drawn = draw(graphics, true, width);
-        if (!sampled) motion.follow(now());
-        return drawn;
+        return draw(graphics, true, width);
     }
 
     /** No pair to interpolate on a first paused choice or on restoring an
@@ -127,7 +121,6 @@ final class CdLookHost extends LookHost<CdLookFrame> {
     @Override protected LookImage sky(GraphicsManager graphics) { return pictures.scenery(28); }
 
     @Override protected CdLookFrame frame(GraphicsManager graphics) {
-        sampled = true;
         return motion.show(now(), pictures.counters(margin));
     }
 
@@ -143,11 +136,6 @@ final class CdLookHost extends LookHost<CdLookFrame> {
         System.arraycopy(frame.palette, 0, frame.plainPalette, 0, frame.plainPalette.length);
     }
 
-    void paused(boolean paused) {
-        this.paused = paused;
-        motion.paused(paused);
-    }
-
     void rewind() {
         motion.reset();
         previous = current = null;
@@ -161,7 +149,6 @@ final class CdLookHost extends LookHost<CdLookFrame> {
         pictures = null;
         map = null;
         game = null;
-        paused(false);
         rewind();
     }
 }

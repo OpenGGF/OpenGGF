@@ -168,6 +168,33 @@ class TestLookHost {
         });
     }
 
+    /** However the stage got there while the player saw something else. In a pause no update tells a display either. */
+    @Test
+    void aDisplayStartsWhereTheStageIs() throws Exception {
+        on(0, (phone, host) -> {
+            phone.visible = false;
+            run(phone, host, 30);
+            phone.visible = true;
+            run(phone, host, 1);
+            assertEquals(30, host.moment, 1, "the update shown after the white screen");
+            host.choice = "ORIGINAL";
+            run(phone, host, 90);
+            host.paused(true);
+            host.choice = "3D_HIGH";
+            phone.play(host, 5);
+            assertEquals(120, host.moment, 1, "the update shown after the original, in a pause");
+        });
+    }
+
+    private static void run(Phone phone, Host host, int updates) {
+        for (int i = 0; i < updates; i++) {
+            phone.time += TURN;
+            host.motion.add(phone.time);
+            host.draw(host.graphics, phone.visible, 400);
+            host.graphics.flushWithCamera((short) 0, (short) 0, (short) 400, (short) 224);
+        }
+    }
+
     private static int seen(Host host) {
         glViewport(0, 0, WIDTH, HEIGHT);
         assertTrue(host.draw(host.graphics, true, 400));
@@ -317,9 +344,27 @@ class TestLookHost {
         return pixel.get(0) & 255;
     }
 
-    private static final class Host extends LookHost<LookFrame> {
+    /** Remembers nothing but the updates themselves. They come faster than it expects. */
+    private static final class Count extends LookMotion<Boolean> {
+        Count() {
+            super(38, 2);
+        }
+
+        void add(double now) {
+            remember(true, now);
+        }
+
+        double show(double now) {
+            advance(now);
+            return shown;
+        }
+    }
+
+    private static final class Host extends LookHost<LookFrame, Count> {
         final GraphicsManager graphics = new GraphicsManager();
         String choice = "MODERN";
+        /** The update that the last picture showed. */
+        double moment;
 
         Host(Phone phone) {
             this(phone::look, phone::look, phone);
@@ -327,7 +372,7 @@ class TestLookHost {
 
         /** @param clock null for real time */
         Host(Supplier<StageLook<LookFrame>> plain, Supplier<StageLook<LookFrame>> modern, LongSupplier clock) {
-            super(1, 224, plain, modern);
+            super(new Count(), 1, 224, plain, modern);
             setClock(clock);
             graphics.setHeadlessMode(false);
             graphics.setGlInitialized(true);
@@ -335,7 +380,11 @@ class TestLookHost {
 
         @Override protected String choice() { return choice; }
         @Override protected LookImage sky(GraphicsManager graphics) { return null; }
-        @Override protected LookFrame frame(GraphicsManager graphics) { return new LookFrame() { }; }
         @Override protected void colours(GraphicsManager graphics, LookFrame frame) { }
+
+        @Override protected LookFrame frame(GraphicsManager graphics) {
+            if (motion.newest() != null) moment = motion.show(now());
+            return new LookFrame() { };
+        }
     }
 }
