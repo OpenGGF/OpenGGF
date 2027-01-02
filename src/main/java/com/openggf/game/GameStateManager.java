@@ -86,7 +86,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
     /**
      * Whether the fight named by {@link #currentBossId} has been won. Sonic 2 keeps
      * {@code Current_Boss_ID} until the next level load and Sonic 1 can keep it until
-     * the capsule, so the ID alone cannot tell engine features that the fight is over.
+     * the capsule, so the ID alone cannot tell Heroes mode that the fight is over.
      * Captured by the {@code boss-fight-won} adapter.
      */
     private boolean bossFightWon;
@@ -808,7 +808,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         return currentBossId != 0;
     }
 
-    /** A boss fight which has not been won, for engine features that pause while one is on. */
+    /** A boss fight which has not been won. */
     boolean isBossFightUndecided() {
         return isBossFightActive() && !bossFightWon;
     }

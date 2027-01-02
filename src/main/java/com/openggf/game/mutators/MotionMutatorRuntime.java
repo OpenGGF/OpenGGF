@@ -3,7 +3,6 @@ package com.openggf.game.mutators;
 import com.openggf.control.PlayerInputState;
 import com.openggf.game.GameStateInternalAccess;
 import com.openggf.game.GameStateManager;
-import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.LevelLoadCause;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.session.WorldSessionPolicyState;
@@ -94,7 +93,7 @@ public final class MotionMutatorRuntime implements WorldSessionPolicyState,
 
     private boolean free(AbstractPlayableSprite sprite) {
         return leader(sprite) && ordinary(sprite) && !sprite.isOnObject()
-                && gameState != null && !NativeGameStateOps.isBossFightUndecided(gameState) && !gameState.isEndOfLevelActive();
+                && gameState != null && !gameState.isBossFightActive() && !gameState.isEndOfLevelActive();
     }
 
     public PlayerInputState admitInput(PlayerInputState sample, boolean suppressed) {
@@ -320,7 +319,7 @@ public final class MotionMutatorRuntime implements WorldSessionPolicyState,
                 || sprite.getSuperStateController().getState() != com.openggf.sprites.playable.SuperState.TRANSFORMING)
                 && !sprite.isDebugMode() && !sprite.isControlLocked() && !sprite.isObjectControlled()
                 && !sprite.isSliding() && !sprite.isOnObject() && !sprite.isWaterSkimActive()
-                && gameState != null && !NativeGameStateOps.isBossFightUndecided(gameState) && !gameState.isEndOfLevelActive();
+                && gameState != null && !gameState.isBossFightActive() && !gameState.isEndOfLevelActive();
     }
 
     public boolean underwaterAt(AbstractPlayableSprite player, int centreX, int centreY) {
