@@ -33479,6 +33479,174 @@
       "reviewed": false
     }
   },
+  "updates.title": "OpenGGF کی اپ ڈیٹس",
+  "@updates.title": {
+    "x-openggf": {
+      "sourceHash": "505e197c46718fa2c6a90ed21061b05f9ab772f1699b03c4620e4fe71a5a34c0",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.start": "OpenGGF شروع ہوتے وقت",
+  "@updates.start": {
+    "x-openggf": {
+      "sourceHash": "924fa47b9cf8208b56f54a8d75a793b4d90d3dcd3fb6f79e911509bab136c1fb",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.ask": "جانچیں اور ڈاؤن لوڈ سے پہلے پوچھیں",
+  "@updates.ask": {
+    "x-openggf": {
+      "sourceHash": "6a0a379385784b31a14677bd12b12dbc40edd4467abb77768f5c0573c0e8fa2f",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.auto": "ڈاؤن لوڈ کریں اور بند کرتے وقت انسٹال کریں",
+  "@updates.auto": {
+    "x-openggf": {
+      "sourceHash": "ceeb9f3ed6d31f5c7451196c71dc41217d27166751c4408bc6920007bc228401",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.manual": "صرف میرے کہنے پر جانچیں",
+  "@updates.manual": {
+    "x-openggf": {
+      "sourceHash": "4604d5fae2c70dd519ed78d5e8b2ee90941f0a4ccd71116a34c8e077deca04c4",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.check": "ابھی جانچیں",
+  "@updates.check": {
+    "x-openggf": {
+      "sourceHash": "505a859a2dc857afe1454ba27640fc82a772a3c3b20106bff5570d56b7fe3819",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.download": "ڈاؤن لوڈ کریں ({size} MB)",
+  "@updates.download": {
+    "x-openggf": {
+      "sourceHash": "4909215d8e31c95e55cd3658e1a5e987d865423901c8dac56c1e3ce123d5c9f3",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.quit": "بند کریں اور انسٹال کریں",
+  "@updates.quit": {
+    "x-openggf": {
+      "sourceHash": "5db987ca5d68842a8ad395b3619fd4386df90e8eb67a22bc838c1e6c90e2f948",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.cancel": "اپ ڈیٹ منسوخ کریں",
+  "@updates.cancel": {
+    "x-openggf": {
+      "sourceHash": "56ac09c60b637b2b5353f18bf4d0b24d1c8645432f3855fb3d2e7adc487ced2f",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.manualInfo": "GitHub پر نیا ورژن تلاش کریں۔",
+  "@updates.manualInfo": {
+    "x-openggf": {
+      "sourceHash": "08adc0e051246d1f6451afcdf2df31a1cf33cbdef9c499f40e704b9f34e77c56",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.checking": "GitHub پر اپ ڈیٹس کی تلاش جاری ہے…",
+  "@updates.checking": {
+    "x-openggf": {
+      "sourceHash": "dabf3d04e89a890721a50d72c9ee63433287cd08adf23d179b221b22c8f859d2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.current": "آپ کے پاس تازہ ترین ورژن ہے۔",
+  "@updates.current": {
+    "x-openggf": {
+      "sourceHash": "9af44a79e82e6e47c2b0acef7a75c71d7c19800ce3518a8f7ea124908cd52207",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.offer": "اپ ڈیٹ ڈاؤن لوڈ کریں؟ یہ بند کرتے وقت انسٹال ہو گی۔",
+  "@updates.offer": {
+    "x-openggf": {
+      "sourceHash": "d52f9bb6df1ce9ea834f462b0e10be19618672b8c844d67a6f446cb9a08b10a4",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.line": "ڈاؤن لوڈ کریں اور بند کرتے وقت انسٹال کریں؟ کچھ موڈز کو بھی اپ ڈیٹ کرنا پڑ سکتا ہے۔",
+  "@updates.line": {
+    "x-openggf": {
+      "sourceHash": "d96f72f0c93a7fe23c33316ce7686972174797f8d8054948f8669bbf4f95bf86",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.progress": "ڈاؤن لوڈ جاری ہے… {percent}%",
+  "@updates.progress": {
+    "x-openggf": {
+      "sourceHash": "f8b201154e4872a99300a310b34a841c56ccc02157ec255287b8fbc67342ac7e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.verifying": "ڈاؤن لوڈ کی گئی فائلوں کی جانچ جاری ہے…",
+  "@updates.verifying": {
+    "x-openggf": {
+      "sourceHash": "26b999bc46a0bb80c8ed05f00d6b6bf7c9b99a1936a021de95b5a6bf2c6bcfe1",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.ready": "اپ ڈیٹ تیار ہے۔ بند کرتے وقت انسٹال ہو گی۔",
+  "@updates.ready": {
+    "x-openggf": {
+      "sourceHash": "4aea443c54ac9fae3478d00553ae4d19009a4240dacc5887f3d51bb124e7f048",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.offline": "GitHub سے رابطہ نہیں ہو سکا۔ بعد میں کوشش کریں۔",
+  "@updates.offline": {
+    "x-openggf": {
+      "sourceHash": "63729f0b4bf67f6e3921925737d4a4e7c20a6ed9c80fe65df7d6d32de51651fc",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.invalid": "فائلوں کی تصدیق نہیں ہو سکی۔ openggf.com سے نئی کاپی ڈاؤن لوڈ کریں۔",
+  "@updates.invalid": {
+    "x-openggf": {
+      "sourceHash": "4535e8dd61f1e665f528b9529ce532930e8d3446a77d81d8c83a80e31b04eb2b",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.failed": "اپ ڈیٹ ناکام ہو گئی۔ OpenGGF کی دوسری کاپیاں بند کریں اور خالی جگہ چیک کریں۔",
+  "@updates.failed": {
+    "x-openggf": {
+      "sourceHash": "2332c911e1106cdf982210ec33e08aff95500607eb1408cc1c67b94e5874a9e0",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.blocked": "اپ ڈیٹ کے لیے ایسا فولڈر چاہیے جس میں آپ لکھ سکیں۔",
+  "@updates.blocked": {
+    "x-openggf": {
+      "sourceHash": "bb3703e48c94af1d2fb8bd41c17e952adfbb0a347f9bd4beafadb899fd1a3b6c",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.catalogue.busy": "پیکج چیک ہو رہا ہے...",
   "@menu.mods.catalogue.busy": {
     "x-openggf": {
@@ -46910,174 +47078,6 @@
     "x-openggf": {
       "origin": "claude-opus-5-6",
       "sourceHash": "ce86466010ea3cb9e3bdd0294ce31ba3db537b24b826ea2d5c118ddd3b5645d5",
-      "reviewed": false
-    }
-  },
-  "updates.title": "OpenGGF کی اپ ڈیٹس",
-  "@updates.title": {
-    "x-openggf": {
-      "sourceHash": "505e197c46718fa2c6a90ed21061b05f9ab772f1699b03c4620e4fe71a5a34c0",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.start": "OpenGGF شروع ہوتے وقت",
-  "@updates.start": {
-    "x-openggf": {
-      "sourceHash": "924fa47b9cf8208b56f54a8d75a793b4d90d3dcd3fb6f79e911509bab136c1fb",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.ask": "جانچیں اور ڈاؤن لوڈ سے پہلے پوچھیں",
-  "@updates.ask": {
-    "x-openggf": {
-      "sourceHash": "6a0a379385784b31a14677bd12b12dbc40edd4467abb77768f5c0573c0e8fa2f",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.auto": "ڈاؤن لوڈ کریں اور بند کرتے وقت انسٹال کریں",
-  "@updates.auto": {
-    "x-openggf": {
-      "sourceHash": "ceeb9f3ed6d31f5c7451196c71dc41217d27166751c4408bc6920007bc228401",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.manual": "صرف میرے کہنے پر جانچیں",
-  "@updates.manual": {
-    "x-openggf": {
-      "sourceHash": "4604d5fae2c70dd519ed78d5e8b2ee90941f0a4ccd71116a34c8e077deca04c4",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.check": "ابھی جانچیں",
-  "@updates.check": {
-    "x-openggf": {
-      "sourceHash": "505a859a2dc857afe1454ba27640fc82a772a3c3b20106bff5570d56b7fe3819",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.download": "ڈاؤن لوڈ کریں ({size} MB)",
-  "@updates.download": {
-    "x-openggf": {
-      "sourceHash": "4909215d8e31c95e55cd3658e1a5e987d865423901c8dac56c1e3ce123d5c9f3",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.quit": "بند کریں اور انسٹال کریں",
-  "@updates.quit": {
-    "x-openggf": {
-      "sourceHash": "5db987ca5d68842a8ad395b3619fd4386df90e8eb67a22bc838c1e6c90e2f948",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.cancel": "اپ ڈیٹ منسوخ کریں",
-  "@updates.cancel": {
-    "x-openggf": {
-      "sourceHash": "56ac09c60b637b2b5353f18bf4d0b24d1c8645432f3855fb3d2e7adc487ced2f",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.manualInfo": "GitHub پر نیا ورژن تلاش کریں۔",
-  "@updates.manualInfo": {
-    "x-openggf": {
-      "sourceHash": "08adc0e051246d1f6451afcdf2df31a1cf33cbdef9c499f40e704b9f34e77c56",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.checking": "GitHub پر اپ ڈیٹس کی تلاش جاری ہے…",
-  "@updates.checking": {
-    "x-openggf": {
-      "sourceHash": "dabf3d04e89a890721a50d72c9ee63433287cd08adf23d179b221b22c8f859d2",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.current": "آپ کے پاس تازہ ترین ورژن ہے۔",
-  "@updates.current": {
-    "x-openggf": {
-      "sourceHash": "9af44a79e82e6e47c2b0acef7a75c71d7c19800ce3518a8f7ea124908cd52207",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.offer": "اپ ڈیٹ ڈاؤن لوڈ کریں؟ یہ بند کرتے وقت انسٹال ہو گی۔",
-  "@updates.offer": {
-    "x-openggf": {
-      "sourceHash": "d52f9bb6df1ce9ea834f462b0e10be19618672b8c844d67a6f446cb9a08b10a4",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.line": "ڈاؤن لوڈ کریں اور بند کرتے وقت انسٹال کریں؟ کچھ موڈز کو بھی اپ ڈیٹ کرنا پڑ سکتا ہے۔",
-  "@updates.line": {
-    "x-openggf": {
-      "sourceHash": "d96f72f0c93a7fe23c33316ce7686972174797f8d8054948f8669bbf4f95bf86",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.progress": "ڈاؤن لوڈ جاری ہے… {percent}%",
-  "@updates.progress": {
-    "x-openggf": {
-      "sourceHash": "f8b201154e4872a99300a310b34a841c56ccc02157ec255287b8fbc67342ac7e",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.verifying": "ڈاؤن لوڈ کی گئی فائلوں کی جانچ جاری ہے…",
-  "@updates.verifying": {
-    "x-openggf": {
-      "sourceHash": "26b999bc46a0bb80c8ed05f00d6b6bf7c9b99a1936a021de95b5a6bf2c6bcfe1",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.ready": "اپ ڈیٹ تیار ہے۔ بند کرتے وقت انسٹال ہو گی۔",
-  "@updates.ready": {
-    "x-openggf": {
-      "sourceHash": "4aea443c54ac9fae3478d00553ae4d19009a4240dacc5887f3d51bb124e7f048",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.offline": "GitHub سے رابطہ نہیں ہو سکا۔ بعد میں کوشش کریں۔",
-  "@updates.offline": {
-    "x-openggf": {
-      "sourceHash": "63729f0b4bf67f6e3921925737d4a4e7c20a6ed9c80fe65df7d6d32de51651fc",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.invalid": "فائلوں کی تصدیق نہیں ہو سکی۔ openggf.com سے نئی کاپی ڈاؤن لوڈ کریں۔",
-  "@updates.invalid": {
-    "x-openggf": {
-      "sourceHash": "4535e8dd61f1e665f528b9529ce532930e8d3446a77d81d8c83a80e31b04eb2b",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.failed": "اپ ڈیٹ ناکام ہو گئی۔ OpenGGF کی دوسری کاپیاں بند کریں اور خالی جگہ چیک کریں۔",
-  "@updates.failed": {
-    "x-openggf": {
-      "sourceHash": "2332c911e1106cdf982210ec33e08aff95500607eb1408cc1c67b94e5874a9e0",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "updates.blocked": "اپ ڈیٹ کے لیے ایسا فولڈر چاہیے جس میں آپ لکھ سکیں۔",
-  "@updates.blocked": {
-    "x-openggf": {
-      "sourceHash": "bb3703e48c94af1d2fb8bd41c17e952adfbb0a347f9bd4beafadb899fd1a3b6c",
-      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   }
