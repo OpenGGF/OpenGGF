@@ -3,6 +3,7 @@ package com.openggf.game.soniccd;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.LevelLifePolicy;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 final class CdLevelLifePolicy implements LevelLifePolicy {
     static final CdLevelLifePolicy INSTANCE = new CdLevelLifePolicy();
@@ -17,11 +18,16 @@ final class CdLevelLifePolicy implements LevelLifePolicy {
 
     @Override
     public boolean canTogglePause() {
-        // Level_MainLoop (Level/Main.asm:333-345) tests the USA player's routine and the level's control lock.
         var levels = GameServices.levelOrNull();
         var sprites = GameServices.spritesOrNull();
         var player = sprites == null ? null : sprites.getMainPlayable();
         return levels != null && levels.getCurrentLevel() instanceof CdLevel level
-                && !level.flags().ctrlLocked && player != null && !player.getDead();
+                && canTogglePause(level, player);
+    }
+
+    static boolean canTogglePause(CdLevel level, AbstractPlayableSprite player) {
+        // Level_MainLoop (Level/Main.asm:333-345) checks the death routine only on the USA disc.
+        return !level.flags().ctrlLocked && player != null
+                && (level.variant() != CdReleaseVariant.USA || !player.getDead());
     }
 }

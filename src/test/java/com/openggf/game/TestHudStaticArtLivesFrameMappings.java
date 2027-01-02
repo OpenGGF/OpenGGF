@@ -36,10 +36,10 @@ class TestHudStaticArtLivesFrameMappings {
     }
 
     @Test
-    void sonic1UsesPaletteZeroForLabelsFlashesAndLivesName() {
+    void sonic1UsesPaletteZeroForLabelsAndLivesNameAndOneForFlashes() {
         HudStaticArt art = Sonic1HudStaticArtFactory.create(patterns(12), patterns(12));
 
-        assertTextFrames(art, 0, 0);
+        assertTextFrames(art, 0, 1);
         assertLivesFrame(art.livesFrame(), 12, 0);
     }
 

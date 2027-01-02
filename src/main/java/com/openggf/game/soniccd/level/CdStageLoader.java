@@ -20,7 +20,8 @@ public final class CdStageLoader {
     }
 
     public CdStageImage readStage(CdStagePayload payload) throws IOException {
-        return new CdStageImage(disc.readFile(payload.file()));
+        var variant = disc.variant();
+        return CdStageImage.forStage(disc.readFile(payload.file()), payload, variant);
     }
 
     /** Decodes a stage; {@code publishGraphics} uploads patterns and palettes to the live renderer. */
@@ -31,16 +32,26 @@ public final class CdStageLoader {
     /** Decodes an already-read stage image. */
     public CdLevel load(CdStagePayload payload, CdStageImage image, int zoneIndex, boolean publishGraphics)
             throws IOException {
-        return new CdLevel(payload, image, CdStageCatalogue.entry(payload), zoneIndex, publishGraphics, disc.identity(), image, null);
+        requireImage(image, CdStageCatalogue.entry(payload, disc.variant()));
+        return new CdLevel(payload, image, image.entry(), zoneIndex, publishGraphics, disc.identity(), image, null);
     }
     public CdStageImage readDemo(CdStageDemo demo) throws IOException {
-        return new CdStageImage(disc.readFile(demo.file()));
+        var variant = disc.variant();
+        return new CdStageImage(disc.readFile(demo.file()), variant, CdStageCatalogue.entry(demo, variant));
     }
 
     public CdLevel loadDemo(CdStageDemo demo, CdStageImage image, CdStageImage objectImage, int zoneIndex)
             throws IOException {
-        return new CdLevel(demo.payload(), image, CdStageCatalogue.entry(demo), zoneIndex, true, disc.identity(),
+        requireImage(image, CdStageCatalogue.entry(demo, disc.variant()));
+        requireImage(objectImage, CdStageCatalogue.entry(demo.payload(), disc.variant()));
+        return new CdLevel(demo.payload(), image, image.entry(), zoneIndex, true, disc.identity(),
                 objectImage, demo);
+    }
+
+    private void requireImage(CdStageImage image, CdStageCatalogue.Entry expected) throws IOException {
+        if (image.variant() != disc.variant() || image.entry() != expected) {
+            throw new IOException("Stage image belongs to a different release or program");
+        }
     }
 
     /** Reject foreign media and inconsistent payload coordinates before reading a stage. */

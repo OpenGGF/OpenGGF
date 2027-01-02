@@ -41,6 +41,7 @@ public class InputHandler {
 	private final Map<Integer, PhysicalGamepad> sceneGamepads = new LinkedHashMap<>();
 	private List<GamepadStateSource.DeviceState> lastTrackedSceneDevices;
 	private final Map<Integer, ViewHold> viewHolds = new LinkedHashMap<>();
+	private boolean viewTapped;
 	private long sceneEventSequence;
 	private int droppedSceneEvents;
 	private LogicalInputSnapshot logicalSnapshot = LogicalInputSnapshot.neutral();
@@ -308,7 +309,7 @@ public class InputHandler {
 		Map<Integer, PhysicalGamepad> current = new LinkedHashMap<>(devices.size() * 2);
 		for (int i = 0, n = devices.size(); i < n; i++) {
 			GamepadStateSource.DeviceState device = devices.get(i);
-			ViewHold.observe(viewHolds, device, timestamp);
+			viewTapped |= ViewHold.observe(viewHolds, device, timestamp);
 			PhysicalGamepad next = new PhysicalGamepad(device.joystickId(), device.name(), device.buttons(), device.axes());
 			PhysicalGamepad previous = sceneGamepads.get(next.deviceId());
 			// A newly connected held device establishes a baseline, not an attack.
@@ -328,8 +329,14 @@ public class InputHandler {
 
 	long monotonicNanos() { return monotonicClock.getAsLong(); }
 
+	boolean viewTapped() { return viewTapped && readsPads(); }
+
+	private boolean readsPads() {
+		return inputBindings.controllerEnabled() && !gamepadSuppressed && exclusiveHeldInput == null;
+	}
+
 	ViewHold viewHold() {
-		if (viewHolds.isEmpty() || !inputBindings.controllerEnabled() || gamepadSuppressed || exclusiveHeldInput != null) return null;
+		if (viewHolds.isEmpty() || !readsPads()) return null;
 		// Preserve press order across host polls. A chord on another pad cannot mask a clean hold.
 		ViewHold cancelled = null;
 		for (ViewHold hold : viewHolds.values()) {
@@ -1094,6 +1101,7 @@ public class InputHandler {
 						withoutPresses(inputPass.physicalGamepad.player1()), withoutPresses(inputPass.physicalGamepad.player2()));
 			}
 		}
+		viewTapped = false;
 		latchedPointerPresses = 0;
 		tappedMouseButtons = 0;
 		pointerActivity = false;

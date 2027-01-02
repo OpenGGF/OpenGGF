@@ -1,5 +1,8 @@
 package com.openggf.game.soniccd.special;
 
+import com.openggf.game.soniccd.CdReleaseVariant;
+import com.openggf.game.soniccd.program.CdProgramLayout;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,20 +24,41 @@ public final class CdSpecialStageCatalogue {
     private static final String RESOURCE = "/soniccd/special-stage-catalogue.tsv";
     private static final List<String> COLUMNS = List.of("name", "file", "offset", "length", "citation");
 
-    /** One located block. {@code file} is "-" for a scalar whose value is held in {@code offset}. */
+    /**
+     * {@code file} is "-" for a scalar whose value is held in {@code offset}.
+     * A file entry of length zero is a pointer into the program, e.g. a sprite mapping table.
+     */
     public record Block(String name, String file, int offset, int length, String citation) { }
 
     private static final Map<String, Block> BLOCKS = load();
+    private static final Map<String, Block> JAPAN = regional(CdReleaseVariant.JAPAN);
+    private static final Map<String, Block> EUROPE = regional(CdReleaseVariant.EUROPE);
 
     private CdSpecialStageCatalogue() { }
 
-    public static Block block(String name) {
-        return Objects.requireNonNull(BLOCKS.get(name), () -> "No special-stage catalogue entry " + name);
+    static Block block(CdReleaseVariant variant, String name) {
+        var table = switch (variant) {
+            case USA -> BLOCKS;
+            case JAPAN -> JAPAN;
+            case EUROPE -> EUROPE;
+        };
+        return Objects.requireNonNull(table.get(name), () -> "No special-stage entry " + name + " on " + variant);
+    }
+
+    private static Map<String, Block> regional(CdReleaseVariant variant) {
+        Map<String, Block> blocks = new HashMap<>();
+        for (Block block : BLOCKS.values()) {
+            var range = CdProgramLayout.range(variant, block.file(), block.name(), block.offset(), block.length());
+            // Only an originally bounded block can be absent (the USA-only extra-players text).
+            if (block.length() > 0 && range.length() == 0) continue;
+            blocks.put(block.name(), new Block(block.name(), block.file(), range.offset(), range.length(), block.citation()));
+        }
+        return Map.copyOf(blocks);
     }
 
     /** A scalar entry (stamp animation counts). */
     public static int scalar(String name) {
-        Block block = block(name);
+        Block block = Objects.requireNonNull(BLOCKS.get(name), () -> "No special-stage scalar " + name);
         if (!block.file().equals("-")) throw new IllegalStateException(name + " is a data block");
         return block.offset();
     }

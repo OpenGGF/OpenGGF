@@ -69,6 +69,8 @@ final class CdSpecialAnimationScripts {
             if (Integer.compareUnsigned(current.count(), frame) <= 0) frame = 0;
         }
 
+        int currentMapping() { return script.frames()[frame]; }
+
         Snapshot capture() { return new Snapshot(anim, frame, time, script); }
         void restore(Snapshot s) {
             anim = s.anim();

@@ -3,6 +3,7 @@ package com.openggf.game.soniccd;
 import com.openggf.data.cd.Iso9660FileSystem;
 import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.objects.art.CdObjectTables;
 import com.openggf.game.soniccd.objects.common.CdPlcQueue;
 import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.game.timing.HardwareTimingService;
@@ -108,7 +109,7 @@ public final class CdLoadTiming {
      * and {@code LoadStageData} (r5/stage_data_load_1a.asm:19-29). Returns -1 for no queue;
      * the section loader can really queue list zero.
      */
-    static int levelStartPlc(byte[] file, CdStageCatalogue.Entry stage, int cameraX,
+    static int levelStartPlc(byte[] file, CdStageCatalogue.Entry stage, CdReleaseVariant variant, int cameraX,
                              boolean spawnModeSet, boolean titleCardAlreadyLoaded) {
         if (spawnModeSet) {
             CdStagePayload payload = stage.payload();
@@ -118,7 +119,7 @@ public final class CdLoadTiming {
                 // These Quartz loaders use only the level index, even though the stage has section tables.
                 // LoadStageData (r5/stage_data_load_1a.asm:19-29, r5/stage_data_load_3c.asm:19-29).
                 case R51A, R51C, R51D, R52A, R52C, R52D, R53C, R53D -> -1;
-                default -> sectionInitPlc(file, sectionRanges(payload), cameraX);
+                default -> sectionInitPlc(file, sectionRanges(payload, variant), cameraX);
             };
             if (sectionPlc >= 0) return sectionPlc;
         }
@@ -149,17 +150,15 @@ public final class CdLoadTiming {
             CdZone.PALMTREE_PANIC, "ppz", CdZone.COLLISION_CHAOS, "ccz", CdZone.TIDAL_TEMPEST, "ttz",
             CdZone.QUARTZ_QUADRANT, "qqz", CdZone.WACKY_WORKBENCH, "wwz", CdZone.STARDUST_SPEEDWAY, "ssz",
             CdZone.METALLIC_MADNESS, "mmz");
-    private static final java.util.Map<String, com.openggf.game.soniccd.objects.art.CdObjectTables> TABLES =
-            new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * The stage file offset of {@code SectionRanges} from the zone's object catalogue
      * ({@code object-catalogue-<zone>.tsv}), or -1 where the engine does not catalogue one for this stage.
      */
-    private static int sectionRanges(CdStagePayload payload) {
+    private static int sectionRanges(CdStagePayload payload, CdReleaseVariant variant) {
         String owner = SECTION_CATALOGUES.get(payload.stage().zone());
         if (owner == null) return -1;
-        var row = TABLES.computeIfAbsent(owner, com.openggf.game.soniccd.objects.art.CdObjectTables::load).row(payload);
+        var row = CdObjectTables.regional(owner).forRelease(variant).row(payload);
         Integer offset = row == null ? null : row.get("sectionRanges");
         return offset == null ? -1 : offset;
     }

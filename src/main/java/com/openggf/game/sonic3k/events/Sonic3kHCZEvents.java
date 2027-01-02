@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.rewind.RewindTransient;
@@ -558,6 +559,7 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
         if (!p1 && player.getCpuController() != null) {
             player.getCpuController().setController2SignedLocked(false);
         }
+        CutsceneControl.takingMovement(player);
         ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
         player.setAir(true);
         player.setRolling(false);

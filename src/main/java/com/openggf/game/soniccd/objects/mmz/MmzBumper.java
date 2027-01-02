@@ -54,7 +54,7 @@ public final class MmzBumper extends MmzObject implements TouchResponseProvider,
      * the bumper's bytes too, but their index ({@code object_index_1.asm:32}) starts a null object at $1D.
      */
     static boolean indexedIn(com.openggf.game.soniccd.CdStagePayload payload) {
-        return payload.stage().actNumber() == 3 && MmzObjectCatalogue.offset(payload, "bumperMappings") >= 0;
+        return payload.stage().actNumber() == 3 && MmzObjectCatalogue.has(payload, "bumperMappings");
     }
 
     /** {@link #indexedIn} for the loaded stage. */

@@ -71,8 +71,8 @@ class NativeBuildTests(unittest.TestCase):
                 launch.assert_called_once_with([graal / 'bin' / executable, '@' + str(argfile)], output)
 
     def test_all_release_targets_have_distinct_pinned_archives(self):
-        self.assertEqual({('Linux', 'x86_64'), ('Windows', 'AMD64'), ('Darwin', 'arm64')}, set(ASSETS))
-        self.assertEqual(3, len({name for name, _ in ASSETS.values()}))
+        self.assertEqual({('Linux', 'x86_64'), ('Linux', 'aarch64'), ('Windows', 'AMD64'), ('Darwin', 'arm64')}, set(ASSETS))
+        self.assertEqual(len(ASSETS), len({name for name, _ in ASSETS.values()}))
         for _, checksum in ASSETS.values(): self.assertRegex(checksum, r'^[0-9a-f]{64}$')
 
     def test_native_analysis_excludes_the_transitive_ffm_core(self):

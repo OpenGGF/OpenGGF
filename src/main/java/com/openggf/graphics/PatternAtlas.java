@@ -26,7 +26,7 @@ public class PatternAtlas {
     private static final Logger LOGGER = Logger.getLogger(PatternAtlas.class.getName());
 
     public static final int TILE_SIZE = Pattern.PATTERN_WIDTH;
-    private static final float UV_INSET_PIXELS = 0.01f;
+    static final float UV_INSET_PIXELS = 0.01f;
     private static final int MAX_ATLASES = 2;
     private static final int NATIVE_PATTERN_ID_MAX = 0x7FF;
     private static final int GOVERNED_RANGE_ALIGNMENT = 0x1000;
@@ -683,6 +683,18 @@ public class PatternAtlas {
 
     public Entry updatePatternHeadless(Pattern pattern, int patternId) {
         return cachePatternHeadless(pattern, patternId);
+    }
+
+    /** Copies a resident tile's 64 colour numbers, top row first. False when the ID has no tile. */
+    boolean copyTile(int patternId, byte[] out) {
+        Entry entry = getEntry(patternId);
+        if (entry == null || cpuPixels == null) return false;
+        byte[] page = cpuPixels[entry.atlasIndex()];
+        int from = (entry.tileY() * atlasWidth + entry.tileX()) * TILE_SIZE;
+        for (int row = 0; row < TILE_SIZE; row++, from += atlasWidth) {
+            System.arraycopy(page, from, out, row * TILE_SIZE, TILE_SIZE);
+        }
+        return true;
     }
 
     public Entry getEntry(int patternId) {

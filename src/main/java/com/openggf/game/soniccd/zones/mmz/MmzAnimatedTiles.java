@@ -1,13 +1,9 @@
 package com.openggf.game.soniccd.zones.mmz;
 
-import com.openggf.game.GameServices;
-import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
-import com.openggf.graphics.GraphicsManager;
-import com.openggf.graphics.PatternAtlasInternalAccess;
+import com.openggf.game.soniccd.zones.CdScriptedTiles;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
-import com.openggf.level.animation.AnimatedPatternManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,28 +41,25 @@ import java.util.function.BooleanSupplier;
  * fires on the first frame and shows its frame 1; {@code subq.b #1,timer; bpl} makes a reload value of N a period of
  * N+1 frames.
  */
-final class MmzAnimatedTiles implements AnimatedPatternManager {
+final class MmzAnimatedTiles extends CdScriptedTiles {
     private static final int TILE_BYTES = Pattern.PATTERN_SIZE_IN_ROM;
 
     private record Animator(boolean script, int table, int longs, int destTile, byte[][] frames, int[] lengths,
                             int[] picks, int reload) { }
 
-    private final Level level;
     private final List<Animator> animators = new ArrayList<>();
-    private final byte[] timers = new byte[8];                 // stage_anim_timers (Level/_Definitions.inc)
-    private final byte[] frames = new byte[8];                 // stage_anim_frames
     private int gatedSlot = -1;                                // anim_gate row: the call behind boss_door_flag
     private final BooleanSupplier bossDoor;                    // boss_door_flag
 
-    MmzAnimatedTiles(CdStagePayload payload, Level level, CdStageImage image) {
-        this(payload, level, image, () -> false);
+    MmzAnimatedTiles(Level level, CdStageImage image) {
+        this(level, image, () -> false);
     }
 
-    MmzAnimatedTiles(CdStagePayload payload, Level level, CdStageImage image, BooleanSupplier bossDoor) {
-        this.level = level;
+    MmzAnimatedTiles(Level level, CdStageImage image, BooleanSupplier bossDoor) {
+        super(level, 8);
         this.bossDoor = bossDoor;
         int highest = 0;
-        for (MmzCatalogue.Row row : MmzCatalogue.rows(payload)) {
+        for (MmzCatalogue.Row row : MmzCatalogue.rows(image)) {
             switch (row.kind()) {
                 case "anim_simple", "anim_script" -> {
                     Animator animator = read(image, row, row.kind().equals("anim_script"));
@@ -78,10 +71,11 @@ final class MmzAnimatedTiles implements AnimatedPatternManager {
             }
         }
         level.ensurePatternCapacity(highest);
+        for (Animator a : animators) addWindow(a.destTile(), a.longs() * 4 / TILE_BYTES);
     }
 
-    static boolean hasAnimation(CdStagePayload payload) {
-        return !MmzCatalogue.rows(payload, "anim_simple").isEmpty() || !MmzCatalogue.rows(payload, "anim_script").isEmpty();
+    static boolean hasAnimation(CdStageImage image) {
+        return !MmzCatalogue.rows(image, "anim_simple").isEmpty() || !MmzCatalogue.rows(image, "anim_script").isEmpty();
     }
 
     private static Animator read(CdStageImage image, MmzCatalogue.Row row, boolean script) {
@@ -114,58 +108,31 @@ final class MmzAnimatedTiles implements AnimatedPatternManager {
     public void update() {
         for (int slot = 0; slot < animators.size(); slot++) {
             // tst.b boss_door_flag ; beq run ; tst.b (a4) ; beq rts (stage_gfx_animate_3c.asm:46-51)
-            if (slot == gatedSlot && bossDoor.getAsBoolean() && frames[slot] == 0) return;
-            animate(slot, slot);
+            if (slot == gatedSlot && bossDoor.getAsBoolean() && steps[slot] == 0) return;
+            if (advance(slot)) publish(slot);
         }
     }
 
-    /** One AnimateTilesSimple / AnimateStageGfxScript call plus its DMA when it updated. */
-    private void animate(int animatorIndex, int slot) {
-        if (update(animatorIndex, slot)) upload(animators.get(animatorIndex), current(animatorIndex));
-    }
-
-    private final byte[][] shown = new byte[8][];
-
-    private byte[] current(int animatorIndex) {
-        return shown[animatorIndex];
+    @Override
+    protected byte[] frameData(int slot, int step) {
+        Animator a = animators.get(slot);
+        return a.frames()[a.script() ? a.picks()[step] : step];
     }
 
     /** Runs the timer/frame logic; returns true when the animator updated (the routines return d0 = 0). */
-    private boolean update(int animatorIndex, int slot) {
-        Animator a = animators.get(animatorIndex);
+    private boolean advance(int slot) {
+        Animator a = animators.get(slot);
         timers[slot]--;                                         // subq.b #1,(a2)
         if (timers[slot] >= 0) return false;                    // bpl: No update
-        int frame = (frames[slot] & 0xFF) + 1;                  // addq.b #1,d0
+        int frame = (steps[slot] & 0xFF) + 1;                  // addq.b #1,d0
         if (a.script()) {
             if (frame >= a.lengths().length) frame = 0;         // cmp.b (a1),d0 ; bcs (stage_gfx_animate_1a.asm:81-83)
             timers[slot] = (byte) a.lengths()[frame];           // move.b 2(a1,d0.w),(a2) (:89)
-            shown[animatorIndex] = a.frames()[a.picks()[frame]];
         } else {
             timers[slot] = (byte) a.reload();                   // move.b (a1),(a2) (stage_gfx_animate_1a.asm:147)
             if (frame >= a.frames().length) frame = 0;          // cmp.b 1(a1),d0 ; bcs (:151-153)
-            shown[animatorIndex] = a.frames()[frame];
         }
-        frames[slot] = (byte) frame;
+        steps[slot] = (byte) frame;
         return true;
-    }
-
-    /** The DMA: copy the art buffer to VRAM at the stage's destination (stage_gfx_animate_1a.asm:17-24). */
-    private void upload(Animator a, byte[] art) {
-        GraphicsManager graphics = GameServices.graphics();
-        boolean canUpdateTextures = graphics != null && graphics.isGlInitialized();
-        boolean batch = canUpdateTextures && PatternAtlasInternalAccess.beginEmbeddedBatch(graphics);
-        try {
-            for (int i = 0; i < art.length / TILE_BYTES; i++) {
-                int index = a.destTile() + i;
-                if (index >= level.getPatternCount()) continue;
-                Pattern pattern = level.getPattern(index);
-                byte[] tile = new byte[TILE_BYTES];
-                System.arraycopy(art, i * TILE_BYTES, tile, 0, TILE_BYTES);
-                pattern.fromSegaFormat(tile);
-                if (canUpdateTextures) graphics.updatePatternTexture(pattern, index);
-            }
-        } finally {
-            if (batch) graphics.endPatternAtlasBatch();
-        }
     }
 }

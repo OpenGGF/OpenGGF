@@ -2,6 +2,8 @@ package com.openggf.game.sonic2.scroll;
 
 import com.openggf.game.GameServices;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.FrameScrollAccumulator;
+import com.openggf.level.scroll.ScrollOutputRebuilder;
 import com.openggf.level.scroll.ScrollProjectionContext;
 import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.ScrollProjectionSource;
@@ -27,7 +29,7 @@ import com.openggf.level.scroll.compose.ScrollEffectComposer;
  * Earth edge has 3 rows (3, 5, 8 lines) plus a 16-line transition.
  * Sky is 3 rows of 128 lines each (far more than needed).
  */
-public class SwScrlDez extends AbstractZoneScrollHandler implements ScrollProjectionSource {
+public class SwScrlDez extends AbstractZoneScrollHandler implements ScrollProjectionSource, ScrollOutputRebuilder {
 
     private final ParallaxTables tables;
     private final BackgroundCamera bgCamera;
@@ -39,8 +41,7 @@ public class SwScrlDez extends AbstractZoneScrollHandler implements ScrollProjec
     // keyframe boundaries. See FrameScrollAccumulator for the same fix on cloud
     // layers; DEZ uses one shared anchor for all star words.
     private final int[] tempArray = new int[36];
-    private int starBaseFrame;
-    private boolean starBaseFrameSet = false;
+    private final FrameScrollAccumulator starFrames = new FrameScrollAccumulator(1, 1);
 
     // Row heights from ROM ($D48A)
     // Default values matching the disassembly
@@ -62,6 +63,7 @@ public class SwScrlDez extends AbstractZoneScrollHandler implements ScrollProjec
 
     private final ScrollEffectComposer composer = new ScrollEffectComposer();
     private int shakeTimer = -1;
+    private boolean publishedShake;
     private int shakeOffsetX;
     private int shakeOffsetY;
 
@@ -94,6 +96,37 @@ public class SwScrlDez extends AbstractZoneScrollHandler implements ScrollProjec
                        int frameCounter,
                        int actId) {
 
+        starFrames.valueAt(frameCounter);
+        // The zero tick still draws a ripple. After it, the timer alone cannot
+        // distinguish that final picture from the following quiet frame.
+        publishedShake = shakeTimer >= 0;
+        rebuildOutput(horizScrollBuf, cameraX, cameraY, frameCounter, actId);
+        if (publishedShake) {
+            shakeTimer--;
+            if (shakeTimer < 0 && GameServices.gameStateOrNull() != null) {
+                GameServices.gameStateOrNull().setScreenShakeActive(false);
+            }
+        }
+    }
+
+    private record State(int timer, boolean publishedShake, FrameScrollAccumulator.State stars) { }
+
+    @Override
+    public Object captureRewindState() {
+        return new State(shakeTimer, publishedShake, starFrames.capture());
+    }
+
+    @Override
+    public void restoreRewindState(Object state) {
+        if (state instanceof State saved) {
+            shakeTimer = saved.timer;
+            publishedShake = saved.publishedShake;
+            starFrames.restore(saved.stars);
+        }
+    }
+
+    @Override
+    public void rebuildOutput(int[] horizScrollBuf, int cameraX, int cameraY, int frameCounter, int actId) {
         resetScrollTracking();
         composer.reset();
         shakeOffsetX = 0;
@@ -106,7 +139,7 @@ public class SwScrlDez extends AbstractZoneScrollHandler implements ScrollProjec
         int effectiveBgY = bgCamera != null
                 ? bgCamera.getBgYPos() & 0xFFFF
                 : vscrollFactorBG & 0xFFFF;
-        if (shakeTimer >= 0) {
+        if (publishedShake) {
             int rippleIndex = frameCounter & 0x3F;
             shakeOffsetY = tables != null ? tables.getRippleSigned(rippleIndex) : 0;
             shakeOffsetX = tables != null ? tables.getRippleSigned(rippleIndex + 1) : 0;
@@ -121,10 +154,6 @@ public class SwScrlDez extends AbstractZoneScrollHandler implements ScrollProjec
             // parallax visibly distorts while the final boss explodes; that distortion is
             // the behaviour to reproduce. Only the Vscroll factors and the camera copies
             // (above) take the shake.
-            shakeTimer--;
-            if (shakeTimer < 0 && GameServices.gameStateOrNull() != null) {
-                GameServices.gameStateOrNull().setScreenShakeActive(false);
-            }
         } else {
             composer.setVscrollFactorBG((short) effectiveBgY);
         }
@@ -136,7 +165,7 @@ public class SwScrlDez extends AbstractZoneScrollHandler implements ScrollProjec
         // The disassembly writes Camera_BG_Y_pos to Vscroll_Factor_BG directly
 
         // ==================== Step 2: Update TempArray ====================
-        updateTempArray(cameraX, frameCounter);
+        updateTempArray(cameraX, starFrames.currentValue());
 
         // ==================== Step 3: Fill hscroll buffer ====================
         fillScrollBuffer(composer, rowHeights, tempArray, cameraX, effectiveBgY);
@@ -158,17 +187,7 @@ public class SwScrlDez extends AbstractZoneScrollHandler implements ScrollProjec
      * 6. Word 32: addq.w #1
      * 7. Words 33-35: Camera_X_pos (sky, static)
      */
-    private void updateTempArray(int cameraX, int frameCounter) {
-        // Anchor the star accumulators on the first frame so their value counts
-        // frames since the counters were zeroed (ROM clears TempArray at load),
-        // independent of the update-call count. frames-1 offset reproduces the
-        // "one increment on the first sampled frame" (increment-then-read).
-        if (!starBaseFrameSet) {
-            starBaseFrame = frameCounter - 1;
-            starBaseFrameSet = true;
-        }
-        int frames = frameCounter - starBaseFrame;
-
+    private void updateTempArray(int cameraX, int frames) {
         // Word 0: static with camera
         tempArray[0] = cameraX & 0xFFFF;
 

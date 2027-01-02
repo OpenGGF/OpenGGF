@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.CharacterKey;
@@ -870,7 +871,7 @@ public class HczEndBossInstance extends AbstractBossInstance
         if (main != null) {
             main.clearLogicalInputState();
             main.setForcedInputMask(0);
-            terminalInputOwners.acquire(main).setControlLocked(true);
+            CutsceneControl.lockInput(terminalInputOwners.acquire(main));
             ObjectControlState.nativeBit7FullControl().applyTo(main);
         }
         if (sidekick != null) {
@@ -881,7 +882,7 @@ public class HczEndBossInstance extends AbstractBossInstance
                 sidekick.getCpuController().clearController2LogicalLatch();
                 sidekick.getCpuController().setController2SignedLocked(true);
             } else {
-                terminalInputOwners.acquire(sidekick).setControlLocked(true);
+                CutsceneControl.lockInput(terminalInputOwners.acquire(sidekick));
             }
         }
         restoreNativeTerminalControl(main);

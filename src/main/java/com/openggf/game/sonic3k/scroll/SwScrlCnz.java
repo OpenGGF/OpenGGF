@@ -6,6 +6,7 @@ import com.openggf.camera.Camera;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.runtime.CnzZoneRuntimeState;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.MovingBackgroundWindow;
 import com.openggf.level.scroll.ScrollOutputRebuilder;
 import com.openggf.level.scroll.compose.DeformationPlan;
 import com.openggf.level.scroll.compose.ScrollEffectComposer;
@@ -128,6 +129,13 @@ public class SwScrlCnz extends AbstractZoneScrollHandler
         vscrollFactorBG = composer.getVscrollFactorBG();
         minScrollOffset = composer.getMinScrollOffset();
         maxScrollOffset = composer.getMaxScrollOffset();
+    }
+
+    @Override
+    public int getBgPeriodWidth() {
+        // CNZ1BGE_Boss (sonic3k.asm:107549-107558) streams columns through
+        // the room. Only its vertical band loops. The ordinary sky repeats.
+        return shouldUseBossScroll() ? MovingBackgroundWindow.width() : super.getBgPeriodWidth();
     }
 
     @Override

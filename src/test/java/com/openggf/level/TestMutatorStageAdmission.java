@@ -10,8 +10,10 @@ import com.openggf.game.sonic3k.*;
 import com.openggf.game.sonic3k.objects.*;
 import com.openggf.level.objects.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.tests.LevelMutatorTestWorld;
 import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.*;
 import java.util.List;
 import java.util.Set;
@@ -45,7 +47,10 @@ class TestMutatorStageAdmission {
     @Test void sonic3kGiantRingDenialLeavesFormationAndPlayerUntouched() {
         var services = new Services(new Sonic3kGameModule());
         services.policy(NO_ENTRY);
-        var player = player();
+        var player = spy(new TestablePlayableSprite("sonic", (short) 0, (short) 0));
+        player.setCentreX((short) 160);
+        player.setCentreY((short) 112);
+        doReturn(50).when(player).getRingCount();
         var ring = BoundMutatorObjectTestAccess.construct(services,
                 () -> new Sonic3kSSEntryRingObjectInstance(new ObjectSpawn(160,112,0x85,0,0,false,112)));
         for (int frame=1; frame<=45; frame++) ring.update(frame, player);
@@ -53,9 +58,12 @@ class TestMutatorStageAdmission {
         assertEquals(0, services.sounds);
         verify(player, never()).setHidden(anyBoolean());
         verify(player, never()).applyObjectControlState(any());
+        assertFalse(CutsceneControl.active(player));
         services.policy(LevelMutatorPolicy.STOCK);
         ring.update(46, player);
         verify(player).setHidden(true);
+        assertTrue(player.isObjectControlled());
+        assertTrue(CutsceneControl.active(player));
         assertEquals(1, services.sounds);
         services.policy(NO_ENTRY);
         for (int frame=47; frame<180; frame++) {

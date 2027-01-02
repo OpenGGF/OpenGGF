@@ -3,6 +3,7 @@ package com.openggf.game.soniccd;
 import com.openggf.game.timing.DiscWorkRole;
 import com.openggf.data.Rom;
 import com.openggf.game.GameDataSource;
+import com.openggf.game.soniccd.audio.CdCddaPlayer;
 import com.openggf.game.soniccd.media.CdProgramAssets;
 import com.openggf.game.timing.HardwareSubmissionFingerprint;
 
@@ -14,14 +15,14 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Session source for one user-supplied Sonic CD disc. It has no cartridge ROM:
- * every runtime byte is read from the disc's ISO file system through
- * {@link CdProgramAssets}. Assets are addressed by their ISO names
- * ({@code R11A__.MMD;1}), which are the {@link CdNativeFile} names.
+ * The played disc owns the session, identity and all ISO files, including the PCM banks and
+ * movies. Only the Red Book transport may read a second, independently verified disc.
  */
 public final class CdDiscDataSource implements GameDataSource, java.io.Closeable {
     private final CdProgramAssets assets;
     private final String identity;
+    private CdDiscDataSource soundtrack;
+    private volatile boolean musicReadFailed;
 
     private CdDiscDataSource(CdProgramAssets assets) {
         this.assets = assets;
@@ -47,6 +48,42 @@ public final class CdDiscDataSource implements GameDataSource, java.io.Closeable
 
     public CdProgramAssets assets() {
         return assets;
+    }
+
+    /** Transfer ownership of the checked music disc before handing the session to the game. */
+    public void attachSoundtrack(CdDiscDataSource source) {
+        if (source == this || soundtrack != null || source.soundtrack != null
+                || source.assets.retailRelease().isEmpty()) {
+            throw new IllegalArgumentException("Expected one independent retail soundtrack");
+        }
+        soundtrack = source;
+    }
+
+    private CdDiscDataSource musicDisc() {
+        return soundtrack == null || musicReadFailed ? this : soundtrack;
+    }
+
+    /** For music-only cue selection. The game still runs with {@link #variant()}. */
+    public CdReleaseVariant soundtrackVariant() { return musicDisc().variant(); }
+
+    public CdCddaPlayer.TrackSource audioTracks() {
+        return new CdCddaPlayer.TrackSource() {
+            @Override public long programFrames(int track) { return musicDisc().assets.audioTrackFrames(track); }
+            @Override public byte[] readFrames(int track, long firstFrame, int count) throws IOException {
+                return musicDisc().assets.readAudioFrames(track, firstFrame, count);
+            }
+            @Override public boolean fallBackToGame() {
+                if (musicDisc() == CdDiscDataSource.this) return false;
+                musicReadFailed = true;
+                return true;
+            }
+        };
+    }
+
+    /** The release belongs to this session, never to the process or a file name. */
+    public CdReleaseVariant variant() {
+        return assets.retailRelease().orElseThrow(() ->
+                new IllegalStateException("Gameplay requires a verified Sonic CD disc")).variant();
     }
 
     /** Read-only disc identity check before a stage readiness replay starts. */
@@ -94,6 +131,8 @@ public final class CdDiscDataSource implements GameDataSource, java.io.Closeable
 
     @Override
     public void close() throws IOException {
-        assets.close();
+        try (var music = soundtrack) {
+            assets.close();
+        }
     }
 }

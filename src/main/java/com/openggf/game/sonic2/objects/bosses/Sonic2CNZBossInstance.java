@@ -2,19 +2,22 @@ package com.openggf.game.sonic2.objects.bosses;
 
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.resources.Sonic2PlcRequests;
+import com.openggf.game.sonic2.Sonic2LevelEventManager;
 import com.openggf.game.sonic2.events.Sonic2CNZEvents;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectServices;
-import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.SupplementalHurtTouchRegions;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseResult;
@@ -46,7 +49,7 @@ import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
  * - A: Flee off-screen
  */
 public class Sonic2CNZBossInstance extends AbstractBossInstance
-        implements SpawnRewindRecreatable, ObjectVisualFacing.Source, SupplementalHurtTouchRegions {
+        implements RewindRecreatable, ObjectVisualFacing.Source, SupplementalHurtTouchRegions {
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // This routine owns bit 0: its target/turn and escape code set it for logical right.
         return (state.renderFlags & 1) != 0 ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;
@@ -111,8 +114,8 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     private static final int FRAME_GENERATOR_RIGHT = 3;     // Right generator arm
     private static final int FRAME_ELECTRODE_SMALL = 4;     // Electrode piece
     private static final int FRAME_ELECTRODE_EXTENDED = 5;  // Electrode extended
-    private static final int FRAME_PROPELLER_1 = 6;         // Propeller frame 1
-    private static final int FRAME_PROPELLER_2 = 7;         // Propeller frame 2
+    private static final int FRAME_FACE = 6;
+    private static final int FRAME_BURNT = 11;
     // Electricity frames (these are overlays, not replacements).
     private static final int FRAME_ELEC_LOWER_1 = 0x0C;
     private static final int FRAME_ELEC_LOWER_2 = 0x0D;
@@ -122,12 +125,22 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     private static final int FRAME_ZAP_WIDE_3 = 0x11;
 
     // Animation IDs (ROM: Ani_obj51)
-    private static final int ANIM_FACE_NORMAL = 8;
+    private static final int ANIM_NO_OVERLAY = 8;
     private static final int ANIM_LOWER_COLLISION = 4;
     private static final int ANIM_HURT = 6;
     private static final int ANIM_LAUGH = 5;
     private static final int ANIM_ZAP_MODE = 9;
-    private static final int ANIM_DEFEATED = 3;
+    private static final int ANIM_FACE_NORMAL = 3;
+
+    // Ani_obj51 (s2.asm:67279-67308), only the scripts used by sub4.
+    private static final int[][] FACE_SCRIPTS = {
+            null, null, null,
+            {7, 6, 7, 0xFF},
+            null,
+            {7, 8, 9, 8, 9, 8, 9, 8, 9, 0xFD, 3},
+            {7, 10, 10, 10, 10, 10, 10, 10, 0xFD, 3}
+    };
+    private int faceFrame;
 
     // Boss global position (shared via Boss_X_pos / Boss_Y_pos in ROM)
     private int bossXPos;
@@ -212,6 +225,15 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     }
 
     @Override
+    public Sonic2CNZBossInstance recreateForRewind(RewindRecreateContext context) {
+        // The event handler owns the captured wall positions. Reuse it without
+        // replaying arena entry, which would also reset the camera and music.
+        var events = context.levelEventManager() instanceof Sonic2LevelEventManager manager
+                ? manager.getCnzEvents() : null;
+        return new Sonic2CNZBossInstance(context.spawn(), events);
+    }
+
+    @Override
     protected void initializeBossState() {
         // ROM: move.w #$2A46,x_pos(a0) / move.w #$654,y_pos(a0)
         state.x = INITIAL_X;
@@ -254,6 +276,7 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
         rightGenY = leftGenY = state.y;
 
         // Initialize animation array (ROM: loc_319D6)
+        faceFrame = FRAME_FACE;
         bossAnimArray = new int[]{
                 8, 0,  // Entry 0: anim=8, frame=0
                 1, 0,  // Entry 1: anim=1, frame=0
@@ -309,10 +332,7 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     @Override
     protected void onHitTaken(int remainingHits) {
         if (hard && remainingHits == 1) finalBall = FinalBall.ARMED;
-        // Set hurt animation
-        if (state.invulnerabilityTimer == getInvulnerabilityDuration() - 1) {
-            bossAnimArray[6] = ANIM_HURT;
-        }
+        // loc_31C92 reads the timer after the hit handler's decrement.
     }
 
     @Override
@@ -364,8 +384,8 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
             }
         }
 
-        // Dispatch by boss_routine
-        switch (state.routine) {
+        int routine = state.routine;
+        switch (routine) {
             case ROUTINE_PATROL -> updatePatrol(player);
             case ROUTINE_POST_TRIGGER -> updatePostTrigger();
             case ROUTINE_VERTICAL_DROP -> updateVerticalDrop();
@@ -384,7 +404,7 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
         }
 
         alignGeneratorPositions();
-        updateFaceAnimation(player);
+        updateFaceAnimation(routine, player);
         updateClawFrames();
     }
 
@@ -507,7 +527,7 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
 
     private void beginBallCharge(int collisionX) {
         state.routine = ROUTINE_POST_TRIGGER;
-        bossAnimArray[0] = ANIM_FACE_NORMAL;
+        bossAnimArray[0] = ANIM_NO_OVERLAY;
         bossAnimArray[3] = 0;  // Close the claws until the ball is released
         bossAnimArray[9] = 0;
         bossCollisionRoutine = COLLISION_OFF;
@@ -706,9 +726,9 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
             state.yVel = 0;
             state.routine = ROUTINE_DEFEAT_BOUNCE;
 
-            // Set animation to defeated face
-            bossAnimArray[6] = ANIM_DEFEATED;
-            bossAnimArray[0] = ANIM_FACE_NORMAL;
+            // loc_31D7E selects normal but does not run AnimateBoss until flight.
+            Sonic2BossAnimation.select(bossAnimArray, 6, ANIM_FACE_NORMAL);
+            bossAnimArray[0] = ANIM_NO_OVERLAY;
 
             bossCountdown = -0x12;
         }
@@ -846,17 +866,51 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
         if (rightGenY >= GENERATOR_FLOOR_Y) rightGenYVel = 0;
     }
 
-    /**
-     * ROM: loc_31C92 - Face animation based on hit/player hurt.
-     */
-    private void updateFaceAnimation(AbstractPlayableSprite player) {
-        // Check if player is hurt (ROM checks routine == 4)
-        if (player.getYSpeed() > 0 && player.getAir() && !player.isJumping()) {
-            int currentAnim = bossAnimArray[6] & 0x0F;
-            if (currentAnim != ANIM_HURT) {
-                bossAnimArray[6] = (bossAnimArray[6] & 0xF0) | ANIM_LAUGH;
-            }
+    @Override
+    protected void updateOwnerManagedChildren(int vIntRunCount, PlayableEntity player) {
+        // The killing touch defers updateBossLogic. loc_31C08 still runs the
+        // combat face once before the first explosion on the following pass.
+        if (state.routine == ROUTINE_DEFEAT_EXPLODE && bossCountdown == DEFEAT_TIMER_START
+                && !GameplayRunRouting.usesPublishedRacingBehaviour(services())) {
+            animateCombatFace((AbstractPlayableSprite) player);
         }
+    }
+
+    private void updateFaceAnimation(int routine, AbstractPlayableSprite player) {
+        if (GameplayRunRouting.usesPublishedRacingBehaviour(services())) {
+            // Published races always showed the two normal frames on the VInt clock.
+            if (player != null && player.getYSpeed() > 0 && player.getAir() && !player.isJumping()) {
+                Sonic2BossAnimation.select(bossAnimArray, 6, ANIM_LAUGH);
+            }
+            faceFrame = FRAME_FACE + ((lastVIntRunCount >> 3) & 1);
+            return;
+        }
+        // loc_31D5C (s2.asm:66943-66962) writes sub4_mapframe directly via
+        // collision_property. Neither the explosions nor the bounce run AnimateBoss.
+        if (routine == ROUTINE_DEFEAT_EXPLODE) {
+            faceFrame = FRAME_BURNT;
+            return;
+        }
+        if (routine == ROUTINE_DEFEAT_BOUNCE) return;
+
+        // loc_31E2A runs only the animation on escape (s2.asm:67034-67054).
+        if (routine == ROUTINE_FLEE) {
+            faceFrame = Sonic2BossAnimation.advance(bossAnimArray, 6, FACE_SCRIPTS, faceFrame);
+        } else {
+            animateCombatFace(player);
+        }
+    }
+
+    private void animateCombatFace(AbstractPlayableSprite player) {
+        // loc_31C08 (s2.asm:66819-66824) calls loc_31C92 (s2.asm:66868-66893).
+        // fixBugs = 0 starts at $80 on the first hit, so 47 arrives 80 ticks late.
+        if (state.invulnerabilityTimer == CNZ_INVULNERABLE_DURATION - 1) {
+            Sonic2BossAnimation.select(bossAnimArray, 6, ANIM_HURT);
+        } else if ((bossAnimArray[6] & 15) != ANIM_HURT
+                && Sonic2BossAnimation.anyPlayerHurt(services(), player)) {
+            Sonic2BossAnimation.select(bossAnimArray, 6, ANIM_LAUGH);
+        }
+        faceFrame = Sonic2BossAnimation.advance(bossAnimArray, 6, FACE_SCRIPTS, faceFrame);
     }
 
     /**
@@ -1018,15 +1072,11 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
 
         boolean flipped = (state.renderFlags & 1) != 0;
 
-        // ROM: sub4_mapframe starts at frame 6 and animates to frame 7 on the 8-frame cadence.
-        int currentPropellerFrame = ((lastVIntRunCount >> 3) & 1) == 0
-                ? FRAME_PROPELLER_1 : FRAME_PROPELLER_2;
-
         // ROM renders 4 child sub-sprites at the boss position in this order:
         // (Rendering order matters for proper layering)
         // - sub2 = frame 5 (electrode extended; cycles frames 4,5 via Anim 1)
         // - sub3 = frame 1 (main body with Eggman)
-        // - sub4 = frame 6 (propeller; animates between frames 6,7)
+        // - sub4 = Eggman's face (frames 6-11)
         // - sub5 = frame 2 (generator arm; cycles frames 2,3 via Anim 2)
         //
         // Additionally, mainspr_mapframe holds the electricity overlay frame (or 0 for none)
@@ -1038,8 +1088,8 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
         // 2. Render sub3: main boss body (frame 1)
         renderer.drawFrameIndex(FRAME_BOSS_BODY, state.x, state.y, flipped, false);
 
-        // 3. Render sub4: propeller animation (frames 6-7)
-        renderer.drawFrameIndex(currentPropellerFrame, state.x, state.y, flipped, false);
+        // 3. Render sub4: Eggman's face
+        renderer.drawFrameIndex(faceFrame, state.x, state.y, flipped, false);
 
         // 4. Render sub5: the other claw, which drops off first
         renderer.drawFrameIndex(generatorFrame, leftGenX, leftGenY, flipped, false);

@@ -178,8 +178,8 @@ public final class ObjElectricBeams extends WwzObject implements ObjectVisualFac
         int zone = Math.min(timeZone(), 2);
         String[] beamColumns = {"beamColorsPast", "beamColorsPresent", "beamColorsFuture"};
         String[] backgroundColumns = {"beamBackgroundPast", "beamBackgroundPresent", "beamBackgroundFuture"};
-        int beams = WwzObjectCatalogue.offset(provider.payload(), beamColumns[zone]);
-        int backgrounds = WwzObjectCatalogue.offset(provider.payload(), backgroundColumns[zone]);
+        int beams = WwzObjectCatalogue.offset(provider.image(), beamColumns[zone]);
+        int backgrounds = WwzObjectCatalogue.offset(provider.image(), backgroundColumns[zone]);
         if (beams < 0 || backgrounds < 0) return;
         writeColor(BEAM_COLOR_LINE, BEAM_COLOR_BASE + mode, image.u16(beams + flash * 2));
         flash++;

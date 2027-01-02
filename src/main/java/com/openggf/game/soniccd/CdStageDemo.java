@@ -36,7 +36,7 @@ public enum CdStageDemo {
         // The first wait reads one sample and primes the queue. Each fast
         // decompression batch then costs one more read.
         // InitStageWaitForGfx (r4/main.asm:226-232, common/main.asm:255-261).
-        var entry = com.openggf.game.soniccd.level.CdStageCatalogue.entry(this);
+        var entry = image.entry();
         int cue = image.u8(entry.levelDataIndex() + 4);
         int drain = titleCard || cue == 0 ? 0
                 : com.openggf.game.soniccd.objects.common.CdPlcQueue.framesToDrain(

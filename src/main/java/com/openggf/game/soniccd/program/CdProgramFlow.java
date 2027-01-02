@@ -2,8 +2,8 @@ package com.openggf.game.soniccd.program;
 
 import com.openggf.game.soniccd.CdCommand;
 import com.openggf.game.soniccd.CdNativeProgram;
+import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdProgramCatalogue;
-import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.backupram.CdBackupRam;
 import com.openggf.game.soniccd.backupram.CdSaveVariables;
@@ -12,6 +12,7 @@ import com.openggf.game.soniccd.program.CdProgramRequest.SpecialStage;
 import com.openggf.game.soniccd.program.CdProgramRequest.SpecialStage.ReturnTo;
 import com.openggf.game.soniccd.special.CdSpecialStageEntry;
 import com.openggf.game.soniccd.special.CdSpecialStageResult;
+import com.openggf.game.soniccd.timetravel.CdTimeZone;
 import com.openggf.game.soniccd.program.CdProgramRequest.Route;
 import com.openggf.game.soniccd.program.CdProgramRequest.Stage;
 import com.openggf.game.soniccd.program.CdProgramRequest.StageSelect;
@@ -41,7 +42,6 @@ public final class CdProgramFlow {
     /** {@code .Demos} (IPX.asm:948-954); {@code moveq #(.DemosEnd-.Demos)/2-1,d1} is the last id. */
     private static final CdNativeProgram[] DEMOS = {CdNativeProgram.OPENING, CdNativeProgram.R11ADEMO,
             CdNativeProgram.SPECSTAGE, CdNativeProgram.R43CDEMO, CdNativeProgram.SPECSTAGE, CdNativeProgram.R82ADEMO};
-    private static final CdProgramCatalogue CATALOGUE = CdProgramCatalogue.forRelease(CdReleaseVariant.USA);
 
     private final List<CdStageSelection> selections;
     /** {@code R11SubCmds..R83SubCmds} (IPX.asm:651-704): [zone][act][present, past, good, bad] or [good, bad]. */
@@ -66,7 +66,7 @@ public final class CdProgramFlow {
     private int timeAttackLevel;
     private int lives;
     /** {@code TimeAttack .Selections} (IPX.asm:1245-1281): menu level to {@code StageSels} row, or {@code -n} for special stage n. */
-    private byte[] timeAttackSelections;
+    private final byte[] timeAttackSelections;
     // Per-run variables.
     private int zone;
     private int act;
@@ -77,15 +77,14 @@ public final class CdProgramFlow {
     /** {@code plcLoadFlags} bit 0 (Level/Main.asm:39-55): set once a run's first {@code LevelStart} reset lives and score. */
     private boolean levelLoaded;
 
-    public CdProgramFlow(List<CdStageSelection> selections, byte[] levelSubCmds) {
-        this.selections = List.copyOf(selections);
-        this.rounds = rounds(Objects.requireNonNull(levelSubCmds, "levelSubCmds"));
+    private CdProgramFlow(CdProgramData data) {
+        this.selections = CdStageSelection.read(data);
+        this.rounds = rounds(data.catalogue(), data.bytes("levelSubCmds"));
+        this.timeAttackSelections = data.bytes("timeAttackSelections");
     }
 
     public static CdProgramFlow read(CdProgramData data) {
-        CdProgramFlow flow = new CdProgramFlow(CdStageSelection.read(data), data.bytes("levelSubCmds"));
-        flow.timeAttackSelections = data.bytes("timeAttackSelections");
-        return flow;
+        return new CdProgramFlow(data);
     }
 
     /**
@@ -404,6 +403,21 @@ public final class CdProgramFlow {
         };
     }
 
+    /** Direct starts use the no-save campaign, including when a scene chooses a later act or period. */
+    Stage startDirectCampaign(CdStagePayload payload) {
+        campaignSaveEnabled = false;
+        timeAttackMode = false;
+        resetCampaign();
+        var stage = payload.stage();
+        zone = stage.zone().ordinal();
+        savedLevel = zone << 8;
+        act = stage.actNumber() - 1;
+        timeZone = CdTimeZone.of(stage.period()).nativeValue();
+        goodFuture = stage.period() == CdPeriod.GOOD_FUTURE;
+        route = Route.CAMPAIGN;
+        return new Stage(payload, route);
+    }
+
     public void deleteCampaignCheckpoint() {
         var previous = backupRam.readVariables();
         // Bit 6 exposes CONTINUE; the other bits include the Time Attack and bonus unlocks.
@@ -415,12 +429,16 @@ public final class CdProgramFlow {
 
     /** {@code NewGame}/{@code RunR1} (IPX.asm:162-174): clear the progress, write it, run act 1. */
     private Stage newGame() {
+        resetCampaign();
+        return runZone(0);
+    }
+
+    private void resetCampaign() {
         levelLoaded = false;                              // move.b d0,plcLoadFlags (IPX.asm:164)
         savedLevel = 0;
         goodFutures = 0;
         curSpecStage = 0;
         timeStones = 0;
-        return runZone(0);
     }
 
     /**
@@ -467,7 +485,7 @@ public final class CdProgramFlow {
         CdStagePayload payload = demo.payload();
         zone = com.openggf.game.soniccd.SonicCdZoneRegistry.zoneIndex(payload);
         act = payload.stage().actNumber() - 1;
-        goodFuture = payload.stage().period() == com.openggf.game.soniccd.CdPeriod.GOOD_FUTURE;
+        goodFuture = payload.stage().period() == CdPeriod.GOOD_FUTURE;
         timeZone = goodFuture ? CdStageResult.TIME_FUTURE : CdStageResult.TIME_PRESENT;
         levelLoaded = false;
         route = Route.ATTRACT_DEMO;
@@ -478,7 +496,7 @@ public final class CdProgramFlow {
         return new NotHosted(program, caller, new Title());
     }
 
-    private static CdStagePayload[][][] rounds(byte[] table) {
+    private static CdStagePayload[][][] rounds(CdProgramCatalogue catalogue, byte[] table) {
         if (table.length != 7 * (4 + 4 + 2)) throw new IllegalArgumentException("SubCmds table is 70 bytes");
         CdStagePayload[][][] out = new CdStagePayload[7][3][];
         int at = 0;
@@ -488,7 +506,7 @@ public final class CdProgramFlow {
                 out[z][a] = new CdStagePayload[count];
                 for (int i = 0; i < count; i++) {
                     CdCommand command = CdCommand.fromId(table[at++] & 0xFF);
-                    out[z][a][i] = CATALOGUE.stageForCommand(command).orElseThrow(() ->
+                    out[z][a][i] = catalogue.stageForCommand(command).orElseThrow(() ->
                             new IllegalStateException("SubCmds entry is not a stage: " + command));
                 }
             }

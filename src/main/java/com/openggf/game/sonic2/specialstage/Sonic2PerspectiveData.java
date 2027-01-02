@@ -111,12 +111,32 @@ public class Sonic2PerspectiveData {
 
         return new PerspectiveEntry(
             data[entryOffset] & 0xFF,         // x_base
-            data[entryOffset + 1],            // y_base (signed)
+            data[entryOffset + 1] & 0xFF,     // y_base
             data[entryOffset + 2] & 0xFF,     // x_radius
             data[entryOffset + 3] & 0xFF,     // y_radius
             data[entryOffset + 4] & 0xFF,     // angle_min
             data[entryOffset + 5] & 0xFF      // angle_max
         );
+    }
+
+    /**
+     * Where an object one step nearer than {@code depth} is, going by the entries there and one step
+     * behind. The table's first entry is as near as the ROM's screen needs; a wider one shows a little
+     * more. A radius is one over the distance, so its inverse falls evenly with the depth, and the
+     * middle moves in step with the radius.
+     *
+     * @return the object's x and y, then its shadow's
+     */
+    int[] nearer(int trackFrame, int depth, int angle, boolean trackFlipped) {
+        PerspectiveEntry first = readEntry(trackFrame, depth), second = readEntry(trackFrame, depth + 1);
+        double xRadius = 1 / (2.0 / first.xRadius - 1.0 / second.xRadius);
+        double yRadius = 1 / (2.0 / first.yRadius - 1.0 / second.yRadius);
+        double on = (yRadius - first.yRadius) / (first.yRadius - second.yRadius);
+        double x = first.xBase + (first.xBase - second.xBase) * on, y = first.yBase + (first.yBase - second.yBase) * on;
+        double right = TrigLookupTable.cosHex(angle) / 256.0 * xRadius, down = TrigLookupTable.sinHex(angle) / 256.0 * yRadius;
+        if (trackFlipped) x = 0x100 - x;
+        return new int[] {(int) Math.round(x + right), (int) Math.round(y + down),
+                (int) Math.round(x + right * 1.25), (int) Math.round(y + down * 1.25)};
     }
 
     /**
@@ -143,15 +163,8 @@ public class Sonic2PerspectiveData {
         public PerspectiveEntry(int xBase, int yBase, int xRadius, int yRadius,
                                int angleMin, int angleMax) {
             this.xBase = xBase;
-            // Sign-extend y_base if >= $48
-            if (yBase >= 0x48 && yBase < 0x80) {
-                this.yBase = yBase;
-            } else if ((yBase & 0x80) != 0) {
-                // Already negative in signed byte
-                this.yBase = yBase - 256;
-            } else {
-                this.yBase = yBase;
-            }
+            // A byte: bases above the screen are negative (loc_351F8, s2.asm:71113-71118)
+            this.yBase = (byte) yBase;
             this.xRadius = xRadius;
             this.yRadius = yRadius;
             this.angleMin = angleMin;
@@ -171,9 +184,8 @@ public class Sonic2PerspectiveData {
             }
 
             if (trackFlipped) {
-                // Invert angle range around $80
-                int invertedAngle = (0x100 - angle) & 0xFF;
-                return invertedAngle < angleMin || invertedAngle >= angleMax;
+                // The range mirrored left to right, in bytes (loc_35260, s2.asm:71162-71176)
+                return angle < (0x80 - angleMax & 0xFF) || angle >= (0x80 - angleMin & 0xFF);
             } else {
                 return angle < angleMin || angle >= angleMax;
             }

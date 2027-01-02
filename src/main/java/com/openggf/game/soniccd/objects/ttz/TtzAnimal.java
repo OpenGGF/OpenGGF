@@ -86,7 +86,7 @@ public final class TtzAnimal extends TtzObject
         originY = y;
         var provider = artProvider();
         if (provider != null) {
-            int table = TtzObjectCatalogue.offset(provider.payload(), "animalTiles");
+            int table = TtzObjectCatalogue.offset(provider.image(), "animalTiles");
             if (table >= 0) {
                 tileWord = provider.image().u16(table + (act() * 4 + timeZone()) * 2);
                 if (secondSpecies()) tileWord += 0x2000;

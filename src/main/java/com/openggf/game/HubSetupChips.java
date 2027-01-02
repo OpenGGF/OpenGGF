@@ -72,6 +72,10 @@ final class HubSetupChips {
             chips.add(new Chip(UiMessages.text("hub.chip.sonic_3_music"), true,
                     LaunchProfile.Row.SOUNDTRACK, UiMessages.text("hub.chip.sonic_3_music_summary")));
         }
+        if (profile.knucklesIntro() && profile.isVisibleInLaunchPanel(LaunchProfile.Row.KNUCKLES_INTRO, game)) {
+            chips.add(new Chip(UiMessages.text("hub.chip.knuckles_intro"), true,
+                    LaunchProfile.Row.KNUCKLES_INTRO, UiMessages.text("hub.chip.knuckles_intro_summary")));
+        }
         if (modCount > 0) {
             chips.add(new Chip(UiMessages.text("hub.chip.mods", java.util.Map.of("count", modCount)), false, null, UiMessages.text("hub.chip.mods_summary", java.util.Map.of("count", modCount))));
         }
@@ -194,6 +198,7 @@ final class HubSetupChips {
             case "WIDE_16_10" -> "16:10";
             case "WIDE_16_9" -> "16:9";
             case "ULTRA_21_9" -> "21:9";
+            case "FILL_SCREEN" -> UiMessages.text("settings.value.FILL_SCREEN");
             case "SUPER_32_9" -> "32:9";
             default -> "4:3";
         };

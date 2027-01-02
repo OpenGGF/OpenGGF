@@ -20,6 +20,10 @@
   "@menu.controls.keyboard": {
     "description": "Footer controls hint on the title menu when using keyboard or mouse."
   },
+  "menu.controls.touch": "TAP TO SELECT",
+  "@menu.controls.touch": {
+    "description": "Android title menu footer. Tap a menu item to select it."
+  },
   "menu.controls.gamepad": "{directions}  {confirm} SELECT  {back} BACK",
   "@menu.controls.gamepad": {
     "description": "Footer controls hint on the title menu when using a gamepad.",

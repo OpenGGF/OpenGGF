@@ -8,6 +8,7 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
                                 NativePlayerSpeedWords.Snapshot nativeSpeedWords,
                                 boolean timedDashReleased,
                                 boolean controllerCopyLocked,
+                                int cutsceneControl,
                                 RespawnEntryState respawnEntry,
                                 int ctrl2Held, int ctrl2Pressed)
         implements ObjectSubclassRewindExtra {
@@ -28,9 +29,11 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
         RespawnEntryState respawnEntry = captureRespawnEntry(cpu);
         int held = cpu == null ? 0 : cpu.getDiagnosticGeneratedHeldInput();
         int pressed = cpu == null ? 0 : cpu.getDiagnosticGeneratedPressedInput();
-        return pending == null && words == null && !released && !copyLocked && respawnEntry == null
+        return pending == null && words == null && !released && !copyLocked && player.controller.cutsceneControl == 0
+                && respawnEntry == null
                 && held == 0 && pressed == 0 ? null
-                : new PlayableEngineRewindExtra(pending, words, released, copyLocked, respawnEntry, held, pressed);
+                : new PlayableEngineRewindExtra(pending, words, released, copyLocked,
+                        player.controller.cutsceneControl, respawnEntry, held, pressed);
     }
 
     static ObjectSubclassRewindExtra pending(ObjectSubclassRewindExtra extra) {
@@ -42,6 +45,8 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
                 && extra instanceof PlayableEngineRewindExtra engine ? engine.nativeSpeedWords() : null);
         SpinDashState.restoreTimedRelease(player,
                 extra instanceof PlayableEngineRewindExtra engine && engine.timedDashReleased());
+        player.controller.cutsceneControl = extra instanceof PlayableEngineRewindExtra engine
+                ? engine.cutsceneControl() : 0;
         player.controller.restoreControllerCopyLock(
                 extra instanceof PlayableEngineRewindExtra engine && engine.controllerCopyLocked());
         var cpu = player.getCpuController();

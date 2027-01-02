@@ -102,8 +102,18 @@ MAP_ANCHORS = [
     ("MapSpr_Item", r"317c878f0004217c(00[0-9a-f]{6})0006", "Special Stage/Objects/Item/Main.asm", "ObjItem_Init"),
     ("MapSpr_Explosion", r"317c87ae0004217c(00[0-9a-f]{6})00067000", "Special Stage/Objects/Explosion/Main.asm", "ObjExplosion_Init"),
     ("MapSpr_Dust", r"317c87ae0004217c(00[0-9a-f]{6})0006317c00f00028", "Special Stage/Objects/Dust/Main.asm", "ObjDust_Init"),
-    ("SonicArt", r"2a2a2a2a(?!)", "Special Stage/Sub.asm", "SonicArt"),
 ]
+
+
+def mapping_tables(data: bytes):
+    """Resolve the sprite pointer graphs installed by the selected SPSS program."""
+    sub_hex = data.hex()
+    for name, pattern, asm_path, label in MAP_ANCHORS:
+        hits = {m[1] for m in re.finditer(pattern, sub_hex) if m.start() % 2 == 0}
+        require(len(hits) == 1, f"{name}: expected one installed address, got {len(hits)}")
+        offset = int(hits.pop(), 16) - SUB_ORIGIN
+        require(0 <= offset < len(data), f"{name}: outside the sub program")
+        yield name, offset, asm_path, label
 
 
 def short(asm_path):
@@ -183,15 +193,9 @@ def main():
     for stage in range(1, 9):
         add_chain([(l, incbin_path(data_text, l)) for l in (f"Pal_SS{stage}", f"Art_SS{stage}BG")],
                   SUB, STAGE_DATA_ASM, data_text, 2)
-    sub_hex = files[SUB].hex()
-    for name, pattern, asm_path, label in MAP_ANCHORS:
-        if name == "SonicArt":
-            continue
-        hits = [m for m in re.finditer(pattern, sub_hex) if m.start() % 2 == 0]
-        require(len(hits) >= 1 and len({h[1] for h in hits}) == 1, f"{name}: expected one installed address, got {len(hits)}")
-        address = int(hits[0][1], 16)
+    for name, offset, asm_path, label in mapping_tables(files[SUB]):
         asm_text = source.text(asm_path)
-        rows.append((name, SUB.split(";")[0], address - SUB_ORIGIN, 0,
+        rows.append((name, SUB.split(";")[0], offset, 0,
                      f"{label} ({short(asm_path)}:{line_of(asm_text, label)}) installs {name}"))
     # UFO paths (UFO/Main.asm:512-958): one block per UFO, consecutive in source order. The
     # UFOPATHNODE macro (UFO/Main.asm:506-508) is five dc.w words.

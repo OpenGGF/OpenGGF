@@ -264,7 +264,7 @@ public final class TtzBossEggman extends TtzBossPart implements TouchResponseAtt
         CdStageImage image = stageImage();
         if (image == null) return;
         while (true) {
-            int threshold = TtzBossCatalogue.bubbleThreshold(image, payload(), attacks);
+            int threshold = TtzBossCatalogue.bubbleThreshold(image, attacks);
             if (threshold < 0 || threshold < (byte) bubbles) return;   // bmi.s; cmp.b obj.var_2d,d0; blt.w
             attacks = (attacks + 1) & 0xFF;                             // sub_20C6A0
             routine = 0x16;
@@ -308,7 +308,7 @@ public final class TtzBossEggman extends TtzBossPart implements TouchResponseAtt
         CdStageImage image = stageImage();
         if (image == null) return;
         for (int i = 0; i < 4; i++) {
-            int[] launch = TtzBossCatalogue.missileLaunch(image, payload(), i);
+            int[] launch = TtzBossCatalogue.missileLaunch(image, i);
             int dx = launch[0];
             long speedX = launch[2];
             if (facing) {                                               // btst #0,obj.flags(a0); neg.w d1; neg.l d3
@@ -362,7 +362,7 @@ public final class TtzBossEggman extends TtzBossPart implements TouchResponseAtt
         if ((timer & 3) != 0) return;
         CdStageImage image = stageImage();
         if (image == null) return;
-        int[] offset = TtzBossCatalogue.explosionOffset(image, payload(), (timer >> 2) % 10);
+        int[] offset = TtzBossCatalogue.explosionOffset(image, (timer >> 2) % 10);
         explode(x + offset[0], y + offset[1]);
     }
 
@@ -383,7 +383,7 @@ public final class TtzBossEggman extends TtzBossPart implements TouchResponseAtt
         Camera camera = services().camera();
         CdStageImage image = stageImage();
         if (camera == null || image == null) return;
-        int stageRight = TtzBossCatalogue.stageRightBound(image, payload());
+        int stageRight = TtzBossCatalogue.stageRightBound(image);
         int right = (short) (camera.getMaxX() + 6);
         camera.setMaxX((short) right);                                  // addq.w #6,right_bound / target_right_bound
         if (stageRight > right) return;                                 // cmp.w right_bound,d1; ble.s loc_20C77A

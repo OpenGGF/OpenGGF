@@ -4,6 +4,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.game.sonic2.Sonic2Rng;
@@ -561,7 +562,12 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
 
     private void handleFace(AbstractPlayableSprite player) {
         handleHoveringAndHits();
-        if (player != null && player.isHurt()) {
+        // Obj89_Main_HandleFace (s2.asm:65160-65189), fixBugs = 0. Rewriting
+        // $31 every hurt tick holds the cursor until both players recover.
+        // The fixed branch latches the request once and laughs immediately.
+        if (GameplayRunRouting.usesPublishedRacingBehaviour(services())
+                ? player != null && player.isHurt()
+                : Sonic2BossAnimation.anyPlayerHurt(services(), player)) {
             bossAnim[3] = 0x31;
         }
         if (state.invulnerabilityTimer == getInvulnerabilityDuration() - 1) {
@@ -687,84 +693,12 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
     }
 
     private void animateBoss() {
-        int animIndex = 0;
         if (mainMapFrame != 0) {
-            animateBossEntry(0, frame -> mainMapFrame = frame);
-            animIndex = 1;
-        } else {
-            animIndex = 1;
+            mainMapFrame = Sonic2BossAnimation.advance(bossAnim, 0, ARZ_BOSS_ANIMS, mainMapFrame);
         }
-        animateBossEntry(animIndex, frame -> sub2MapFrame = frame);
-        animateBossEntry(animIndex + 1, frame -> sub3MapFrame = frame);
-        animateBossEntry(animIndex + 2, frame -> sub4MapFrame = frame);
-    }
-
-    private void animateBossEntry(int entryIndex, FrameSetter setter) {
-        if (entryIndex < 0 || entryIndex * 2 + 1 >= bossAnim.length) {
-            return;
-        }
-        int animIdByte = bossAnim[entryIndex * 2] & 0xFF;
-        int animId1 = (animIdByte >> 4) & 0xF;
-        int animId2 = animIdByte & 0xF;
-        int frameTimerByte = bossAnim[entryIndex * 2 + 1] & 0xFF;
-        int animFrame = (frameTimerByte >> 4) & 0xF;
-        int animTimer = frameTimerByte & 0xF;
-
-        if (animId1 != animId2) {
-            animFrame = 0;
-            animTimer = 0;
-        }
-
-        animTimer -= 1;
-        if (animTimer >= 0) {
-            storeBossAnim(entryIndex, animId2, animId2, animFrame, animTimer);
-            return;
-        }
-
-        int[] script = ARZ_BOSS_ANIMS[animId2];
-        int delay = script[0] & 0xFF;
-        int frameValue = script[1 + animFrame] & 0xFF;
-        if ((frameValue & 0x80) != 0) {
-            handleBossCommand(entryIndex, animId2, animFrame, delay, frameValue, script, setter);
-            return;
-        }
-        setter.set(frameValue & 0x7F);
-        animFrame += 1;
-        storeBossAnim(entryIndex, animId2, animId2, animFrame, delay);
-    }
-
-    private void handleBossCommand(int entryIndex, int animId, int animFrame, int delay,
-                                   int command, int[] script, FrameSetter setter) {
-        if (command == 0xFF) {
-            animFrame = 0;
-            int frameValue = script[1] & 0xFF;
-            setter.set(frameValue & 0x7F);
-            animFrame += 1;
-            storeBossAnim(entryIndex, animId, animId, animFrame, delay);
-            return;
-        }
-        if (command == 0xFE) {
-            state.routine += 2;
-            return;
-        }
-        if (command == 0xFD) {
-            int nextAnim = script[2 + animFrame] & 0xF;
-            storeBossAnim(entryIndex, animId, nextAnim, animFrame, delay);
-            return;
-        }
-        if (command == 0xFC) {
-            int newFrame = script[2 + animFrame] & 0xF;
-            int frameValue = script[1 + newFrame] & 0xFF;
-            setter.set(frameValue & 0x7F);
-            storeBossAnim(entryIndex, animId, animId, newFrame + 1, delay);
-        }
-    }
-
-    private void storeBossAnim(int entryIndex, int animIdHigh, int animIdLow, int animFrame, int animTimer) {
-        int packedAnimId = ((animIdHigh & 0xF) << 4) | (animIdLow & 0xF);
-        bossAnim[entryIndex * 2] = packedAnimId & 0xFF;
-        int packedFrame = ((animFrame & 0xF) << 4) | (animTimer & 0xF);
-        bossAnim[entryIndex * 2 + 1] = packedFrame & 0xFF;
+        sub2MapFrame = Sonic2BossAnimation.advance(bossAnim, 2, ARZ_BOSS_ANIMS, sub2MapFrame);
+        sub3MapFrame = Sonic2BossAnimation.advance(bossAnim, 4, ARZ_BOSS_ANIMS, sub3MapFrame);
+        sub4MapFrame = Sonic2BossAnimation.advance(bossAnim, 6, ARZ_BOSS_ANIMS, sub4MapFrame);
     }
 
     private void spawnPillars() {
@@ -896,11 +830,6 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
         int screenY = state.y - camera.getY();
         return screenX >= -64 && screenX <= camera.getWidth() + 64
                 && screenY >= -64 && screenY <= camera.getHeight() + 64;
-    }
-
-    @FunctionalInterface
-    private interface FrameSetter {
-        void set(int frame);
     }
 
     @Override

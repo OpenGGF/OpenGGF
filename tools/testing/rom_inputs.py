@@ -9,9 +9,9 @@ validation simplification (ordinary focused tests without hand-assembled flags).
 Sonic CD's disc is a CHD of a few hundred megabytes, too large to hash on every
 queued launch. It is recognised by its CHD v5 header instead: the tag and the
 header's raw-data SHA-1, which chdman computes over the decoded disc. That key
-only selects the file; the runtime's whole-disc check against the USA release's
-Redump record (CdHostedMedia.openVerified) stays the authority, so a CHD with a
-forged header is still refused when a test opens it. Origin: 2026-11-15 default
+only selects the default file. The runtime checks all tracks and requires a
+matching retail header (CdHostedMedia.openVerified). The committed replays
+additionally require the USA release. Origin: 2026-11-15 default
 Sonic CD disc for queued tests.
 """
 import hashlib

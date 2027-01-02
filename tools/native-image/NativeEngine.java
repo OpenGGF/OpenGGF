@@ -8,6 +8,8 @@ import com.openggf.tools.NativeModRegistrationProbe;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static com.openggf.platform.gl.GL.*;
+
 /** Default native launcher with mandatory retention audit and bounded qualification commands. */
 public final class NativeEngine {
     public static void main(String[] args) throws Exception {
@@ -19,6 +21,14 @@ public final class NativeEngine {
             System.setProperty("org.lwjgl.librarypath", root.toString());
         if (System.getProperty("openggf.installDir") == null)
             System.setProperty("openggf.installDir", root.toString());
+        if (args.length == 2 && args[0].equals("--check-update-package")) {
+            com.openggf.desktop.update.UpdateInstaller.checkPackage(Path.of(args[1]));
+            return;
+        }
+        if (args.length == 1 && args[0].equals("--finish-update")) {
+            com.openggf.desktop.update.UpdateInstaller.main(new String[0]);
+            return;
+        }
         boolean preview = args.length == 1 && args[0].equals("--stageplay-preview");
         try (var input = NativeEngine.class.getResourceAsStream("/native-mod-members.tsv")) {
             if (input == null) throw new IllegalStateException("Native retention contract missing");
@@ -70,6 +80,10 @@ public final class NativeEngine {
                     java.util.Arrays.copyOfRange(args, 1, args.length));
             return;
         }
+        if (args.length == 2 && args[0].equals("--check-graphics")) {
+            checkGraphics(args[1]);
+            return;
+        }
         if (args.length == 2 && args[0].equals("--check-engine")) {
             com.openggf.ExperimentalEngineBootCheck.verify(args[1]);
             return;
@@ -86,12 +100,31 @@ public final class NativeEngine {
             return;
         }
         if (args.length != 0) throw new IllegalArgumentException(
-                "Expected: [--audit | --check-mods [owner-id] | --check-engine owner-id | --check-gameplay ..."
+                "Expected: [--audit | --check-graphics desktop|es | --check-mods [owner-id] | --check-engine owner-id | --check-gameplay ..."
                         + " | --check-rewind game media [input.bk2] | --benchmark-gameplay ..."
                         + " | --check-marketplace [--site https-url] [mod-id]"
                         + " | --check-online-mods | --check-catalogue directory-or-https-url public-key.der"
                         + " | --check-master-discovery host [dns://resolver:port]]");
         Engine.main(args);
+    }
+
+    /** Open the game's window from the extracted package. No media, sound or online services. */
+    private static void checkGraphics(String expected) {
+        try (var window = new com.openggf.desktop.DesktopHost().openWindow("OpenGGF", 640, 480,
+                new com.openggf.platform.HostWindow.Events() {})) {
+            window.show();
+            var gl = com.openggf.platform.gl.GL.driver();
+            System.out.println("Graphics: " + gl.glGetString(GL_VERSION) + " / " + gl.glGetString(GL_RENDERER));
+            gl.glClearColor(1, 0, 1, 1);
+            gl.glClear(GL_COLOR_BUFFER_BIT);
+            if (!expected.equals(gl.isEmbedded() ? "es" : "desktop"))
+                throw new IllegalStateException("Expected graphics API " + expected);
+            var pixel = java.nio.ByteBuffer.allocateDirect(4);
+            gl.glReadPixels(0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+            if (gl.glGetError() != 0 || pixel.get(0) != -1 || pixel.get(1) != 0 || pixel.get(2) != -1)
+                throw new IllegalStateException("Window framebuffer readback failed");
+            window.swapBuffers();
+        }
     }
 
     private static void configureTestCatalogue(String source, Path publicKey) throws Exception {

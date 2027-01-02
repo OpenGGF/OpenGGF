@@ -297,10 +297,13 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
         if (!ownsActiveRuntime()) return;
         AbstractPlayableSprite player = spriteManager().getMainPlayable();
         if (player == null) return;
+        // FBZ1_ScreenEvent / loc_529EE and FBZ2SE_Normal / loc_530AC
+        // (sonic3k.asm:108223,108875,109393,109661) read the same primary routine.
+        boolean dying = levelEventDying(player);
         if (act == 0) {
-            boolean normalDyingReturn = player.getDead() && !eventsFg5
+            boolean normalDyingReturn = dying && !eventsFg5
                     && backgroundRedrawDirection == RedrawDirection.NONE;
-            updateAct1Frame(player.getCentreX(), player.getCentreY(), player.getDead(), frameCounter);
+            updateAct1Frame(player.getCentreX(), player.getCentreY(), dying, frameCounter);
             if (!normalDyingReturn && ownsActiveRuntime())
                 publishDeformation(levelManager().getFrameCounter(), camera().getXCopy(), camera().getYCopy());
             return;
@@ -322,11 +325,11 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
         bossForegroundVScroll = (short) (camera().getYCopy() + screenShake.offset());
         camera().setYCopy((short) bossForegroundVScroll);
         applyRuntimeCopies(updateAct2ScreenEvent(player.getCentreX(), player.getCentreY(),
-                player.getDead(), camera().getX()));
-        boolean dyingNormalReturn = player.getDead()
+                dying, camera().getX()));
+        boolean dyingNormalReturn = dying
                 && act2ForegroundStage == 0
                 && (bossBackgroundStage == 0 || bossBackgroundStage == 4);
-        updateAct2BackgroundEvent(player.getCentreX(), player.getCentreY(), player.getDead());
+        updateAct2BackgroundEvent(player.getCentreX(), player.getCentreY(), dying);
         if (!dyingNormalReturn && bossBackgroundStage != 16) {
             publishDeformation(levelManager().getFrameCounter(), camera().getXCopy(), camera().getYCopy());
         }

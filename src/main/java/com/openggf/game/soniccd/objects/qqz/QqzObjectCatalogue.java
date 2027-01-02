@@ -1,6 +1,8 @@
 package com.openggf.game.soniccd.objects.qqz;
 
 import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.level.CdStageTables;
 import com.openggf.game.soniccd.objects.art.CdObjectTables;
 
 /**
@@ -8,12 +10,17 @@ import com.openggf.game.soniccd.objects.art.CdObjectTables;
  * {@code tools/soniccd/object_catalogue_qqz.py}). Owned by the Quartz Quadrant object lane.
  */
 public final class QqzObjectCatalogue {
-    private static final CdObjectTables TABLES = CdObjectTables.load("qqz");
+    private static final CdStageTables<CdObjectTables> TABLES = CdObjectTables.regional("qqz");
 
     private QqzObjectCatalogue() { }
 
     /** The stage's offset for {@code column}, or -1 where the stage has no such table. */
-    public static int offset(CdStagePayload payload, String column) {
-        return TABLES.offset(payload, column);
+    public static int offset(CdStageImage image, String column) {
+        return image == null ? -1 : TABLES.forRelease(image.variant()).offset(image.payload(), column);
+    }
+
+    /** The regional generator checks table presence before sharing registrations. */
+    static boolean has(CdStagePayload payload, String column) {
+        return TABLES.usa().offset(payload, column) >= 0;
     }
 }

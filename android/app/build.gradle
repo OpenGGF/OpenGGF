@@ -161,8 +161,8 @@ android {
     }
 
     def trial = providers.gradleProperty('openggfPerfTrial').orElse('off').get()
-    if (!(trial in ['off', 'baseline', 'priority', 'adpf'])) {
-        throw new GradleException('openggfPerfTrial must be off, baseline, priority or adpf')
+    if (!(trial in ['off', 'baseline', 'adpf'])) {
+        throw new GradleException('openggfPerfTrial must be off, baseline or adpf')
     }
     defaultConfig.buildConfigField 'String', 'PERF_TRIAL', '"off"'
     buildTypes {

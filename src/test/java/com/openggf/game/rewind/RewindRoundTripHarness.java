@@ -202,6 +202,9 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.Sonic3kStarPostStarChild",
                     "TestCheckpointStarpostGraphRewind"),
             Map.entry(
+                    "com.openggf.game.sonic2.objects.bosses.Sonic2MechaSonicInstance$MechaSonicDEZWindow",
+                    "com.openggf.game.sonic2.objects.bosses.TestS2MechaSonicGraphRewind"),
+            Map.entry(
                     "com.openggf.game.sonic2.objects.MTZLongPlatformCogInstance",
                     "com.openggf.game.sonic2.objects.TestS2MtzLongPlatformCogGraphRewind"),
             Map.entry(
@@ -467,9 +470,6 @@ public final class RewindRoundTripHarness {
             Map.entry(
                     "com.openggf.game.sonic2.objects.bosses.Sonic2DeathEggRobotInstance$BombChild",
                     "TestS2DezBombGraphRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic2.objects.bosses.Sonic2MechaSonicInstance$MechaSonicDEZWindow",
-                    "com.openggf.game.sonic2.objects.bosses.TestS2MechaSonicGraphRewind"),
             Map.entry(
                     "com.openggf.game.sonic2.objects.bosses.Sonic2MechaSonicInstance$MechaSonicLEDWindow",
                     "com.openggf.game.sonic2.objects.bosses.TestS2MechaSonicGraphRewind"),

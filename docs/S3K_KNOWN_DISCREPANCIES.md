@@ -16,6 +16,27 @@ Each entry has a kind in the [table of contents](#table-of-contents). Some
 entries also record related limits or historical evidence. See also [S3K known bugs](status/s3k-known-bugs.md), [cross-game known bugs](status/known-bugs.md),
 and [cross-game known discrepancies](status/known-discrepancies.md).
 
+## Cutscene control
+
+**Kind:** Engine feature
+
+The [shared cutscene rule](status/known-discrepancies.md#cutscene-control-and-powered-forms)
+deliberately returns players and partners to normal when a scene takes
+control, even before the timer stops. Replays of original recordings keep
+Super and Hyper forms in scenes as the original game did.
+`SonicKnux_SuperHyper` normally checks the timer. In particular,
+`Set_PlayerEndingPose` can own movement while the pad is still live.
+
+The declarations cover the Angel Island plane and Knuckles scenes,
+scripted entrances and exits, the Hydrocity descent and geyser, victory
+poses, giant ring entry, the Launch Base ship, Lava Reef boulder,
+Hidden Palace theft and altar walk, Sky Sanctuary arrival and launch,
+and the Death Egg boss walk-in. They apply during the parts that take
+control. Ordinary rides and playable boss phases remain interactive.
+
+The plane intro's own Super picture still plays. Doomsday and the ending
+retain their scripted forms, including the Heroes team rules.
+
 ## Hosted solo arena presentation (2026-11-07)
 
 **Kind:** Engine feature
@@ -171,6 +192,19 @@ the darker island colours before the flame colours reached the screen.
 Both writes now reach the same display update. The [Knuckles pixel check](architecture/validation/levels/s3k-aiz1-sonic.md#miniboss-fire-curtain)
 covers the prepared and synchronous reloads.
 
+**Level events during death** — In stock play, the [Angel Island fire](architecture/validation/levels/s3k-aiz1-sonic.md#death-during-the-fire)
+holds its height and wave. Marble Garden Act 2 also stops requesting the
+continuous rumble. Flying Battery's normal foreground and background events
+and Sandopolis Act 2's wall and sand now read the stored player routine.
+Fast restarts retain their previous behaviour for recorded runs.
+
+In the campaign, `SpecialEvents` (sonic3k.asm:104133-104146) holds the
+Angel Island ship loop, both Mushroom Hill arenas and the Lava Reef boss
+scroll. `LevelLoop` (sonic3k.asm:7916-7927) reads the lead player's routine
+before the player and object slots. A kill during those slots leaves the
+current scroll step intact and holds the next one. Hosted runs keep their
+existing behaviour, including those that request stock deaths.
+
 **AIZ handoff prerequisite (2026-10-12, candidate):** the runtime performance
 qualification repairs shipped-ROM boss/results/button/bridge ownership without
 adding an intentional deviation. The complete original AIZ → HCZ control passes;
@@ -296,6 +330,11 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 33. [Locked-on level-select presentation](#locked-on-level-select-presentation) — Engine feature
 34. [Moving rings during an interrupted object pass](#moving-rings-during-an-interrupted-object-pass) — Hardware limit
 35. [Detached poses and boss art](#detached-poses-and-boss-art) — Engine feature
+36. [Cutscene control](#cutscene-control) — Engine feature
+37. [Death Egg escape ship on widescreen](#death-egg-escape-ship-on-widescreen) — Engine feature
+38. [Death Egg chest laser on widescreen](#death-egg-chest-laser-on-widescreen) — Engine feature
+39. [Optional Knuckles opening on Angel Island](#optional-knuckles-opening-on-angel-island) — Engine feature
+40. [Blue Spheres on widescreen](#blue-spheres-on-widescreen) — Engine feature
 
 ---
 
@@ -387,6 +426,34 @@ guards, bounded playback trace, and three-ROM audio suites are recorded in
 
 
 
+
+## Optional Knuckles opening on Angel Island
+
+**Kind** — Engine feature
+
+The locked-on game starts Knuckles by the waterfall on Angel Island.
+Game Setup keeps that start by default. **Knuckles intro** stages a new
+scene in a palm grove using the poses, bomb and EggRobo from the
+standalone Mushroom Hill opening,
+`CutsceneKnux_SKIntro` (sonic3k.asm:130611-130698).
+
+The coconut bounces off his head to the left. Knuckles sits up, looks
+right and lies back down. EggRobo drops the bomb where he just looked.
+The blast throws Knuckles across the trunk to the spot where play
+starts. The camera settles as EggRobo leaves.
+
+The [scene and its skip](architecture/validation/levels/s3k-aiz1-sonic.md#knuckles-opening-on-angel-island)
+both start play at `$1B1F, $03DC`. This puts the first stretch of the
+act behind Knuckles. He can still go left to the waterfall. A retry
+before the first star post keeps the palm start and skips the scene.
+A big ring returns Knuckles to the ring without setting a checkpoint.
+Loading an existing save keeps the normal entry.
+
+The act title uses the short hold so it clears before the first jump.
+On wide screens the patrol on this shelf waits for the central 320
+pixels to reach it. Otherwise the Rhinobot can cross the shelf and
+hit a player who has yet to move. Standalone Sonic & Knuckles keeps
+its own opening.
 
 ## AIZ Intro Object Spawn Source
 
@@ -534,6 +601,14 @@ until the queue admits readiness. Replay may hold an already-prepared matching
 job until its independently recorded completion edge, but it cannot supply
 payload or decoder progress. AIZ publishes its terrain overlays and changes
 phase only after claiming that prepared queue output.
+
+On a stock restart, `LevelLoop` (sonic3k.asm:7925-7928) branches to
+`Level`. The ROM clears the direct queue and all four module slots at
+`loc_5FC4` (sonic3k.asm:7543-7547) before fading out. OpenGGF can still
+run the outgoing level during that fade. It discards pending Kosinski
+work when the reload takes over, before `Obj_TitleCardInit`
+(sonic3k.asm:62148-62201) queues the new card. A seamless layout change
+keeps its work. Hosted fast retries skip the stock title loop.
 
 ### Rationale
 
@@ -1280,6 +1355,35 @@ The native 320px LRZ arrival matches all 600 pre-change CSV rows; the 800px
 arrival matches the same gameplay rows with camera X exactly 240 pixels left.
 This is engine regression evidence, not a new native parity certification.
 
+## Death Egg escape ship on widescreen
+
+**Kind:** Engine feature
+
+After a hit, loc_80264 (sonic3k.asm:171480-171498) lets the camera
+catch up to the ship at `$100` pixels. After the last hit, loc_802C0
+(sonic3k.asm:171515-171523) retires it past `$180`. Both distances assume
+a 320-pixel picture. At 800 pixels the player could see the whole turn
+and watch the defeated ship disappear in mid-air.
+
+In campaign, practice and Boss Rush, `DezFinalEscapeShip` travels the
+extra distance to the right edge in the same time, in both Native and
+Edge modes. Its hit box travels with it. The original motion still sets
+the return and departure times. Published races and their replays keep
+the original positions and removal point at every width for compatibility
+with the 0.8 racing build. The explosions and beaten face appear in all modes.
+
+## Death Egg chest laser on widescreen
+
+**Kind:** Engine feature
+
+The giant robot’s laser runs across the whole picture. On frame `$1E`,
+sub_80FA6 (sonic3k.asm:172742-172773) checks the players against
+word_80FF2 (sonic3k.asm:172776-172777). Its `$120`-pixel reach covers the
+original picture with room to spare. In wider Native and Edge views,
+`DezFinalBeam` extends the damage area to the right edge when the original
+range falls short. Published races and replays on `s3k:23:0` retain the
+original damage area even where the extra length is visible.
+
 ## SSZ Act 2 Widescreen Background Columns
 
 **Kind:** Engine feature
@@ -1576,6 +1680,29 @@ position state stays synchronized to native x/y, without a custom restore hook.
   displayed vertical scroll, eliminating the blank entering frame. Rewind
   re-render restores the displayed mode and intermediate HScroll words.
 
+
+## Blue Spheres on widescreen
+
+**Kind:** Engine feature
+
+The [wide picture](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-on-a-wide-screen)
+continues the stars, ball and grid past both edges. The extra cells only
+draw. The ROM drops a whole sphere once its centre passes the edge of the
+picture. Here it carries on along the same path, so for a few steps part of
+it still covers the outer 16 of the original columns. Messages travel on to
+the wider edges. The rest of the middle 320 columns stays the same in
+Original unless the player moves the counters to the corners.
+
+The optional [3D displays](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-in-3d)
+move between the ROM pictures. During a turn the far cells follow the
+curvature of the floor as it changes direction. Their centres can differ
+from the table positions near the horizon. The game always uses the
+same grid to decide what the player touches.
+
+[Modern](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-in-modern)
+uses the same camera as 3D. It draws its own tiles, spheres, jewellery and
+lettering, smooths the runners and adds reflections. The game still supplies
+the palettes, poses, counters and the moment each cell changes.
 
 ## Blue Sphere player projection and shadows (local correction, 2026-10-17)
 

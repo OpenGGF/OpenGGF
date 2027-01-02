@@ -19,6 +19,7 @@ public record LaunchProfile(
         String mainCharacter,
         String sidekick,
         boolean sonic3Music,
+        boolean knucklesIntro,
         DonationPlan donations) {
 
     private static final String OFF = "off";
@@ -34,7 +35,8 @@ public record LaunchProfile(
             "WIDE_16_10",
             "WIDE_16_9",
             "ULTRA_21_9",
-            "SUPER_32_9"
+            "SUPER_32_9",
+            "FILL_SCREEN"
     };
 
     public LaunchProfile {
@@ -55,13 +57,14 @@ public record LaunchProfile(
     }
 
     public LaunchProfile(LaunchToggle rewind, String crossGameSource, LaunchToggle debugTools,
-                         String aspect, String mainCharacter, String sidekick, boolean sonic3Music) {
-        this(rewind, crossGameSource, debugTools, aspect, mainCharacter, sidekick, sonic3Music, null);
+                         String aspect, String mainCharacter, String sidekick, boolean sonic3Music,
+                         boolean knucklesIntro) {
+        this(rewind, crossGameSource, debugTools, aspect, mainCharacter, sidekick, sonic3Music, knucklesIntro, null);
     }
 
     public LaunchProfile(LaunchToggle rewind, String crossGameSource, LaunchToggle debugTools,
                          String aspect, String mainCharacter, String sidekick) {
-        this(rewind, crossGameSource, debugTools, aspect, mainCharacter, sidekick, false);
+        this(rewind, crossGameSource, debugTools, aspect, mainCharacter, sidekick, false, false);
     }
 
     /** Legacy shape: {@code true} overrides the switch on; {@code false} follows the all-games value. */
@@ -78,7 +81,8 @@ public record LaunchProfile(
         WIDESCREEN,
         MAIN_CHARACTER,
         SIDEKICK,
-        SOUNDTRACK
+        SOUNDTRACK,
+        KNUCKLES_INTRO
     }
 
     public static LaunchProfile stockFor(MasterTitleScreen.GameEntry entry) {
@@ -99,7 +103,7 @@ public record LaunchProfile(
 
     public boolean isVisibleInLaunchPanel(Row row, MasterTitleScreen.GameEntry entry) {
         Objects.requireNonNull(row, "row");
-        if (row == Row.SOUNDTRACK) return entry == MasterTitleScreen.GameEntry.SONIC_3K;
+        if (row == Row.SOUNDTRACK || row == Row.KNUCKLES_INTRO) return entry == MasterTitleScreen.GameEntry.SONIC_3K;
         return !usesS3kDataSelectCharacters() || (row != Row.MAIN_CHARACTER && row != Row.SIDEKICK);
     }
 
@@ -154,7 +158,7 @@ public record LaunchProfile(
     }
 
     public LaunchProfile withDonations(DonationPlan plan) {
-        return new LaunchProfile(rewind, OFF, debugTools, aspect, mainCharacter, sidekick, sonic3Music, plan);
+        return new LaunchProfile(rewind, OFF, debugTools, aspect, mainCharacter, sidekick, sonic3Music, knucklesIntro, plan);
     }
 
     public LaunchProfile withSidekicks(String codes) {
@@ -170,11 +174,17 @@ public record LaunchProfile(
             }
             return withDonations(donations.withMembers(team));
         }
-        return new LaunchProfile(rewind, crossGameSource, debugTools, aspect, mainCharacter, codes, sonic3Music);
+        return new LaunchProfile(rewind, crossGameSource, debugTools, aspect, mainCharacter, codes, sonic3Music, knucklesIntro);
     }
 
     public LaunchProfile withSonic3Music(boolean enabled) {
-        return new LaunchProfile(rewind, crossGameSource, debugTools, aspect, mainCharacter, sidekick, enabled, donations);
+        return new LaunchProfile(rewind, crossGameSource, debugTools, aspect, mainCharacter, sidekick, enabled,
+                knucklesIntro, donations);
+    }
+
+    public LaunchProfile withKnucklesIntro(boolean enabled) {
+        return new LaunchProfile(rewind, crossGameSource, debugTools, aspect, mainCharacter, sidekick, sonic3Music,
+                enabled, donations);
     }
 
     public LaunchProfile withStock(MasterTitleScreen.GameEntry entry) {
@@ -202,8 +212,9 @@ public record LaunchProfile(
                 }
             }
             boolean music = sonic3Music && isVisibleInLaunchPanel(Row.SOUNDTRACK, entry);
-            return members.equals(donations.members()) && music == sonic3Music ? this
-                    : withDonations(donations.withMembers(members)).withSonic3Music(music);
+            boolean intro = knucklesIntro && isVisibleInLaunchPanel(Row.KNUCKLES_INTRO, entry);
+            return members.equals(donations.members()) && music == sonic3Music && intro == knucklesIntro ? this
+                    : withDonations(donations.withMembers(members)).withSonic3Music(music).withKnucklesIntro(intro);
         }
         String sanitizedMainCharacter = sanitize(mainCharacter,
                 mainCharacterValues(entry, patchBackedMainCharacters), SONIC);
@@ -213,12 +224,13 @@ public record LaunchProfile(
         String sanitizedSidekick = sidekicks.size() == 1 && available.isEmpty()
                 ? sanitize(sidekick, allowed, stockFor(entry).sidekick()) : joinedSidekicks(available);
         boolean useSonic3Music = sonic3Music && isVisibleInLaunchPanel(Row.SOUNDTRACK, entry);
+        boolean useKnucklesIntro = knucklesIntro && isVisibleInLaunchPanel(Row.KNUCKLES_INTRO, entry);
         if (mainCharacter.equals(sanitizedMainCharacter) && sidekick.equals(sanitizedSidekick)
-                && sonic3Music == useSonic3Music) {
+                && sonic3Music == useSonic3Music && knucklesIntro == useKnucklesIntro) {
             return this;
         }
         return new LaunchProfile(rewind, crossGameSource, debugTools, aspect,
-                sanitizedMainCharacter, sanitizedSidekick, useSonic3Music);
+                sanitizedMainCharacter, sanitizedSidekick, useSonic3Music, useKnucklesIntro);
     }
 
     public boolean isStock(Row row, MasterTitleScreen.GameEntry entry) {
@@ -231,6 +243,7 @@ public record LaunchProfile(
             case MAIN_CHARACTER -> mainCharacter.equals(stock.mainCharacter);
             case SIDEKICK -> sidekick.equals(stock.sidekick);
             case SOUNDTRACK -> sonic3Music == stock.sonic3Music;
+            case KNUCKLES_INTRO -> knucklesIntro == stock.knucklesIntro;
         };
     }
 
@@ -245,6 +258,7 @@ public record LaunchProfile(
             case CROSS_GAME -> !OFF.equals(crossGameSource);
             case DEBUG_TOOLS -> debugTools == LaunchToggle.ON;
             case SOUNDTRACK -> sonic3Music;
+            case KNUCKLES_INTRO -> knucklesIntro;
             case WIDESCREEN -> !GLOBAL.equals(aspect) && !WidescreenAspect.NATIVE_4_3.name().equals(aspect);
             case MAIN_CHARACTER, SIDEKICK ->
                     !isCharacterPairStandard(entry, patchBackedMainCharacters);
@@ -252,7 +266,8 @@ public record LaunchProfile(
     }
 
     public boolean isExperimental(Row row) {
-        return row == Row.WIDESCREEN && ("ULTRA_21_9".equals(aspect) || "SUPER_32_9".equals(aspect));
+        return row == Row.WIDESCREEN && ("ULTRA_21_9".equals(aspect) || "SUPER_32_9".equals(aspect)
+                || "FILL_SCREEN".equals(aspect));
     }
 
     public boolean isCharacterPairStandard(MasterTitleScreen.GameEntry entry) {
@@ -285,6 +300,7 @@ public record LaunchProfile(
             case CROSS_GAME -> gameLabel(crossGameSource);
             case DEBUG_TOOLS -> toggleLabel(debugTools);
             case SOUNDTRACK -> sonic3Music ? UiMessages.text("settings.value.s3") : UiMessages.text("launch.value.sonic_3_k");
+            case KNUCKLES_INTRO -> knucklesIntro ? UiMessages.text("launch.ui.on") : UiMessages.text("launch.ui.off");
             case WIDESCREEN -> aspectLabel(aspect);
             case MAIN_CHARACTER -> characterLabel(mainCharacter, registry);
             case SIDEKICK -> sidekickCodes().isEmpty() ? "None" : sidekickCodes().stream()
@@ -302,6 +318,7 @@ public record LaunchProfile(
             case MAIN_CHARACTER -> "Main character";
             case SIDEKICK -> "Sidekick";
             case SOUNDTRACK -> UiMessages.text("settings.key.launch_s3k_soundtrack.label");
+            case KNUCKLES_INTRO -> UiMessages.text("settings.key.launch_s3k_knuckles_intro.label");
         };
     }
 
@@ -316,23 +333,26 @@ public record LaunchProfile(
         if (donations != null && (row == Row.MAIN_CHARACTER || row == Row.SIDEKICK)) return this;
         return switch (row) {
             case REWIND -> new LaunchProfile(rewind.step(forward), crossGameSource, debugTools, aspect,
-                    mainCharacter, sidekick, sonic3Music, donations);
+                    mainCharacter, sidekick, sonic3Music, knucklesIntro, donations);
             case CROSS_GAME -> new LaunchProfile(rewind, cycle(crossGameValues(entry), crossGameSource, forward),
-                    debugTools, aspect, mainCharacter, sidekick, sonic3Music).sanitizedFor(entry, patchCharacters);
+                    debugTools, aspect, mainCharacter, sidekick, sonic3Music, knucklesIntro).sanitizedFor(entry, patchCharacters);
             case DEBUG_TOOLS -> new LaunchProfile(rewind, crossGameSource, debugTools.step(forward), aspect,
-                    mainCharacter, sidekick, sonic3Music, donations);
+                    mainCharacter, sidekick, sonic3Music, knucklesIntro, donations);
             case WIDESCREEN -> new LaunchProfile(rewind, crossGameSource, debugTools,
-                    cycle(List.of(ASPECT_VALUES), aspect, forward), mainCharacter, sidekick, sonic3Music, donations);
+                    cycle(List.of(ASPECT_VALUES), aspect, forward), mainCharacter, sidekick, sonic3Music,
+                    knucklesIntro, donations);
             case MAIN_CHARACTER -> {
                 String nextMain = cycle(mainCharacterValues(entry, patchCharacters), mainCharacter, forward);
                 // A patch-backed main (Knuckles in Sonic 2) ships alone: entering it
                 // selects the faithful roster; the sidekick row stays editable.
                 String nextSidekick = patchCharacters.contains(nextMain)
                         && !patchCharacters.contains(mainCharacter) ? NONE : sidekick;
-                yield new LaunchProfile(rewind, crossGameSource, debugTools, aspect, nextMain, nextSidekick, sonic3Music);
+                yield new LaunchProfile(rewind, crossGameSource, debugTools, aspect, nextMain, nextSidekick, sonic3Music,
+                        knucklesIntro);
             }
             case SIDEKICK -> withSidekicks(cycle(sidekickValues(entry, patchCharacters), sidekick, forward));
             case SOUNDTRACK -> isVisibleInLaunchPanel(row, entry) ? withSonic3Music(!sonic3Music) : this;
+            case KNUCKLES_INTRO -> isVisibleInLaunchPanel(row, entry) ? withKnucklesIntro(!knucklesIntro) : this;
         };
     }
 
@@ -478,6 +498,7 @@ public record LaunchProfile(
             case "WIDE_16_10" -> "16:10";
             case "WIDE_16_9" -> "16:9";
             case "ULTRA_21_9" -> "21:9";
+            case "FILL_SCREEN" -> UiMessages.text("settings.value.FILL_SCREEN");
             case "SUPER_32_9" -> "32:9";
             default -> value;
         };

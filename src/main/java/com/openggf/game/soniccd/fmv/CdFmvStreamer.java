@@ -30,14 +30,12 @@ import java.util.Objects;
  *   <li><b>End (game algorithm).</b> The video ends when the whole file has been read and no copy is pending, or when
  *       the main program asks it to stop; the chip is muted and stopped (Sub (Opening).asm:77-108).</li>
  *   <li><b>Chip (sound-chip synthesis).</b> The existing {@link CdPcmDevice}, stepped by this owner at its own clock
- *       (12.5 MHz / 384 per sample, 543.24 samples per V-int) through {@link CdSubCpuAudio.ProgramPcm}.</li>
+ *       (12.5 MHz / 384 per sample, 543.24 samples per NTSC V-int) through {@link CdSubCpuAudio.ProgramPcm}.</li>
  * </ul>
  * Not modelled: interrupts and the two CPUs' flag handshake (only the rules above), drive seek variation, CDC
  * buffering and read retries, and the copy loop's own duration.
  */
 public final class CdFmvStreamer {
-    /** Mega Drive NTSC master clock and master clocks per V-int (3420 x 262). */
-    public static final long MASTER_CLOCK = 53_693_175L, MASTER_PER_VINT = 896_040L;
     public static final int SECTORS_PER_SECOND = 75;
     /**
      * <b>The drive's seek</b>: V-ints before sectors start to arrive; the first whole sector lands one V-int later
@@ -54,8 +52,10 @@ public final class CdFmvStreamer {
      * starts (native 17-21), and when the video ends after its last bank (the end waits for the last copy).
      */
     public static final int SEEK_VINTS = 20;
-    private static final long CHIP_PER_VINT_NUM = 12_500_000L * MASTER_PER_VINT, CHIP_PER_VINT_DEN = 384L * MASTER_CLOCK;
-    private static final long SECTOR_NUM = SECTORS_PER_SECOND * MASTER_PER_VINT;
+    // Both the disc and the fixed-clock PCM device advance in real time. The movie
+    // program consumes one bank per second with different frame schedules on PAL.
+    private final long masterClock;
+    private final long clocksPerFrame;
 
     /**
      * The seek for a stream read in normal play: the read submitted to {@code timing} as {@code CD_READ_READY}
@@ -107,6 +107,8 @@ public final class CdFmvStreamer {
         this.stream = Objects.requireNonNull(stream, "stream");
         this.layout = Objects.requireNonNull(layout, "layout");
         this.seek = seek;
+        masterClock = stream.variant().masterClockHz();
+        clocksPerFrame = stream.variant().masterClocksPerFrame();
         this.pcm = layout == CdFmvStream.Layout.SOUND ? Objects.requireNonNull(pcm, "pcm") : null;
         if (this.pcm != null) initPcm(this.pcm.chip(), Objects.requireNonNull(regValues, "regValues"));
     }
@@ -137,7 +139,7 @@ public final class CdFmvStreamer {
 
     private long arrived() {
         long elapsed = vints - 1 - seek;
-        return elapsed < 0 ? 0 : elapsed * SECTOR_NUM / MASTER_CLOCK;
+        return elapsed < 0 ? 0 : elapsed * SECTORS_PER_SECOND * clocksPerFrame / masterClock;
     }
 
     private void fill() {
@@ -190,9 +192,10 @@ public final class CdFmvStreamer {
             settle();
             return;
         }
-        chipAccumulator += CHIP_PER_VINT_NUM;
-        long samples = chipAccumulator / CHIP_PER_VINT_DEN;
-        chipAccumulator %= CHIP_PER_VINT_DEN;
+        chipAccumulator += 12_500_000L * clocksPerFrame;
+        long denominator = 384L * masterClock;
+        long samples = chipAccumulator / denominator;
+        chipAccumulator %= denominator;
         CdPcmDevice chip = pcm.chip();
         for (long i = 0; i < samples; i++) {
             if (!finished) settle();

@@ -1,5 +1,7 @@
 package com.openggf.game.soniccd.timeattack;
 
+import com.openggf.game.soniccd.CdReleaseVariant;
+import com.openggf.game.soniccd.audio.CdSubCpuAudio;
 import com.openggf.game.soniccd.backupram.CdSaveRecord;
 import com.openggf.game.soniccd.backupram.CdSaveVariables;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
@@ -41,9 +43,18 @@ public final class CdTimeAttackProgram {
     /** Typed audio requests by ID; the audio lane plays them. */
     public enum AudioRequest {
         /** SPCmd_LoadTimeAttack plays the D.A. Garden track on USA (SPX.asm:1349-1356). */
-        DA_GARDEN_MUSIC,
+        DA_GARDEN_MUSIC("SCMD_DAGRDNMUS"),
+        TIME_ATTACK_MUSIC("SCMD_TMATKMUS"),
         /** {@code SCMD_FADECDA} from EnterSelectedStage (Time Attack/Main.asm:985-987). */
-        FADE_OUT_CDDA
+        FADE_OUT_CDDA("SCMD_FADECDA");
+
+        private final int command;
+
+        AudioRequest(String symbol) {
+            this.command = CdSubCpuAudio.commandId(symbol);
+        }
+
+        int command() { return command; }
     }
 
     private static final int PLANE_A = 0xC000, PLANE_B = 0xE000, HSCROLL = 0xB000;
@@ -87,14 +98,16 @@ public final class CdTimeAttackProgram {
     private int exitLevel = -1;
     private final List<AudioRequest> audio = new ArrayList<>();
 
-    public CdTimeAttackProgram(CdTimeAttackAssets assets, Saves saves, Host host) {
+    public CdTimeAttackProgram(CdTimeAttackAssets assets, CdReleaseVariant soundtrack, Saves saves, Host host) {
         this.assets = assets;
         this.saves = saves;
         this.host = host;
         this.image = assets.image();
         this.imageBase = assets.origin();
         this.fiber = new CdProgramFiber(this::start);
-        audio.add(AudioRequest.DA_GARDEN_MUSIC);
+        // SPCmd_LoadTimeAttack (SPX.asm:1349-1356) varies the cue, not the track catalogue.
+        audio.add(soundtrack == CdReleaseVariant.USA
+                ? AudioRequest.DA_GARDEN_MUSIC : AudioRequest.TIME_ATTACK_MUSIC);
     }
 
     /**
@@ -140,7 +153,8 @@ public final class CdTimeAttackProgram {
         nemesisToVram(0xFF702A, 0x5540);                              // $55400001
         nemesisToVram(0xFF74B8, 0x5720);                              // $57200001
         nemesisToVram(0xFF756A, 0x5980);                              // $59800001
-        nemesisToVram(0xFF785E, 0x61A0);                              // REGION=USA (Time Attack/Main.asm:166-174), $61A00001
+        // Time Attack/Main.asm:166-174. The rank art and its adjacent tile block move together.
+        nemesisToVram(assets.variant() == CdReleaseVariant.USA ? 0xFF785E : 0xFF7852, 0x61A0);
         for (int i = 0; i < 32; i++) vramByte(0x61C0 + i, 0xFF);      // $61C00001, eight longs of $FF (Time Attack/Main.asm:176-194)
         nemesisToVram(0x217FC4, 0x8C00);                              // $4C000002 (Time Attack/Main.asm:196-200)
         // DMA $0800 words from $FFE000 to plane A (Time Attack/Main.asm:204-216: $94089300, $96F09500, $977F, $4000/$83).
@@ -648,9 +662,10 @@ public final class CdTimeAttackProgram {
         else copyRect(0xFF749C + 4 * act, 0xE4BE, 1, 2);                 // $64BE0003
     }
 
-    /** UploadVdpTileBlock (Time Attack/Main.asm:2263-2289): a 3x2 rank label from $FF7868 (REGION=USA). */
+    /** UploadVdpTileBlock (Time Attack/Main.asm:2263-2289): a 3x2 rank label. */
     private void uploadVdpTileBlock(int at, int offset) {
-        copyRect(0xFF7868 + offset, at, 3, 2);
+        int ranks = assets.variant() == CdReleaseVariant.USA ? 0xFF7868 : 0xFF785C;
+        copyRect(ranks + offset, at, 3, 2);
     }
 
     /** PrepareSelectionGraphics (Time Attack/Main.asm:1295-1385): the picture's palette, map and art. */

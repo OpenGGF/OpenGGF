@@ -10,6 +10,7 @@ import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.ShieldType;
 import com.openggf.game.StockGameDataSources;
 import com.openggf.game.internal.CarriedPlainShieldArt;
@@ -20,6 +21,7 @@ import com.openggf.game.save.SaveSessionContext;
 import com.openggf.game.save.SelectedTeam;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.timing.LoadTimeSimulationMode;
@@ -279,7 +281,9 @@ public final class HostedGameHandoff {
     private CompletableFuture<Prepared> submit(DriverPreparation audio) {
         var services = EngineServices.current();
         var banks = new PreparedLevelGraphics.Reservation(services.graphics());
-        var timing = GameServices.level().getWorldSession().loadTimeSimulationMode();
+        var world = GameServices.level().getWorldSession();
+        var timing = world.loadTimeSimulationMode();
+        var carrySceneRun = GameplayRunRouting.carrySceneRun(world);
         var policy = GameServices.level().runPolicy();
         var resolver = services.moduleResolutionService();
         String activeGame = GameServices.module().getGameCode();
@@ -308,6 +312,7 @@ public final class HostedGameHandoff {
             var save = SaveSessionContext.noSave(destination.code(), team, arrival.zone(), arrival.act());
             var session = new SessionManager.PreparedGameplay(root, module, source, save, timing);
             return session.assemble(policy, mode -> {
+                carrySceneRun.accept(mode.getWorldSession());
                 prepareInput.accept(mode.getWorldSession());
                 return prepare(mode, session, rom, audio, shield, colours, graphics);
             });
@@ -363,7 +368,8 @@ public final class HostedGameHandoff {
         if (level == null || level.levelIndex() != index) {
             throw new IllegalStateException("Encounter requires a matching build");
         }
-        if (shield != null && module.getObjectArtProvider() instanceof CarriedPlainShieldArt receiver) {
+        if (shield != null && ObjectArtOverlayProvider.owner(module.getObjectArtProvider())
+                instanceof CarriedPlainShieldArt receiver) {
             // The outgoing actor still addresses source palette slots. Only the
             // receiving copy may be remapped to the new player line.
             receiver.acceptPlainShield(copyPlainShield(shield), colours, level.level().getPalette(shield.getPaletteIndex()));

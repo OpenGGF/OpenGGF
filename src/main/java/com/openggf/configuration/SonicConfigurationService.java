@@ -572,7 +572,10 @@ public class SonicConfigurationService {
 		int currentWindowW = persistedInt(SonicConfiguration.SCREEN_WIDTH, 640);
 		int currentWindowH = persistedInt(SonicConfiguration.SCREEN_HEIGHT, 448);
 		DisplayWindowPolicy.Resolved resolved =
-				DisplayWindowPolicy.resolve(aspect, autosize, currentWindowW, currentWindowH);
+				DisplayWindowPolicy.resolve(aspect, autosize, currentWindowW, currentWindowH,
+						aspect == WidescreenAspect.FILL_SCREEN
+								? DisplayWindowPolicy.gameplaySurface(com.openggf.platform.PlatformRuntime.window()) : null,
+						!"FIT".equals(getString(SonicConfiguration.DISPLAY_SCALING)));
 		// Pixel dimensions are always derived; height pixels are always 224 (the
 		// aspect system never changes vertical resolution, so any persisted
 		// SCREEN_HEIGHT_PIXELS is intentionally superseded).
@@ -930,6 +933,10 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS, false);
 		putDefault(SonicConfiguration.DISPLAY_SPRITE_SCANLINE_LIMIT, false);
 		putDefault(SonicConfiguration.DISPLAY_HUB_SCREENSAVER, true);
+		putDefault(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
+		putDefault(SonicConfiguration.S3K_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
+		putDefault(SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
+		putDefaultKey(SonicConfiguration.SPECIAL_STAGE_DISPLAY_TOGGLE_KEY, GLFW_KEY_H);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE, true);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_MODE, "WINDOWED");
 		putDefault(SonicConfiguration.DISPLAY_SCALING, "INTEGER");
@@ -946,9 +953,13 @@ public class SonicConfigurationService {
         putDefault(SonicConfiguration.AUDIO_SFX_VOLUME, 100);
         putDefault(SonicConfiguration.AUDIO_HUB_MUSIC_ENABLED, false);
         putDefault(SonicConfiguration.AUDIO_HUB_MUSIC_VOLUME, 20);
+        putDefault(SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK, "GAME");
         putDefault(SonicConfiguration.MULTIPLAYER_CENSOR_PROFANITY, true);
         putDefault(SonicConfiguration.MULTIPLAYER_CHAT_DISABLED, false);
         putDefault(SonicConfiguration.HUB_LAST_GAME, "s2");
+        putDefault(SonicConfiguration.HUB_SONIC_CD_USA, "");
+        putDefault(SonicConfiguration.HUB_SONIC_CD_JAPAN, "");
+        putDefault(SonicConfiguration.HUB_SONIC_CD_EUROPE, "");
         putDefault(SonicConfiguration.HUB_DISMISSED_NOTICES, "");
         putDefault(SonicConfiguration.SETUP_GUIDE, "");
         putDefault(SonicConfiguration.HUB_CONTINUE_S1_CHARACTER, "");
@@ -1129,6 +1140,8 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails");
 		putDefault(SonicConfiguration.LAUNCH_S3K_SOUNDTRACK, "s3k");
 		putDefault(SonicConfiguration.S3K_USE_SONIC_3_MUSIC, false);
+		putDefault(SonicConfiguration.LAUNCH_S3K_KNUCKLES_INTRO, false);
+		putDefault(SonicConfiguration.S3K_KNUCKLES_INTRO, false);
 		putDefault(SonicConfiguration.TEST_MODE_ENABLED, false);
 		putDefault(SonicConfiguration.TRACE_CATALOG_DIR, "src/test/resources/traces");
 		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, true);

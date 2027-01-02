@@ -20,7 +20,7 @@ public enum S3kCompetitionResources {
     /** Product admission requires an original verified cartridge, not a header guess. */
     public static S3kCompetitionResources identify(Rom rom) throws IOException {
         var reader = RomByteReader.fromRom(rom);
-        var fingerprint = RomFingerprint.of(reader.slice(0, reader.size()));
+        var fingerprint = RomFingerprint.fromReader(reader);
         if (RomIdentityTable.verify(RomIdentity.S3, fingerprint).isPresent()) return ORIGINAL_S3;
         if (RomIdentityTable.verify(RomIdentity.S3K, fingerprint).isPresent()) return LOCKED_ON;
         throw new IOException("Native Competition requires verified original Sonic 3 or Sonic 3 & Knuckles bytes");

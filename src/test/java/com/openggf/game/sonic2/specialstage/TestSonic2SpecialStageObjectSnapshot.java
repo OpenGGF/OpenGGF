@@ -5,13 +5,52 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Field;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TestSonic2SpecialStageObjectSnapshot {
+    @Test
+    void repeatedRestoresKeepObjectTablesPrivateAndReplayTheNextSegment() throws Exception {
+        var owner = new Sonic2SpecialStageManager();
+        var objects = new Sonic2SpecialStageManager.Sonic2SpecialStageObjectManager(null);
+        var unloaded = objects.captureRewindSnapshot();
+
+        // A ring in the first segment, then a bomb and the emerald marker.
+        set(objects, "objectLocationData", new byte[] { 1, 0x20, (byte) 0xFF, 0x42, 0x40, (byte) 0xFD });
+        set(objects, "stageOffsets", new int[] { 0 });
+        objects.processSegment(0, 0);
+        var loaded = objects.captureRewindSnapshot();
+        assertEquals(2, objects.processSegment(1, 0).size());
+        var expected = objects.captureRewindSnapshot();
+
+        objects.restoreRewindSnapshot(loaded, owner);
+        byte[] locations = (byte[]) get(objects, "objectLocationData");
+        int[] offsets = (int[]) get(objects, "stageOffsets");
+        locations[loaded.currentPosition()] = (byte) 0xFF;
+        offsets[0] = 99;
+
+        objects.restoreRewindSnapshot(unloaded, owner);
+        assertNull(get(objects, "objectLocationData"));
+        assertNull(get(objects, "stageOffsets"));
+
+        objects.restoreRewindSnapshot(loaded, owner);
+        assertNotSame(locations, get(objects, "objectLocationData"));
+        assertNotSame(offsets, get(objects, "stageOffsets"));
+        objects.processSegment(1, 0);
+        var replay = objects.captureRewindSnapshot();
+        assertArrayEquals(expected.objectLocationData(), replay.objectLocationData());
+        assertArrayEquals(expected.stageOffsets(), replay.stageOffsets());
+        assertEquals(expected.currentPosition(), replay.currentPosition());
+        assertEquals(expected.activeObjects(), replay.activeObjects());
+        assertEquals(expected.nativeSlots().entries(), replay.nativeSlots().entries());
+        assertArrayEquals(expected.nativeSlots().generations(), replay.nativeSlots().generations());
+    }
+
     @Test
     void objectManagerRestoresOrderedConcreteObjectsCountersAndEmeraldOwner() throws Exception {
         Sonic2SpecialStageManager owner = new Sonic2SpecialStageManager();

@@ -8,7 +8,7 @@ use it to direct without menus or a desktop.
 This page is the command reference and the technical detail behind it. The
 [reference](stageplay-reference.md) documents the screenplay format, and the
 [directing guide](stageplay-directing.md) explains the ideas. The tools target
-**OpenGGF 0.8.20261229.1**.
+**OpenGGF 0.8.20261231**.
 
 - [Set up](#set-up)
 - [A typical session](#a-typical-session)
@@ -648,7 +648,7 @@ P1 breaks the first EHZ monitor, while P2 remains near the start.
 
 ### Sonic CD native scenes (development preview)
 
-Supply `--scd-rom` with your verified USA disc path. The scene game ID is `scd`;
+Supply `--scd-rom` with the path to your verified disc. The scene game ID is `scd`;
 zone and act are registry indices, with the act index including the period
 (for example zone 0, act 1 selects R11B, Palmtree Panic 1 Past). Native terrain,
 player art and object preparation read that selected disc program. Workers

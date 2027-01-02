@@ -80,7 +80,7 @@ public final class ObjKanabun extends SszBadnik {
 
     /** loc_20D11E (objects/r7/kanabun.asm:28-32) selects the script kept in oVar36. */
     private void bindAnimationScript(CdObjectArtProvider provider) {
-        var entry = SszObjectCatalogue.entry(provider.payload());
+        var entry = SszObjectCatalogue.entry(provider.image());
         animator.bindScript(provider.image(), second ? entry.kanabunAnimations2() : entry.kanabunAnimations1());
     }
 

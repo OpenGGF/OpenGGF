@@ -146,6 +146,9 @@ The engine saves `display.japaneseGraphics` and shows it in Display settings.
 Appending `SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS` preserves existing
 ordinals. Java enum iteration can expose this value, but `@EngineOnly` excludes
 the field from the Mod API signature and supported mod references.
+The source check omits only a trailing run of plain `@EngineOnly` constants.
+It keeps every field through the last public option, including earlier host
+fields, so moving a public option to another ordinal still triggers the check.
 
 The five saved rewind allowance preferences (`REWIND_BUDGET_SCOPE`,
 `REWIND_BUDGET_SECONDS`, `REWIND_REFILL_ON_LIFE_LOSS`, `REWIND_BONUS_STAGES`,

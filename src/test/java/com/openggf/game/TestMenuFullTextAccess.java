@@ -3,6 +3,7 @@ package com.openggf.game;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
+import com.openggf.control.MenuInput;
 import com.openggf.control.TextInputSession;
 import com.openggf.graphics.*;
 import com.openggf.graphics.text.*;
@@ -33,6 +34,74 @@ class TestMenuFullTextAccess {
         }
     }
     @AfterEach void restoreEnglish() { UiMessages.selectLanguage("en"); }
+
+    @Test void licencesUseTheHubWidthForScrollingBeforeTheFirstDraw() throws Exception {
+        UiMessages.selectLanguage("en");
+        var title = new MasterTitleScreen(SonicConfigurationService.createStandalone(directory));
+        title.setStateForTest(MasterTitleScreen.State.ACTIVE);
+        title.setViewportWidth(400);
+        // Each paragraph fits on one line at 400 and wraps at 320.
+        String notice = ("0123456789".repeat(5) + "\n\n").repeat(20) + "Last paragraph";
+        var page = new MenuDetailsScreen.Content("Licences", "", "", MenuDetailsScreen.Tone.INFO,
+                OpenSourceLicences.document("NOTICE.md", notice), "", List.of(), "");
+        try (var index = mockStatic(OpenSourceLicences.class)) {
+            index.when(OpenSourceLicences::available).thenReturn(true);
+            index.when(OpenSourceLicences::content).thenReturn(page);
+            assertEquals(List.of(UiMessages.text("menu.licences.entry")), title.extrasRowsForTest());
+            title.openExtrasRowForTest(0);
+        }
+        var details = title.licencesForTest();
+        title.update(pressed(GLFW_KEY_ENTER));
+        assertSame(details, title.licencesForTest(), "The opening press must not activate Back");
+        var input = new InputHandler();
+        title.update(input);
+        assertFalse(title.acceptsContentDrop());
+        var initial = get(details, "lines");
+        var down = new MenuInput.Pointer(80, 100, true, false, false, -100);
+        details.update(input, down);
+        details.update(input, new MenuInput.Pointer(80, 100, true, false, false, 1));
+        var font = new Font();
+        details.render(font, 400);
+        assertFalse(font.draws.stream().anyMatch(d -> d.text().equals("Last paragraph")),
+                "Scrolling up from the end before first paint should hide the last line");
+        assertSame(initial, get(details, "lines"), "First paint should reuse the opening layout");
+        details.update(input, down);
+        font.draws.clear();
+        details.render(font, 400);
+        assertTrue(font.draws.stream().anyMatch(d -> d.text().equals("Last paragraph")));
+        title.update(pressed(GLFW_KEY_ESCAPE));
+        assertNull(title.licencesForTest());
+    }
+
+    @Test void detailsReflowOnResizeTextLanguageAndExpansionChanges() throws Exception {
+        UiMessages.selectLanguage("en");
+        var details = new MenuDetailsScreen(new MenuDetailsScreen.Content("Help", "", "Summary",
+                MenuDetailsScreen.Tone.INFO, List.of(), "More text", List.of(), ""));
+        var font = new Font();
+        var initial = get(details, "lines");
+        details.render(font, 300);
+        assertSame(initial, get(details, "lines"), "The minimum width stays at 320");
+        details.render(font, 400);
+        var wide = get(details, "lines");
+        assertNotSame(initial, wide);
+        HostTextContext.activate(Locale.GERMAN);
+        details.render(font, 400);
+        assertNotSame(wide, get(details, "lines"), "The font context changed independently of the UI");
+        UiMessages.selectLanguage("de");
+        font.draws.clear();
+        details.render(font, 400);
+        assertTrue(font.draws.stream().anyMatch(d -> d.text().equals(UiMessages.text("menu.details.back"))));
+        details.update(pressed(GLFW_KEY_UP));
+        details.update(pressed(GLFW_KEY_ENTER));
+        var expanded = get(details, "lines");
+        details.render(font, 400);
+        assertSame(expanded, get(details, "lines"));
+        assertTrue(font.draws.stream().anyMatch(d -> d.text().equals("More text")));
+        details.update(pressed(GLFW_KEY_ENTER));
+        font.draws.clear();
+        details.render(font, 400);
+        assertFalse(font.draws.stream().anyMatch(d -> d.text().equals("More text")));
+    }
 
     @Test void structuredDetailsRetainEveryFieldAndReadingDoesNotInvokeActions() {
         UiMessages.selectLanguage("en");

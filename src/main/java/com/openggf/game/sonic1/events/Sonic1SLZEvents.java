@@ -52,7 +52,7 @@ class Sonic1SLZEvents extends Sonic1ZoneEvents {
      * sets bottom boundary to boss_slz_y and advances to boss phase.
      */
     private void updateAct3Main() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = limitCameraX();
 
         if (camX < (BOSS_SLZ_X - 0x190)) {
             return; // locret_7130

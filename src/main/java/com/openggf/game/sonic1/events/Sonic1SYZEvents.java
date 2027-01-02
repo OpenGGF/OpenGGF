@@ -39,7 +39,7 @@ class Sonic1SYZEvents extends Sonic1ZoneEvents {
      * but reverts to 0x520 if player Y >= 0x4D0.
      */
     private void updateAct2() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = limitCameraX();
 
         // v_limitbtm1 = 0x520
         camera().setMaxYTarget((short) 0x520);

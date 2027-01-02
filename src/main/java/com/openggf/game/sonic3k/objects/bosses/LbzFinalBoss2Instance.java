@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
@@ -929,7 +930,7 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
         ensurePostCapsuleArtLoaded();
         restorePlayerControl(player);
         if (player instanceof AbstractPlayableSprite sprite) {
-            visualControlOwners.acquire(sprite).setControlLocked(true);
+            CutsceneControl.lockInput(visualControlOwners.acquire(sprite));
             sprite.setForcedInputMask(0);
         }
         defeatStage = DefeatStage.AUTOWALK;
@@ -1055,8 +1056,8 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
         }
         x = sprite.getCentreX() & 0xFFFF;
         y = sprite.getCentreY() & 0xFFFF;
+        CutsceneControl.lockInput(visualControlOwners.acquire(sprite));
         ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(sprite));
-        visualControlOwners.acquire(sprite).setControlLocked(true);
         sprite.setForcedInputMask(0);
         sprite.setObjectMappingFrameControl(true);
         sprite.setMappingFrame(0x8C);

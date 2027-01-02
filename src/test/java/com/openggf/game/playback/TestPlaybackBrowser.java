@@ -177,11 +177,52 @@ class TestPlaybackBrowser {
     void restoreSelectionMatchesNormalizedPathAndKindWithoutEscapingFilters() {
         var first = trace("s1", "first");
         var second = trace("s1", "second");
-        var browser = browser(List.of(first, second), "s1", false, null, new AtomicInteger());
+        var movie = new PlaybackEntry.Movie(second.path(), 12, null);
+        var browser = browser(List.of(first, movie, second), "", false, null, new AtomicInteger());
         browser.selectEntry(trace("s1", "./second"));
         assertSame(second, browser.selectedEntry());
-        browser.selectEntry(recording("s2"));
-        assertSame(second, browser.selectedEntry());
+        mouse(browser, 250, 54, false, false, false, 1); // All -> Movies
+        browser.selectEntry(second);
+        assertSame(movie, browser.selectedEntry());
+        mouse(browser, 250, 54, false, false, false, -1);
+        assertSame(movie, browser.selectedEntry(), "the movie moves back to its original row");
+    }
+
+    @Test
+    void filteredPagesKeepLibraryOrderAndAnEmptyResultDoesNotEraseSelectionMemory() {
+        var recording = recording("s2");
+        List<PlaybackEntry> entries = new ArrayList<>(List.of(recording));
+        for (int i = 9; i >= 0; i--) {
+            entries.add(trace("s2", "other-" + i));
+            entries.add(trace("s1", "level-" + i));
+        }
+        var browser = browser(entries, "s1", false, null, new AtomicInteger());
+        mouse(browser, 250, 54, false, false, false, -2); // All -> Recordings -> Traces
+        press(browser, GLFW_KEY_DOWN);
+        press(browser, GLFW_KEY_PAGE_DOWN);
+        var selected = entries.get(14); // Seventh s1 trace in the original order.
+        assertSame(selected, browser.selectedEntry());
+        var memory = new PlaybackBrowser.SelectionMemory();
+        memory.remember(browser);
+
+        mouse(browser, 250, 54, false, false, false, 1);
+        assertNull(browser.selectedEntry(), "s1 has no recordings");
+        memory.remember(browser);
+        mouse(browser, 250, 40, false, false, false, 1); // All games
+        memory.restore(browser);
+        assertSame(recording, browser.selectedEntry(), "the remembered trace is still hidden");
+        mouse(browser, 250, 54, false, false, false, -1);
+        assertSame(entries.get(1), browser.selectedEntry(), "fall back to the first trace");
+        memory.restore(browser);
+        assertSame(selected, browser.selectedEntry());
+        mouse(browser, 250, 40, false, false, false, -1); // Back to s1
+        assertSame(selected, browser.selectedEntry(), "keep the trace at its new index");
+        press(browser, GLFW_KEY_DOWN);
+        press(browser, GLFW_KEY_DOWN);
+        press(browser, GLFW_KEY_PAGE_UP);
+        assertSame(entries.get(2), browser.selectedEntry());
+        press(browser, GLFW_KEY_END);
+        assertSame(entries.getLast(), browser.selectedEntry());
     }
 
     @Test

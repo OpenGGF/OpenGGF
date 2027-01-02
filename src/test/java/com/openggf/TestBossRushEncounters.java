@@ -247,7 +247,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                 GameServices.level().getZoneFeatureProvider());
         assertFalse(slots.getSlotMachineRenderer().isInitialized(), "unused overlay stays off the worker");
         var camera = GameServices.camera();
-        slots.requestSlotRender(camera.getX() + 160, camera.getY() + 80, -48, 40);
+        slots.registerSlotDisplay(camera.getX() + 112, camera.getY() + 120);
         drawGameplay();
         assertTrue(slots.getSlotMachineRenderer().isInitialized(), "the overlay pass owns GL initialization");
     }

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -591,7 +592,7 @@ public final class FbzEndBossInstance extends AbstractBossInstance
         if (services().playerQuery().mainPlayerOrNull() instanceof AbstractPlayableSprite main) {
             main.clearLogicalInputState();
             main.setForcedInputMask(0);
-            visualControlOwners.acquire(main).setControlLocked(true);
+            CutsceneControl.lockInput(visualControlOwners.acquire(main));
         }
     }
 

@@ -327,3 +327,8 @@ velocity against the uninterrupted side exit until the controller
 expires. This check uses the same exit speed in both acts. The
 [Act 2 check](s3k-lbz-act2.md#restoring-the-laser-and-exhaust)
 covers the water spray.
+
+## Boss explosion art
+
+Both miniboss rigs use the same explosion sheet. `TestS3kBossExplosionArt`
+checks that a fresh Act 1 load supplies it before either rig breaks up.

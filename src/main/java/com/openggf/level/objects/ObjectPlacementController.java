@@ -1165,15 +1165,8 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         }
 
         // First OPL_Next forward scan: load objects from right cursor to
-        // cameraChunk + getLoadAhead(), assigning counter values.
-        int windowEnd = cameraChunk + getLoadAhead();
-        while (cursorIndex < spawns.size()
-                && spawns.get(cursorIndex).x() < windowEnd) {
-            if (!spawnForwardEntry(cursorIndex)) {
-                break;
-            }
-            cursorIndex++;
-        }
+        // the configured forward edge, assigning counter values.
+        spawnForwardCountered(cameraChunk);
 
         // First OPL_Next left cursor trim: advance to cameraChunk - 0x80.
         int leftTrimEdge = cameraChunk - 0x80;
@@ -1338,14 +1331,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
             }
         }
 
-        int windowEnd = cameraChunk + getLoadAhead();
-        while (cursorIndex < spawns.size()
-                && spawns.get(cursorIndex).x() < windowEnd) {
-            if (!spawnForwardEntry(cursorIndex)) {
-                break;
-            }
-            cursorIndex++;
-        }
+        spawnForwardCountered(cameraChunk);
 
         int leftTrimEdge = cameraChunk - UNLOAD_BEHIND;
         if (leftTrimEdge > 0) {
@@ -2097,11 +2083,11 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
 
     /**
      * Forward scan with counters (ROM: loc_D9F6 forward path, loc_DA02 loop).
-     * Advances the right cursor to cameraChunk + getLoadAhead(), spawning
+     * Advances the right cursor to the configured forward edge, spawning
      * new objects entering from the right.
      */
     private void spawnForwardCountered(int oplChunk) {
-        int windowEnd = oplChunk + getLoadAhead();
+        int windowEnd = getWindowEnd(oplChunk);
         while (cursorIndex < spawns.size()
                 && spawns.get(cursorIndex).x() < windowEnd) {
             if (!spawnForwardEntry(cursorIndex)) {
@@ -2267,7 +2253,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
      * change subsequent slot allocation.
      */
     private void trimRightCountered(int oplChunk) {
-        int rightEdge = oplChunk + getLoadAhead();
+        int rightEdge = getWindowEnd(oplChunk);
         // ROM: `cmp.w -6(a0),d6; bgt.s stop` → continues when rightEdge <= prev.x
         while (cursorIndex > 0) {
             ObjectSpawn prev = spawns.get(cursorIndex - 1);

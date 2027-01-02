@@ -26,6 +26,7 @@ LWJGL_PREFIX = "org/lwjgl/"
 TEST_PREFIXES = ("org/junit/", "org/mockito/", "com/tngtech/archunit/")
 PRECISION = ("precision highp float;\nprecision highp int;\n"
              "precision highp sampler2D;\nprecision highp usampler2D;\n")
+INCLUDE = re.compile(r'(?m)^[ \t]*#include[ \t]+"([^"\n]+)"[^\n]*$')
 
 
 def dex_references(data):
@@ -127,6 +128,17 @@ def check_shader_batch(batch, work):
     return failures
 
 
+def pasted_source(archive, name, seen):
+    """A shader with each file it includes pasted in once, as the special stage looks load theirs.
+
+    Include paths start at the folder below shaders/ that the shader is in. Adds what it read to seen.
+    """
+    seen.add(name)
+    root = re.match(r"(?:assets/)?shaders/(?:[^/]+/)?", name)[0]
+    return INCLUDE.sub(lambda line: "" if root + line[1] in seen else pasted_source(archive, root + line[1], seen),
+                       archive.read(name).decode("utf-8"))
+
+
 def shader_failures(bundle, work):
     failures = {}
     with ZipFile(bundle) as archive:
@@ -135,9 +147,16 @@ def shader_failures(bundle, work):
                          and name.endswith((".glsl", ".vert", ".frag")))
         if not shaders:
             raise ValueError("No bundled shaders found")
+        sources, parts = {}, set()
+        for name in shaders:
+            seen = set()
+            sources[name] = pasted_source(archive, name, seen)
+            parts |= seen - {name}
+        # A file that is only ever pasted into others is checked in each of them.
+        shaders = [name for name in shaders if name not in parts or re.search(r"\bvoid\s+main\s*\(", sources[name])]
         batch = []
         for name in shaders:
-            source = archive.read(name).decode("utf-8")
+            source = sources[name]
             stage = "vert" if name.endswith(".vert") or (
                 name.endswith(".glsl") and re.search(r"\bgl_Position\s*=", source)) else "frag"
             source = re.sub(r"(?m)^\s*#version[^\n]*\n", "", source, count=1)

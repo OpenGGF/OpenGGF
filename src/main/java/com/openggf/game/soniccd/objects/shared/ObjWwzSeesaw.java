@@ -70,7 +70,7 @@ public final class ObjWwzSeesaw extends CdObject implements ReevaluatingSolidObj
         priority = 3;
         width = 0x18;
         yRadius = 0x18;
-        tileWord = SharedObjectCatalogue.offset(level.payload(), "wwzSeesawTile");
+        tileWord = SharedObjectCatalogue.constant(level.payload(), "wwzSeesawTile");
         padA = new Pad(this, x - 0x28, y - 0x18, spriteFlip);          // the child initialiser, then subi $28 / $18 (SeesawObject_0_Routine0, :34-39)
         objects.addDynamicObject(padA);                                 // jsr SpawnObject
         padB = new Pad(this, x + 0x28, y + 0x18, spriteFlip | 1);      // addi $28 / $18, bset #0 sprite and status flags (:41-47)
@@ -153,7 +153,7 @@ public final class ObjWwzSeesaw extends CdObject implements ReevaluatingSolidObj
     /** AnimateObject over the stage's animation table (SeesawObject_0_Routine2, :96-97). */
     private void animate() {
         if (animator == null) {
-            animator = animator(e -> SharedObjectCatalogue.offset(artProvider().payload(), "wwzSeesawAnims"), animId);
+            animator = animator(e -> SharedObjectCatalogue.offset(artProvider().image(), "wwzSeesawAnims"), animId);
             if (animator == null) return;
         }
         if (restartAnimation) {

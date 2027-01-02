@@ -477,6 +477,11 @@ and `TestObjectRemovalCallbackOwnership`.
 
 `DesktopGlProfile` sets the request order for GLFW windows and offscreen EGL
 core contexts. Start with 4.1. Windows and Linux can retry with 4.0 and 3.3.
+Only the Linux game window can then request ES 3.0 through EGL. That path
+uses the shared ES shaders with the raw LWJGL driver. Android’s `GlesState`
+cache assumes exclusive ownership of all GL writes. The desktop host
+restores the previous driver when its ES window closes.
+
 Requesting the minimum first can hide support for newer presets because
 [EGL can grant exactly the version requested](https://registry.khronos.org/EGL/specs/eglspec.1.5.pdf#page=60).
 Only an `EGL_BAD_MATCH` from context creation triggers a lower request.

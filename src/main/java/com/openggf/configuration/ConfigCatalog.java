@@ -33,7 +33,7 @@ public final class ConfigCatalog {
     private static final Map<String, SonicConfiguration> BY_PATH = new LinkedHashMap<>();
     private static final Map<String, String> SECTION_TITLES = new LinkedHashMap<>();
     private static final Set<String> LAUNCH_ASPECT_VALUES = Set.of(
-            "global", "NATIVE_4_3", "WIDE_16_10", "WIDE_16_9", "ULTRA_21_9", "SUPER_32_9");
+            "global", "NATIVE_4_3", "WIDE_16_10", "WIDE_16_9", "ULTRA_21_9", "SUPER_32_9", "FILL_SCREEN");
     /** Per-game switches: {@code global} follows the all-games setting; on/off override it. */
     private static final Set<String> LAUNCH_TOGGLE_VALUES = Set.of("global", "on", "off");
     private static final Set<String> CROSS_GAME_VALUES =
@@ -53,13 +53,14 @@ public final class ConfigCatalog {
         put(SCREEN_WIDTH_PIXELS, derived(INT, "Derived screen width in pixels (from display.aspect)"));
         put(SCREEN_HEIGHT_PIXELS, derived(INT, "Derived screen height in pixels (always 224)"));
         put(S3K_USE_SONIC_3_MUSIC, derived(BOOL, "Sonic 3 music selected for the running Sonic 3&K game"));
+        put(S3K_KNUCKLES_INTRO, derived(BOOL, "Knuckles opening selected for the running Sonic 3&K game"));
 
         // ───────────────── NORMAL SECTIONS ─────────────────
 
         // display
         put(DISPLAY_ASPECT, ofEnum("display", "aspect",
                 "Display aspect preset; resolves screen pixel width, height stays 224",
-                Set.of("NATIVE_4_3", "WIDE_16_10", "WIDE_16_9", "ULTRA_21_9", "SUPER_32_9")));
+                Set.of("NATIVE_4_3", "WIDE_16_10", "WIDE_16_9", "ULTRA_21_9", "SUPER_32_9", "FILL_SCREEN")));
         put(DISPLAY_WINDOW_MODE, ofEnum("display", "windowMode",
                 "Window presentation: WINDOWED, desktop BORDERLESS, or exclusive FULLSCREEN",
                 Set.of("WINDOWED", "BORDERLESS", "FULLSCREEN")));
@@ -78,6 +79,25 @@ public final class ConfigCatalog {
                 + "disabling retains explicit sprite masks"));
         put(DISPLAY_HUB_SCREENSAVER, of("display", "hubScreensaver", BOOL,
                 "Show the OpenGGF screensaver after one minute without input on the games shelf"));
+        put(S2_SPECIAL_STAGE_DISPLAY, ofEnum("display", "s2SpecialStage",
+                "How Sonic 2's special stage is drawn: ORIGINAL uses the game's own pictures; 3D_LOW, 3D_MEDIUM and "
+                + "3D_HIGH draw the track in 3D at the original's resolution, at twice that and at the window's; "
+                + "MODERN gives the whole stage a new look. "
+                + "It may change during a stage and never changes how the stage plays",
+                List.of("ORIGINAL", "3D_LOW", "3D_MEDIUM", "3D_HIGH", "MODERN")));
+        put(S3K_SPECIAL_STAGE_DISPLAY, ofEnum("display", "s3kSpecialStage",
+                "How Sonic 3 & Knuckles and Blue Spheres draw the ball. ORIGINAL uses the game's pictures. "
+                + "3D_LOW draws it smoothly at 224 lines, 3D_MEDIUM at 448 and 3D_HIGH at the window's resolution. "
+                + "MODERN draws a globe of cut glass, spheres of crystal, steel and rubber, and a new score display. "
+                + "Changing the display during a stage leaves play unchanged",
+                List.of("ORIGINAL", "3D_LOW", "3D_MEDIUM", "3D_HIGH", "MODERN")));
+        put(SCD_SPECIAL_STAGE_DISPLAY, ofEnum("display", "scdSpecialStage",
+                "How Sonic CD draws the UFO stage. ORIGINAL uses the game's pictures. "
+                + "3D_LOW moves the floor smoothly at 224 lines, 3D_MEDIUM at 448 and 3D_HIGH at the window's resolution. "
+                + "MODERN currently shares the 3D_HIGH artwork. The choice leaves play unchanged",
+                List.of("ORIGINAL", "3D_LOW", "3D_MEDIUM", "3D_HIGH", "MODERN")));
+        put(SPECIAL_STAGE_DISPLAY_TOGGLE_KEY, of("display", "specialStageToggleKey", KEY,
+                "Runtime key to change how a special stage is drawn while it is on the screen"));
         put(DISPLAY_WINDOW_AUTOSIZE, of("display", "windowAutosize", BOOL,
                 "Derive the window size from the aspect preset at the 2x baseline"));
         put(DISPLAY_SHADER_LIBRARY_ROOT, of("display", "shaderLibraryRoot", STRING,
@@ -192,6 +212,9 @@ public final class ConfigCatalog {
                 "Quietly loop music from the selected game in the hub"));
         put(AUDIO_HUB_MUSIC_VOLUME, of("audio", "hubMusicVolume", INT,
                 "Hub music volume from 0 to 100 percent; dialogs duck the filtered theme"));
+        put(AUDIO_SONIC_CD_SOUNDTRACK, ofEnum("audio", "sonicCdSoundtrack",
+                "Sonic CD music disc. GAME follows the game disc. Missing or unverified music falls back to it.",
+                Set.of("GAME", "USA", "JAPAN", "EUROPE")));
         put(REGION, ofEnum("audio", "region", "Region for simulation and audio timing", Set.of("NTSC", "PAL")));
         put(DAC_INTERPOLATE, of("audio", "dacInterpolate", BOOL, "DAC interpolation (optional smoothing; disabled for hardware parity)"));
         put(AUDIO_FM_CORE, ofEnum("audio", "fmCore",
@@ -210,6 +233,9 @@ public final class ConfigCatalog {
 
         // hub history (owned by the hub, hidden from Settings)
         put(HUB_LAST_GAME, of("hub", "lastGame", STRING, "Last selected game or standalone content ID"));
+        put(HUB_SONIC_CD_USA, of("hub", "sonicCdUsa", STRING, "USA Sonic CD disc found by Setup"));
+        put(HUB_SONIC_CD_JAPAN, of("hub", "sonicCdJapan", STRING, "Japanese Sonic CD disc found by Setup"));
+        put(HUB_SONIC_CD_EUROPE, of("hub", "sonicCdEurope", STRING, "European Sonic CD disc found by Setup"));
         put(HUB_DISMISSED_NOTICES, of("hub", "dismissedNotices", STRING,
                 "Game support notices hidden with Don't show again (game:stage, comma-separated)"));
         put(SETUP_GUIDE, of("hub", "setupGuide", STRING,
@@ -243,7 +269,7 @@ public final class ConfigCatalog {
         put(SONIC_2_ROM, of("roms", "sonic2", STRING, "Filename of the Sonic 2 ROM"));
         put(SONIC_3K_ROM, of("roms", "sonic3k", STRING, "Filename of the Sonic 3&K ROM"));
         put(SONIC_CD_DISC, of("roms", "soniccd", STRING,
-                "Path of the Sonic CD (USA) disc's .cue sheet or lossless .chd; blank finds the disc in roms.directory"));
+                "Path to a Japanese, European or USA Sonic CD .cue or lossless .chd. Leave blank to search roms.directory"));
         put(SONIC_3_ROM, of("roms", "sonic3", STRING, "Path to the Sonic 3 half of a split pair"));
         put(SONIC_KNUCKLES_ROM, of("roms", "sonicKnuckles", STRING, "Path to the Sonic & Knuckles half of a split pair"));
         put(KNUCKLES_IN_SONIC_2_ROM, of("roms", "knucklesInSonic2", STRING,
@@ -373,6 +399,8 @@ public final class ConfigCatalog {
                 "Default Sonic 3&K launch profile: sidekicks in follow order"));
         put(LAUNCH_S3K_SOUNDTRACK, ofEnum("launch.s3k", "soundtrack",
                 "Music for Sonic 3&K (s3k or s3)", Set.of("s3k", "s3")));
+        put(LAUNCH_S3K_KNUCKLES_INTRO, of("launch.s3k", "knucklesIntro", BOOL,
+                "Play an opening when Knuckles starts a new game alone on Angel Island"));
 
         // discord
         put(DISCORD_RICH_PRESENCE_ENABLED, of("discord", "enabled", BOOL,

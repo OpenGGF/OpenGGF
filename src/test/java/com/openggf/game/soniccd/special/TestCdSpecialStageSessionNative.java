@@ -1,7 +1,7 @@
 package com.openggf.game.soniccd.special;
 
-import com.openggf.game.soniccd.CdDiscDataSource;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -31,12 +31,16 @@ class TestCdSpecialStageSessionNative {
 
     @BeforeAll
     static void loadDisc() throws Exception {
-        try (CdDiscDataSource disc = CdSpecialNative.disc()) {
-            assets = CdSpecialStageAssets.load(disc);
-        }
+        assets = CdSpecialNative.referenceAssets();
     }
 
     static java.util.stream.Stream<CdSpecialNative.Case> cases() { return CdSpecialNative.cases(); }
+
+    @Test
+    void widePictureFollowsTheRecordedStageThroughTurnsJumpsAndTheTimeUfo() throws Exception {
+        CdLookMeasurements.recording(assets, "special-won-full");
+        CdLookMeasurements.recording(assets, "special-failed");
+    }
 
     private static void assertLiveEntryFade(Map<Integer, Map<String, String>> frames, CdSpecialNative.Case c)
             throws IOException {

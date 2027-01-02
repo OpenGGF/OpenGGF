@@ -222,6 +222,7 @@ class Sonic2SpecialStageBootstrapCadenceTest {
     void livePacingSkipsUpdatesWhileExternalTracePacingRunsEverySubmittedTick() throws Exception {
         provider.setLagCompensation(0.35);
         boolean observedLiveSkip = false;
+        int updates = manager.lookUpdate();
         for (int hostFrame = 0; hostFrame < 30 && !observedLiveSkip; hostFrame++) {
             int beforeFrame = manager.captureRewindSnapshot().frameCounter;
             manager.update();
@@ -229,6 +230,8 @@ class Sonic2SpecialStageBootstrapCadenceTest {
             assertEquals(beforeFrame + 1, after.frameCounter,
                     "live pacing must keep advancing its host clock");
             observedLiveSkip = after.renderFrameCounter < after.frameCounter;
+            if (!observedLiveSkip) updates++;
+            assertEquals(updates, manager.lookUpdate());
         }
         assertTrue(observedLiveSkip,
                 "ordinary play must retain the S2 special-stage slowdown simulation");
@@ -242,10 +245,12 @@ class Sonic2SpecialStageBootstrapCadenceTest {
             assertEquals(beforeFrame + 1, after.frameCounter);
             assertEquals(after.frameCounter, after.renderFrameCounter,
                     "externally paced replay must not receive an additional live-model skip");
+            assertEquals(++updates, manager.lookUpdate(), "a skipped update must leave no gap that looks like a rewind");
         }
 
         provider.setLagCompensation(0.35);
         manager.restoreRewindSnapshot(externallyPaced);
+        assertEquals(updates - 30, manager.lookUpdate());
         for (int submittedTick = 0; submittedTick < 30; submittedTick++) {
             manager.update();
             Sonic2SpecialStageSnapshot after = manager.captureRewindSnapshot();
@@ -379,10 +384,10 @@ class Sonic2SpecialStageBootstrapCadenceTest {
         assertEquals(before.trackAnimator.speedChangePending(),
                 after.trackAnimator.speedChangePending());
         assertEquals(before.trackAnimator.stageComplete(), after.trackAnimator.stageComplete());
-        assertEquals(before.trackAnimator.orientationFlipped(),
-                after.trackAnimator.orientationFlipped());
-        assertEquals(before.trackAnimator.lastOrientationFrame(),
-                after.trackAnimator.lastOrientationFrame());
+        assertEquals(before.trackAnimator.nativeOrientationFlipped(),
+                after.trackAnimator.nativeOrientationFlipped());
+        assertEquals(before.trackAnimator.shownMappingFrame(),
+                after.trackAnimator.shownMappingFrame());
         assertEquals(Sonic2SpecialStageIntro.Phase.MESSAGE_FLYOUT,
                 after.intro.currentPhase());
         assertTrue(after.intro.specialStageStarted(),

@@ -36,6 +36,11 @@ public final class AppVersion {
         return ENGINE_BUILD;
     }
 
+    /** Read another package's version without consulting a local checkout or display overrides. */
+    public static BuildIdentity packagedIdentity(InputStream properties) {
+        return loadIdentity(properties, ignored -> null);
+    }
+
     /**
      * Set by a packaged host, such as the Android app with its release name, before the engine starts.
      * Players then see one version: the name the package was released under.

@@ -201,7 +201,7 @@ public final class QqzBossBooth extends QqzBossPiece implements ReevaluatingSoli
         sparkBurst();
         var image = stageImage();
         var payload = payload();
-        int d = image == null || payload == null ? 0 : QqzBossCatalogue.boothDrop(image, payload, mapFrame);
+        int d = image == null || payload == null ? 0 : QqzBossCatalogue.boothDrop(image, mapFrame);
         dropBottom = (yWord() + d) & 0xFFFF;
         bounceTop = (yWord() + ((d & 0xFFFF) >>> 1)) & 0xFFFF;     // lsr.w #1,d0
         routine = 6;
@@ -248,9 +248,9 @@ public final class QqzBossBooth extends QqzBossPiece implements ReevaluatingSoli
         var image = stageImage();
         var payload = payload();
         if (image == null || payload == null) return;
-        int dy = QqzBossCatalogue.sparkY(image, payload, mapFrame);
+        int dy = QqzBossCatalogue.sparkY(image, mapFrame);
         for (int i = 0; i < 8; i++) {
-            int[] o = QqzBossCatalogue.sparkOffset(image, payload, i);
+            int[] o = QqzBossCatalogue.sparkOffset(image, i);
             if (!spawn(new QqzBossSparks(x + o[0], y + o[1] + dy, 1))) return;
         }
     }
@@ -266,7 +266,7 @@ public final class QqzBossBooth extends QqzBossPiece implements ReevaluatingSoli
         var payload = payload();
         if (image == null || payload == null) return;
         int index = (timer >> 2) & 3;
-        int[] o = QqzBossCatalogue.explosionOffset(image, payload, index);
+        int[] o = QqzBossCatalogue.explosionOffset(image, index);
         if (spawn(new QqzBossExplosion(x + o[0], y + o[1]))) fmSound(FM_EXPLODE);
     }
 

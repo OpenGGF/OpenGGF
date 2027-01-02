@@ -1,4 +1,26 @@
-# Sonic CD stages: route matrix (USA)
+# Sonic CD stages
+
+## Japanese and European releases
+
+The [regional media checks](../2026-11-18-sonic-cd-regional-media.md) decode
+all 70 stage programs, their player and object art and the three attract
+programs from each disc. The launch test moves the player in Palmtree
+Panic act 1, calls the act-clear routine and checks entry to act 2. It
+also plays the three ordinary demos to their return to the title.
+
+On 1 January 2027 I ran the 358 stage and transition cases on each retail CHD in 0.9.
+The earlier regional checks also covered the European CUE/BIN set.
+`TestCdStageOpeningRewind` checks movement, a jump, an airborne restore
+and repeated inputs on all 70
+stages at five aspect ratios (350 cases). `TestCdGeneratorCampaign`
+exercises both Palmtree Panic Past generators and the Good Future boss route.
+`TestCdStageLoadRewind` checks the live rewind limit on arrival from
+another act or time period and the giant ring branches. Those two
+tests add four cases each.
+
+`TestQqzBackgroundSwap` checks when the stage changes its background
+while the camera moves. The USA recordings below still apply only to the
+USA release. Entry and restore checks leave full regional routes open.
 
 ## Which results can I repeat on develop?
 
@@ -412,9 +434,8 @@ omit the title card. All three return after sample 2,048. That leaves
   also fixed a failed rewind of Bigbom's body in this demo. These checks
   cover specific events. A comparison of the whole demo remains open.
 
-Breadth: Sonic CD has one character and no teams; it is not a donor. Donation
-into it has bounded R11A coverage only (see
-[cartridge donor hosting](#cartridge-donor-hosting-2026-11-16)). Widths 400, 528 and 800 draw full pictures in
+The native recordings cover Sonic alone. See [cartridge donor hosting](#cartridge-donor-hosting-2026-11-16)
+for the separate character and team checks. Widths 400, 528 and 800 draw full pictures in
 the capture tools but have no native reference; the other presets are unchecked.
 
 ## Stardust Speedway fireflies and race sparks
@@ -926,6 +947,14 @@ with the recorded rows or audio and pictures needed by the check.
 
 ## Cartridge donor hosting (2026-11-16)
 
+On 1 January 2027 I ran `TestTeamDonations` in 0.9 with the Japanese and
+European CHDs in turn. The suite includes switching between four versions
+of Sonic and rewinding on a cartridge host, a donated CD Sonic hanging
+from a Hydrocity belt and two Sonics with independent colours in Tidal
+Tempest. These are specific interactions. Full routes in both directions
+remain open.
+
+The original USA checks below predate the suite reduction.
 `TestCdDonorHosting` boots R11A on the USA disc with six cartridge combinations:
 S1 Sonic, S2 Sonic/Tails and S3K Sonic/Tails/Knuckles. It checks the bound character,
 semantic spring animation, host movement ownership, ordinary rightward movement
@@ -942,11 +971,11 @@ The native matrix above describes plain Sonic. See the [original runtime validat
 
 ### Donated Data Select stage previews
 
-`TestCdDonatedDataSelect` warms an empty cache from the USA disc, checks all
+`TestCdDonatedDataSelect` warms an empty cache from the selected disc, checks all
 seven 80×56 previews for distinct stage art, and opens the selected card before
 resuming the saved checkpoint. Each preview uses Act 1 Present, the period and
-act that Continue actually loads. The test covers one save and launch at 320 px.
-Other regional discs and viewport widths remain open.
+act that Continue actually loads. Both the single-donor and custom team
+cases passed at 320 px on all three CHDs in 0.9. Other widths remain open.
 
 ### Metallic Madness doors with donated players
 

@@ -96,7 +96,7 @@ public final class CczSpikes extends CczObject implements BreakableSpikes, Reeva
         baseY = y;
         int frame = spawn.subtype() & 3;
         mapFrame = frame;
-        int properties = CczObjectCatalogue.offset(provider.payload(), "spikesProperties") + frame * 3;
+        int properties = CczObjectCatalogue.offset(provider.image(), "spikesProperties") + frame * 3;
         var image = provider.image();
         width = image.u8(properties);
         yRadius = image.u8(properties + 1);

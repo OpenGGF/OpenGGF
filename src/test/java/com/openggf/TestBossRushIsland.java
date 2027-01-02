@@ -630,6 +630,32 @@ class TestBossRushIsland extends BossRushClassicRoute {
         advanceUntil(driver::restStopVisible, 1000, "start of the supply track");
     }
 
+    @ParameterizedTest
+    @CsvSource({"s2,EHZ", "s3k,AIZ1"})
+    void superKeyKeepsTheTransformationPoseOnTheGround(String game, String fight) throws Exception {
+        installed = List.of(game);
+        withGame(false, () -> {
+            open(BossRushTestDriver.cartridges("sonic", fight));
+            if (game.equals("s2")) approach(fight);
+            else approachIsland(fight);
+            buttons(0);
+            advanceUntil(() -> !player().getAir() && player().getGSpeed() == 0, 180, "stand still");
+            var config = GameServices.configuration();
+            config.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, true);
+            int key = config.getInt(SonicConfiguration.SUPER_SONIC_DEBUG_KEY);
+            input.handleKeyEvent(key, GLFW_PRESS);
+            tick();
+            input.handleKeyEvent(key, GLFW_RELEASE);
+            var form = player().getSuperStateController();
+            assertEquals(SuperState.TRANSFORMING, form.getState());
+            for (int i = 0; i < 60 && form.getState() == SuperState.TRANSFORMING; i++) {
+                assertEquals(0x1F, player().getAnimationId(), "transformation frame " + i);
+                tick();
+            }
+            assertEquals(SuperState.SUPER, form.getState());
+        });
+    }
+
     @Test
     void linkedStopKeepsSuperColoursMoving() throws Exception {
         withGame(true, () -> {
@@ -1699,6 +1725,12 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 if (secondRoom != null) {
                     assertEquals(GameServices.camera().getMaxX(), panX, "the pan precedes control release");
                     assertArenaFramed(id);
+                }
+                if (id.equals("AIZ2K") || id.equals("AIZ2")) {
+                    assertTrue(player().isHighPriority(), id + " runner draws in front of the waterfall");
+                    for (var partner : GameServices.sprites().getSidekicks()) {
+                        assertTrue(partner.isHighPriority(), id + " partner draws in front of the waterfall");
+                    }
                 }
                 if (id.equals("SOZ1")) assertTrue(player().isHighPriority(), "the runner draws over the pyramid door");
                 assertEquals(start, loop.hostedRuns.hudTimeFrames(), "entrance is off the clock");

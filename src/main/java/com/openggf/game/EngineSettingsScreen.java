@@ -18,6 +18,7 @@ import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.text.HostText;
 import com.openggf.graphics.text.HostTextContext;
 import com.openggf.graphics.text.TextFace;
+import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.PlatformRuntime;
 
 import java.io.IOException;
@@ -61,11 +62,13 @@ public final class EngineSettingsScreen {
     private final SonicConfigurationService config;
     private final PixelFont font;
     private final Scope scope;
-    private final EngineSettingsDraft.Category[] tabs;
+    private EngineSettingsDraft.Category[] tabs;
     private final ModSettingsHost modSettings;
     private List<ModSettingsHost.OwnerSummary> modOwners = List.of();
     private ModSettingsHost.Editor modEditor;
-    private final boolean touchLayout = PlatformRuntime.capabilities().touch();
+    private HostCapabilities capabilities = PlatformRuntime.capabilities();
+    private boolean windowManagement = supportsWindowManagement();
+    private final boolean touchLayout = capabilities.touch();
     private int category;
     private int row;
     private int scroll;
@@ -92,6 +95,9 @@ public final class EngineSettingsScreen {
     private MenuTextEditor textEditor;
     private final MenuGamePicker gamePicker = new MenuGamePicker();
     private MenuLoadTask<Map<SonicConfiguration, String>> gameFiles;
+    private MenuLoadTask<List<String>> soundtrackScan;
+    private List<String> soundtracks = List.of();
+    private int soundtrackStep;
     private MenuDetailsScreen details;
     private InputHandler lastInput;
     private MenuContentFrame frame = MenuContentFrame.fit(320);
@@ -106,6 +112,7 @@ public final class EngineSettingsScreen {
     private List<String> descriptionLines = List.of();
     private String message;
     private int messageTicks;
+    private boolean hostLayoutPending;
     private int lastPointerX = Integer.MIN_VALUE;
     private int lastPointerY = Integer.MIN_VALUE;
 
@@ -124,13 +131,16 @@ public final class EngineSettingsScreen {
         this.font = font;
         this.scope = java.util.Objects.requireNonNull(scope, "scope");
         this.modSettings = java.util.Objects.requireNonNull(modSettings, "modSettings");
-        this.tabs = java.util.Arrays.stream(scope.tabs)
-                .filter(tab -> tab != EngineSettingsDraft.Category.RECORDING
-                        || PlatformRuntime.capabilities().externalProcesses())
-                .toArray(EngineSettingsDraft.Category[]::new);
+        this.tabs = availableTabs();
         if (scope == Scope.MAIN) {
             this.modOwners = List.copyOf(this.modSettings.owners());
         }
+    }
+
+    private EngineSettingsDraft.Category[] availableTabs() {
+        return java.util.Arrays.stream(scope.tabs)
+                .filter(tab -> tab != EngineSettingsDraft.Category.RECORDING || capabilities.externalProcesses())
+                .toArray(EngineSettingsDraft.Category[]::new);
     }
 
     private boolean hasModTab() { return scope == Scope.MAIN && !modOwners.isEmpty(); }
@@ -218,6 +228,8 @@ public final class EngineSettingsScreen {
 
     void close() {
         gamePicker.cancel();
+        if (soundtrackScan != null) soundtrackScan.cancel();
+        soundtrackScan = null;
         if (gameFiles != null) gameFiles.cancel();
         gameFiles = null;
         cancelDisplayTrial();
@@ -234,13 +246,21 @@ public final class EngineSettingsScreen {
 
     void update(InputHandler input, MenuInput.Pointer pointer) {
         if (input == null || closeRequested) return;
-        refreshPresentation();
+        if (!refreshPresentation()) return;
         ticks++;
         focusTicks++;
-        if (gameFiles == null && messageTicks > 0 && --messageTicks == 0) message = null;
+        if (gameFiles == null && soundtrackScan == null && messageTicks > 0 && --messageTicks == 0) message = null;
         lastInput = input;
         MenuInput.Pointer localPointer = frame.local(pointer);
         if (gamePicker.active()) return;
+        if (soundtrackScan != null) {
+            if (MenuInput.back(input) || localPointer.rightPressed()) {
+                soundtrackScan.cancel();
+                soundtrackScan = null;
+                message = null;
+            } else if (soundtrackScan.done()) finishSoundtrackScan();
+            return;
+        }
         if (gameFiles != null) {
             if (gameFiles.done()) finishGameFiles();
             else if (MenuInput.back(input) || localPointer.rightPressed()) {
@@ -390,6 +410,10 @@ public final class EngineSettingsScreen {
         if ((MenuInput.left(input) || MenuInput.right(input) || MenuInput.accept(input)) && refuseUnavailable()) return;
         try {
             if (MenuInput.left(input) || MenuInput.right(input)) {
+                if (selected() == SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK) {
+                    scanSoundtracks(MenuInput.left(input) ? -1 : 1);
+                    return;
+                }
                 String before = draft.text(selected());
                 draft.step(selected(), MenuInput.left(input) ? -1 : 1);
                 if (!before.equals(draft.text(selected()))) MenuFeedback.emit(NAVIGATE);
@@ -401,6 +425,10 @@ public final class EngineSettingsScreen {
 
     private void openEditor() {
         MenuFeedback.emit(CONFIRM);
+        if (selected() == SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK) {
+            scanSoundtracks(0);
+            return;
+        }
         if (selected() == SonicConfiguration.UI_LANGUAGE) {
             languagePicker = new LanguagePickerScreen(draft.text(selected()),
                     tag -> draft.set(SonicConfiguration.UI_LANGUAGE, tag));
@@ -428,7 +456,7 @@ public final class EngineSettingsScreen {
     }
 
     boolean updatePointer(MenuInput.Pointer pointer) {
-        return updateLocalPointer(frame.local(pointer));
+        return refreshPresentation() && updateLocalPointer(frame.local(pointer));
     }
 
     private boolean updateLocalPointer(MenuInput.Pointer pointer) {
@@ -491,6 +519,8 @@ public final class EngineSettingsScreen {
             if (pointer.leftPressed()) openResetPrompt();
             return pointer.leftPressed();
         }
+        // A click still refers to the last drawn tabs and rows, even if keyboard focus survived.
+        if (hostLayoutPending) return false;
         Tab[] strip = tabStrip(frame.width());
         for (int i = 0; i < tabCount() && tabCount() > 1; i++) {
             if (!pointer.over(strip[i].x(), TAB_Y, strip[i].width(), tabHeight())) continue;
@@ -581,26 +611,33 @@ public final class EngineSettingsScreen {
      */
     record Line(String caption, int index, SonicConfiguration key) { }
 
-    private List<Line> cachedLines = List.of();
-    private EngineSettingsDraft.Category cachedLinesTab;
-    private int cachedLinesGroup = -1;
+    // Selection, hit testing and layout must index the very same ordered list. Captions
+    // are group IDs. Translations, values and restart badges belong to the presentation.
+    private record PageRows(EngineSettingsDraft.Category tab, int group,
+                            List<SonicConfiguration> keys, List<Line> lines) { }
+    private PageRows cachedRows;
 
-    List<Line> lines() {
+    List<Line> lines() { return pageRows().lines(); }
+    private List<SonicConfiguration> keys() { return pageRows().keys(); }
+
+    private PageRows pageRows() {
         EngineSettingsDraft.Category tab = tabs[Math.min(category, tabs.length - 1)];
-        if (tab == cachedLinesTab && controlGroup == cachedLinesGroup) return cachedLines;
-        List<SonicConfiguration> keys = keys();
+        if (cachedRows != null && tab == cachedRows.tab() && controlGroup == cachedRows.group()) return cachedRows;
+        boolean controls = controlsTab();
+        var supported = draft.keys(tab).stream().filter(this::hostSupports);
+        List<SonicConfiguration> keys = controls
+                ? supported.filter(key -> controlGroup(key) == controlGroup).toList()
+                : rowOrder(supported.toList());
         List<Line> lines = new ArrayList<>(keys.size() + 8);
         String caption = null;
         for (int i = 0; i < keys.size(); i++) {
-            String group = controlsTab() ? null : EngineSettingLabels.group(keys.get(i));
+            String group = controls ? null : EngineSettingLabels.group(keys.get(i));
             if (group != null && !group.equals(caption)) lines.add(new Line(group, -1, null));
             caption = group;
             lines.add(new Line(null, i, keys.get(i)));
         }
-        cachedLines = List.copyOf(lines);
-        cachedLinesTab = tab;
-        cachedLinesGroup = controlGroup;
-        return cachedLines;
+        cachedRows = new PageRows(tab, controlGroup, keys, List.copyOf(lines));
+        return cachedRows;
     }
 
     private int lineOf(int index) {
@@ -692,21 +729,21 @@ public final class EngineSettingsScreen {
                            int labelRoom, int valueRoom, int badgeWidth) { }
     private record RowLayout(List<RowText> rows, TextFace face, int height, int pitch, int above) { }
     private RowLayout rowLayout;
-    private List<SonicConfiguration> rowKeys = List.of();
+    private PageRows layoutPage;
     private long rowRevision = -1, rowLanguage = -1;
     private int rowWidth;
 
     private RowLayout rowLayout() {
-        List<SonicConfiguration> keys = keys();
+        PageRows page = pageRows();
         if (rowLayout != null && rowRevision == draft.revision() && rowLanguage == UiMessages.revision()
-                && rowWidth == frame.width() && rowKeys.equals(keys)) return rowLayout;
+                && rowWidth == frame.width() && layoutPage == page) return rowLayout;
         TextFace face = TextFace.COMPACT;
         var host = HostText.shared();
         var language = HostTextContext.current();
         var metrics = host.lineMetrics(face, language);
         List<RowText> rows = new ArrayList<>();
         int lines = 1;
-        for (var key : keys) {
+        for (var key : page.keys()) {
             int badge = restartPending(key) ? Math.min(restartTagWidth(), (frame.width() - 58) / 3) : 0;
             int indent = EngineSettingLabels.parent(key) == null ? 0 : 8;
             int toggle = ConfigCatalog.meta(key).type() == ConfigType.BOOL && unavailableReason(key) == null
@@ -729,7 +766,7 @@ public final class EngineSettingsScreen {
         int minimum = touchLayout ? 18 : controlsTab() ? 11 : 12;
         int height = Math.max(minimum, metrics.lineHeight() * lines + 2);
         rowLayout = new RowLayout(List.copyOf(rows), face, height, metrics.lineHeight(), metrics.above());
-        rowKeys = List.copyOf(keys);
+        layoutPage = page;
         rowRevision = draft.revision(); rowLanguage = UiMessages.revision(); rowWidth = frame.width();
         return rowLayout;
     }
@@ -774,27 +811,23 @@ public final class EngineSettingsScreen {
         if (!accept) return;
         resetPrompt = false;
         if (resetChoice == 0) {
-            draft.keys(tabs[category]).stream().filter(EngineSettingsScreen::hostSupports).forEach(draft::reset);
+            draft.keys(tabs[category]).stream().filter(this::hostSupports).forEach(draft::reset);
             MenuFeedback.emit(CONFIRM);
         }
         else MenuFeedback.emit(CANCEL);
     }
 
-    private List<SonicConfiguration> keys() {
-        List<SonicConfiguration> keys = draft.keys(tabs[Math.min(category, tabs.length - 1)])
-                .stream().filter(EngineSettingsScreen::hostSupports).toList();
-        if (!modTabSelected() && tabs[category] == EngineSettingsDraft.Category.INPUT)
-            return keys.stream().filter(key -> controlGroup(key) == controlGroup).toList();
-        return rowOrder(keys);
+    private static boolean supportsWindowManagement() {
+        var window = PlatformRuntime.window();
+        return window == null || window.supportsWindowManagement();
     }
 
-    private static boolean hostSupports(SonicConfiguration key) {
-        var capabilities = PlatformRuntime.capabilities();
+    private boolean hostSupports(SonicConfiguration key) {
         if (key == SonicConfiguration.EDITOR_ENABLED) return capabilities.editors();
         String section = ConfigCatalog.meta(key).section();
         if (key == SonicConfiguration.DISPLAY_WINDOW_MODE || key == SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE
                 || section.equals("debug.window")) {
-            return PlatformRuntime.window() == null || PlatformRuntime.window().supportsWindowManagement();
+            return windowManagement;
         }
         return switch (section) {
             case "discord" -> capabilities.discord();
@@ -1025,7 +1058,42 @@ public final class EngineSettingsScreen {
         }
     }
 
+    /** Scan only on a picker request. Keep the list stable while the player navigates it. */
+    private void scanSoundtracks(int step) {
+        var settings = draft.textSnapshot();
+        soundtrackStep = step;
+        flash(UiMessages.text("menu.onboarding.looking_for_your_games"));
+        soundtrackScan = new MenuLoadTask<>(() ->
+                GameModuleRegistry.hostedMedia(GameId.SCD).soundtrackChoices(settings::get));
+    }
+
+    private void finishSoundtrackScan() {
+        message = null;
+        try {
+            soundtracks = soundtrackScan.result();
+            rowLayout = null;
+            if (selected() != SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK) return;
+            int current = Math.max(0, soundtracks.indexOf(draft.text(selected())));
+            if (soundtrackStep == 0) {
+                choosing = true;
+                choice = current;
+            } else {
+                String next = soundtracks.get(Math.floorMod(current + soundtrackStep, soundtracks.size()));
+                if (!next.equals(draft.text(selected()))) MenuFeedback.emit(NAVIGATE);
+                draft.set(selected(), next);
+            }
+        } catch (ExecutionException failure) {
+            flash(UiMessages.text("menu.onboarding.could_not_read_this_folder"));
+            MenuFeedback.emit(ERROR);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } finally {
+            soundtrackScan = null;
+        }
+    }
+
     private List<String> options() {
+        if (selected() == SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK) return soundtracks;
         if (selected() == SonicConfiguration.REWIND_BUDGET_SCOPE || selected() == SonicConfiguration.REWIND_BUDGET_SECONDS)
             return EngineSettingsDraft.rewindOptions(selected());
         if (selected() == SonicConfiguration.FPS) {
@@ -1036,7 +1104,7 @@ public final class EngineSettingsScreen {
         }
         return optionCache.computeIfAbsent(selected(), key -> {
             if (ConfigCatalog.meta(key).type() == ConfigType.BOOL) return List.of("false", "true");
-            return ConfigCatalog.meta(key).allowedValues().stream().sorted().toList();
+            return ConfigCatalog.meta(key).choices();
         });
     }
 
@@ -1086,17 +1154,59 @@ public final class EngineSettingsScreen {
         };
     }
 
-    private void refreshPresentation() {
+    /** Sample the live host at both input and draw boundaries, including a change on the same window. */
+    private boolean refreshHostSupport() {
+        var current = PlatformRuntime.capabilities();
+        boolean managed = supportsWindowManagement();
+        if (capabilities.equals(current) && windowManagement == managed) return true;
+
+        boolean mods = modTabSelected();
+        int previousTabCount = tabs.length;
+        var previousKeys = mods ? null : keys();
+        var previous = mods ? null : selected();
+        capabilities = current;
+        windowManagement = managed;
+        cachedRows = null;
+        presentationRevision = -1;
+        tabs = availableTabs();
+        hostLayoutPending |= previousTabCount != tabs.length;
+        if (mods) {
+            category = tabs.length;
+            return true;
+        }
+        if (category >= tabs.length) {
+            // Capture was the final engine tab and is no longer available.
+            selectCategory(tabs.length - 1);
+            resetPrompt = false;
+        }
+        hostLayoutPending |= !keys().equals(previousKeys);
+        int retained = keys().indexOf(previous);
+        if (retained >= 0) {
+            row = retained;
+            return true;
+        }
+        // Do not carry an editor or its pending input over to a different setting.
+        row = Math.min(row, keys().size() - 1);
+        choosing = keyMenu = capturing = false;
+        textEditor = null;
+        details = null;
+        return false;
+    }
+
+    /** Always prepare the new view. Only process input if the previous target still exists. */
+    private boolean refreshPresentation() {
+        boolean retained = refreshHostSupport();
         long currentLanguage = UiMessages.revision();
         if (languageRevision != currentLanguage) {
             labels.clear(); valueLabels.clear(); optionCache.clear();
             descriptionText = null; descriptionLines = List.of();
             languageRevision = currentLanguage;
             presentationRevision = -1;
-            cachedLinesTab = null;
             rowLayout = null;
         }
-        if (presentationRevision == draft.revision()) return;
+        if (presentationRevision == draft.revision()) return retained;
+        // Typed paths, imported files and a tab reset can all change which discs a scan would find.
+        if (!modTabSelected() && tabs[category] == EngineSettingsDraft.Category.FILES) soundtracks = List.of();
         for (EngineSettingsDraft.Category group : tabs) {
             boolean any = false;
             for (SonicConfiguration key : draft.keys(group)) {
@@ -1112,6 +1222,7 @@ public final class EngineSettingsScreen {
             scroll = Math.clamp(scroll, 0, Math.max(0, lines().size() - visibleRows()));
         }
         keepRowVisible();
+        return retained;
     }
 
     /** A tap addresses the visible row before changing focus can scroll the list. */
@@ -1328,6 +1439,7 @@ public final class EngineSettingsScreen {
                 }
                 MenuChrome.compact(font, pageCompact(resetButtonText(), resetButtonWidth() - 14), resetX + 7, resetTextY, MenuChrome.AMBER);
             }
+            hostLayoutPending = false;
             renderDescription(width);
             int unsaved = draft.changedCount();
             String status = message != null ? message : unsaved > 0 ? UiMessages.text("settings.unsaved_count", java.util.Map.of("count", unsaved))
@@ -1588,6 +1700,10 @@ public final class EngineSettingsScreen {
         if (key == SonicConfiguration.ROMS_DIRECTORY && MenuGamePicker.importsCopies())
             return UiMessages.text("menu.onboarding.scan_a_folder");
         String value = valueLabels.get(key);
+        if (key == SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK && !soundtracks.isEmpty()
+                && !soundtracks.contains(draft.text(key))) {
+            return value + " → " + EngineSettingLabels.value(key, "GAME");
+        }
         return value == null || value.isEmpty() ? UiMessages.text("settings.screen.none") : value;
     }
 
@@ -1835,6 +1951,10 @@ public final class EngineSettingsScreen {
             MenuChrome.header(font, width, pageLabel(EngineSettingLabels.label(selected()), width - 90),
                     UiMessages.text("settings.screen.choose_caps"));
             List<String> values = options();
+            String currentValue = draft.text(selected());
+            if (selected() == SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK && !values.contains(currentValue)) {
+                currentValue = "GAME";
+            }
             String defaultText = String.valueOf(config.getDefaultValue(selected()));
             OptionRows rows = optionRows(values.size() + 1);
             for (int i = rows.first(); i < rows.end(); i++) {
@@ -1844,7 +1964,7 @@ public final class EngineSettingsScreen {
                 else if (TouchMenuFooter.labelsOnly()) MenuChrome.panel(font, 9, rows.y(i), width - 18, rows.pitch() - 2);
                 String label = i == values.size() ? UiMessages.text("settings.screen.restore_default") : EngineSettingLabels.value(selected(), values.get(i));
                 boolean nonDefault = i < values.size() && !values.get(i).equals(defaultText);
-                boolean current = i < values.size() && values.get(i).equals(draft.text(selected()));
+                boolean current = i < values.size() && values.get(i).equals(currentValue);
                 if (current) MenuChrome.fill(font, 14, y + 3, 3, 3, MenuChrome.CYAN);
                 // Option rows share the light face used by the parent Settings form.
                 MenuChrome.compact(font, MenuStyle.fit(label, width - 40, MenuStyle.COMPACT),

@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.player;
 
 import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.NativePositionOps;
@@ -162,8 +163,9 @@ public final class CdPlayerWater implements RewindSnapshottable<CdPlayerWater.Sn
      * player writes, objects/r4/bubble_spawner.asm:75-96). True when the player breathed; the
      * bubble then pops ({@code loc_20A5F2}).
      */
-    public static boolean breatheAtBubble(com.openggf.game.PlayableEntity entity, int bubbleX, int bubbleY) {
-        if (!(entity instanceof AbstractPlayableSprite player) || !touchesBubble(player, bubbleX, bubbleY)) {
+    public static boolean breatheAtBubble(com.openggf.game.PlayableEntity entity, int bubbleX, int bubbleY,
+                                          CdReleaseVariant variant) {
+        if (!(entity instanceof AbstractPlayableSprite player) || !touchesBubble(player, bubbleX, bubbleY, variant)) {
             return false;
         }
         if (!(player.currentGameModule().getPhysicsProvider() instanceof SonicCdPhysicsProvider provider)) {
@@ -174,13 +176,15 @@ public final class CdPlayerWater implements RewindSnapshottable<CdPlayerWater.Sn
     }
 
     /**
-     * {@code sub_20A81E} (bubble_spawner.asm:260-289, USA): the player is not drowning, its
+     * {@code sub_20A81E} (objects/r4/bubble_spawner.asm:260-289). USA rejects the drowning pose. The player's
      * object collision is on, its centre X lies in {@code (x - $10, x + $10]} and its centre
      * Y in {@code (y, y + $10]}.
      */
-    public static boolean touchesBubble(AbstractPlayableSprite player, int bubbleX, int bubbleY) {
+    private static boolean touchesBubble(AbstractPlayableSprite player, int bubbleX, int bubbleY,
+                                         CdReleaseVariant variant) {
         // USA cmpi.b #$17,obj.anim_id(a6) (the drowning pose); tst.b obj.var_2c(a6); bmi.
-        if (player == null || player.isDrowningPreDeath() || player.isTouchResponseSuppressedByObjectControl()) {
+        if (player == null || (variant == CdReleaseVariant.USA && player.isDrowningPreDeath())
+                || player.isTouchResponseSuppressedByObjectControl()) {
             return false;
         }
         int px = player.getCentreX() & 0xFFFF;

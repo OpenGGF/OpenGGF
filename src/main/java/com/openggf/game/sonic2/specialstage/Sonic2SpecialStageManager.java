@@ -4,6 +4,7 @@ import com.openggf.game.SpecialStageDebugProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.game.SpecialStageViewport;
+import com.openggf.game.specialstage.look.LookState;
 import com.openggf.game.resources.DynamicArtLifecycleService;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator;
 
@@ -136,11 +137,15 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     private Sonic2SpecialStageRenderer renderer;
     private SpecialStageBackgroundRenderer bgRenderer;
     private Sonic2SpecialStageTerrainPass terrainPass;
+    private Sonic2SpecialStageSidePictures sidePictures;
+    private final Sonic2SpecialStageLookHost lookHost = new Sonic2SpecialStageLookHost(this);
     private SpecialStageViewport specialStageViewport = SpecialStageViewport.nativeViewport();
     private long backgroundStageGeneration;
     private int frameCounter = 0;
     /** Last executed logic/render phase. */
     private int renderFrameCounter = 0;
+    /** How many updates have run. The two counters above skip a number for each simulated lag frame. */
+    private int updateCount = 0;
 
     private enum PlaneDebugMode {
         BOTH("Plane A + Plane B"),
@@ -207,6 +212,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     // Intro sequence
     private Sonic2SpecialStageIntro intro;
     private int hudPatternBase;
+    /** What the counters' plates say. */
+    private String leaderName, followerName;
     private int startPatternBase;
     private int messagesPatternBase;
     private int tailsTextPatternBase;
@@ -980,6 +987,9 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                         com.openggf.game.presentation.StageCharacterPresentation.sonicDefinition(), com.openggf.game.GameId.S2),
                 com.openggf.game.presentation.StageCharacterPresentation.presentation(
                         com.openggf.game.presentation.StageCharacterPresentation.tailsDefinition(), com.openggf.game.GameId.S2));
+        leaderName = names.leader() != null ? names.leader() : dataLoader.showMainPlayerHudName() ? "SONIC" : "KNUCKLES";
+        followerName = names.follower() != null ? names.follower()
+                : Sonic2TailsName.from(configuration()) == Sonic2TailsName.MILES ? "MILES" : "\"TAILS\"";
         Pattern[] hudPatterns = names.hud();
         for (int i = 0; i < hudPatterns.length; i++) {
             graphicsManager.cachePatternTexture(hudPatterns[i], hudPatternBase + i);
@@ -1298,6 +1308,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
 
         if (!stagePalettesUploaded && entryPhase != Sonic2SpecialStageIntro.Phase.PRE_ROLL) {
             uploadStagePalettes();
+            // The sky was already drawn behind the white screen, in the level's colors.
+            if (renderer != null) renderer.invalidateStaticBackground();
         }
 
         int liveSpeedFactor = trackAnimator != null ? trackAnimator.getSpeedFactor() : 0;
@@ -1322,6 +1334,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         // lag path. Publish the current successful VInt phase before RunObjects
         // consumes global blink/palette cadence (s2.asm:507-508,71616-71633).
         renderFrameCounter = frameCounter;
+        updateCount++;
 
         // The recorder can observe VInt/draw/stream/scroll state before the later
         // RunObjects phase completes. Publish only that prior RunObjects work at
@@ -1404,8 +1417,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             currentTrackFrameChanged |= trackAnimator.drawTrackFrame(drawingIndex);
         }
 
-        if (!runtimeFrozen && (currentTrackFrameChanged || decodedTrackFrame == null)) {
-            decodeCurrentTrackFrame();
+        if (!runtimeFrozen) {
+            decodeShownTrackFrame();
         }
         if (secondDurationWaitTick || recurringVintTick) {
             streamSpecialStageObjects();
@@ -1414,6 +1427,9 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         boolean startupPlayerInitializationTick = playerBootstrapWaitTick
                 && observePlayerBootstrapDrawingWrap(drawingIndexWrapped);
         if (startupPlayerInitializationTick) {
+            // The start-up waits never scroll the sky; this is its one SS_ScrollBG
+            // before the fade (s2.asm:6644-6663).
+            scrollBackground();
             // After the final SSObjectsManager stream pass, RunObjects scans the
             // Obj09/Obj10 player slots before the later ring/bomb slots
             // (s2.asm:29805-29846, 6651-6663). Apply player scalar init first,
@@ -1452,8 +1468,9 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             // the same iteration whose VInt advanced SSTrack_drawing_index and
             // whose SSObjectsManager allocated this iteration's objects, so a
             // freshly streamed object takes its first depth decrement here.
-            executePendingRecurringMainPass();
             updateGeometryOffsetsAfterTrackDraw();
+            scrollBackground();
+            executePendingRecurringMainPass();
             scheduleRecurringMainPass(currentTrackFrameChanged);
             if (introFirstRecurringPassDeferred) {
                 // The first post-fade wait-loop iteration is the slow one: its
@@ -1479,11 +1496,6 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             }
         }
 
-        if (!runtimeFrozen) {
-            updateSkydomeScroll();
-            updateVScroll();
-        }
-
         updateTimingDiagnostics(true, currentTrackFrameChanged);
 
         if (!runtimeFrozen && trackAnimator.isStageComplete()) {
@@ -1491,6 +1503,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         }
 
         latchCurrentPhysicalInputForNextVint();
+        lookHost.afterUpdate(graphicsManagerOrNull());
     }
 
     private void executePendingRecurringMainPass() {
@@ -1526,9 +1539,10 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     }
 
     /**
-     * The pending previous RunObjects pass must finish with its prepared globals
-     * before this iteration writes the next pair. Startup/fade loops omit this
-     * service altogether (s2.asm:6644-6663,6679-6683,6700-6703).
+     * SSSetGeometryOffsets runs on a picture's last pass, after SSTrack_Draw and before
+     * RunObjects, so the players move to the new pair in that same pass
+     * (s2.asm:6701-6720, 10076-10103). Startup/fade loops omit this service altogether
+     * (s2.asm:6644-6663).
      */
     void updateGeometryOffsetsAfterTrackDraw() {
         if ((drawingIndex & 0xFF) != trackAnimator.getPlayerAnimFrameTimer()) {
@@ -1624,17 +1638,19 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
      * emerald sequence owns the stage (s2.asm:6706-6721, 72287-72291).
      */
     private void applyPauseOnlyControlMask() {
-        if (objectManager == null) {
-            return;
-        }
-        Sonic2SpecialStageEmerald emerald = objectManager.getActiveEmerald();
-        if (emerald == null || !emerald.restrictsControlsToStart()) {
+        if (!isPauseOnly()) {
             return;
         }
         pendingMainHeldButtons &= 0x80;
         pendingMainPressedButtons &= 0x80;
         pendingMainP2HeldButtons &= 0x80;
         pendingMainP2LogicalButtons &= 0x80;
+    }
+
+    /** {@code SS_Pause_Only_flag}: Obj59 sets it as the emerald arrives (s2.asm:72435-72441). */
+    private boolean isPauseOnly() {
+        Sonic2SpecialStageEmerald emerald = objectManager != null ? objectManager.getActiveEmerald() : null;
+        return emerald != null && emerald.restrictsControlsToStart();
     }
 
     private void latchCurrentPhysicalInputForNextVint() {
@@ -1805,8 +1821,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         }
 
         // Update all active objects
-        int currentFrame = trackAnimator.getCurrentTrackFrameIndex();
-        boolean flipped = trackAnimator.getEffectiveFlipState();
+        int currentFrame = trackAnimator.getPerspectiveMappingFrame();
+        boolean flipped = trackAnimator.isNativeOrientationFlipped();
         int speedFactor = trackAnimator.getSpeedFactor();
         boolean drawingIndex4 = (this.drawingIndex == 4);
         updateNativePlayerPriorities();
@@ -2013,6 +2029,15 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     }
 
     /**
+     * SS_ScrollBG (s2.asm:9206-9210) moves the sky once per pass of the main loops in
+     * SpecialStage (s2.asm:6679-6688, 6694-6720), after the objects stream in and before they run.
+     */
+    private void scrollBackground() {
+        updateSkydomeScroll();
+        updateVScroll();
+    }
+
+    /**
      * Updates the skydome scroll offset based on track animation state.
      * Implements SSPlaneB_SetHorizOffset from the original game (s2.asm line 9242).
      *
@@ -2026,9 +2051,10 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
 
         // Get CURRENT flip state - this is what the original checks in
         // SS_Alternate_HorizScroll_Buf
-        boolean currentFlipState = trackAnimator.getEffectiveFlipState();
+        boolean currentFlipState = trackAnimator.isNativeOrientationFlipped();
 
-        int segmentType = trackAnimator.getCurrentSegmentType();
+        // SSTrack_anim: the segment being drawn, not the one the cursor has moved on to
+        int segmentType = trackAnimator.getNativeSegmentType();
 
         // Debug: Track segment changes and log H-scroll totals
         int currentSegmentIndex = trackAnimator.getCurrentSegmentIndex();
@@ -2048,16 +2074,15 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             // Save current state for next frame
             lastAlternateScrollBuffer = alternateScrollBuffer;
             alternateScrollBuffer = currentFlipState;
-            lastAnimFrame = trackAnimator.getCurrentFrameInSegment();
+            lastAnimFrame = trackAnimator.getNativeFrameInSegment();
             return;
         }
 
-        // Get current frame (matches SSTrack_last_anim_frame in the original loop)
-        int currentFrame = trackAnimator.getCurrentFrameInSegment();
+        // SSTrack_last_anim_frame
+        int currentFrame = trackAnimator.getNativeFrameInSegment();
 
         // Only apply scroll during turn portion (frames 0-11)
         // Frames >= 12 are rise/drop/exit which don't get H-scroll
-        // Use CURRENT frame for boundary check to avoid off-by-one at transitions
         if (currentFrame >= HSCROLL_TURN_TABLE_INDICES.length) {
             // No scroll for frames >= 12
             lastAlternateScrollBuffer = alternateScrollBuffer;
@@ -2066,8 +2091,6 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             return;
         }
 
-        // Use CURRENT animation frame for table lookup (matches SSTrack_last_anim_frame
-        // in ROM loop)
         int tableIndex = HSCROLL_TURN_TABLE_INDICES[currentFrame];
 
         // Get delta from the pre-defined table using drawingIndex
@@ -2113,8 +2136,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             return;
         }
 
-        int segmentType = trackAnimator.getCurrentSegmentType();
-        int frameInSegment = trackAnimator.getCurrentFrameInSegment();
+        int segmentType = trackAnimator.getNativeSegmentType();
+        int frameInSegment = trackAnimator.getNativeFrameInSegment();
         // drawingIndex cycles 0-4, selecting which delta value from the 5-entry table
         int deltaIndex = drawingIndex % 5;
 
@@ -2146,7 +2169,9 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                 // Table index 3 = {0,0,1,0,0}, table index 10 = {0,0,-1,0,0}
                 // The -1 wraps in 256-pixel space to effectively add 1
                 // Net effect: very subtle oscillation of ~1-2 pixels
-                if (frameInSegment >= 0 && frameInSegment < VSCROLL_STRAIGHT_TABLE_INDICES.length) {
+                // The emerald's arrival stops it (loc_6F4C, s2.asm:9411-9417).
+                if (!isPauseOnly()
+                        && frameInSegment >= 0 && frameInSegment < VSCROLL_STRAIGHT_TABLE_INDICES.length) {
                     tableIndex = VSCROLL_STRAIGHT_TABLE_INDICES[frameInSegment];
                 }
                 if (tableIndex >= 0 && tableIndex < BG_SCROLL_DELTA_TABLE.length) {
@@ -2505,11 +2530,11 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     private boolean flipDiagnosticDone = false;
 
     /**
-     * Decodes the current track frame if needed.
+     * Decodes the track picture on the screen if needed.
      */
-    private void decodeCurrentTrackFrame() {
-        int frameIndex = trackAnimator.getCurrentTrackFrameIndex();
-        boolean flipped = trackAnimator.getEffectiveFlipState();
+    private void decodeShownTrackFrame() {
+        int frameIndex = trackAnimator.getShownMappingFrame();
+        boolean flipped = trackAnimator.isShownOrientationFlipped();
 
         if (frameIndex == lastDecodedFrameIndex && flipped == lastDecodedFlipped && decodedTrackFrame != null) {
             return;
@@ -2590,13 +2615,19 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             drawAlignmentTest();
             return;
         }
+        if (lookHost.draw(graphicsManager)) {
+            return;
+        }
 
         boolean renderPlaneB = planeDebugMode.renderPlaneB();
         boolean renderPlaneA = planeDebugMode.renderPlaneA();
         renderer.setFrameCounter(renderFrameCounter);
+        boolean wide = lookHost.wide();
+        renderer.setWide(wide, lookHost.beyondTheEdges(), countersOut());
+        if (bgRenderer != null) bgRenderer.setWide(wide);
         Sonic2SpecialStageTerrainPass terrain = prepareNativeTerrain(graphicsManager);
         int trackFrameIndex = renderPlaneA && decodedTrackFrame != null && decodedTrackFrame.length > 0
-                ? trackAnimator.getCurrentTrackFrameIndex() : -1;
+                ? trackAnimator.getShownMappingFrame() : -1;
 
         if (renderPlaneB) {
             // Use shader-based background rendering if available
@@ -2620,17 +2651,43 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         if (renderPlaneA && decodedTrackFrame != null && decodedTrackFrame.length > 0) {
             renderer.renderTrack(trackFrameIndex, decodedTrackFrame);
         }
+        Sonic2SpecialStageTerrainPass.SideDraw sides = wide
+                ? sidePictures(graphicsManager, trackFrameIndex, trackAnimator.isShownOrientationFlipped()) : null;
+        if (sides != null) {
+            graphicsManager.registerCommand((x, y, width, height) -> LookState.guarded(graphicsManager,
+                    () -> sides.draw(graphicsManager.getCombinedPaletteTextureId(), 0)));
+        }
 
         // The live ROM owners supply one SAT for objects, bodies, tails, UI and
         // color-15 shadow operators. Draw-time composition never creates owners.
         Runnable nativeTable = () -> renderer.renderNativeSprites(getNativeRenderStates(), currentRingHudState());
         if (terrain != null) {
             terrain.queueBackdrop(combinedBackgroundMappings, palettes, skydomeScrollX, vScrollBG,
-                    trackFrameIndex, decodedTrackFrame, renderPlaneB, renderPlaneA);
+                    trackFrameIndex, decodedTrackFrame, renderPlaneB, renderPlaneA, sides);
             terrain.withBackdrop(nativeTable);
         } else {
             nativeTable.run();
         }
+    }
+
+    /** How far the runners' own counters move out towards the sides, by the player's HUD setting. */
+    private int countersOut() {
+        return "LEFT_EDGE".equals(configuration().getString(SonicConfiguration.DISPLAY_HUD_ANCHOR))
+                ? specialStageViewport.outerOriginX() : 0;
+    }
+
+    /** The track beside the console's 256 columns, for the picture on the screen, or null while that is -1. */
+    private Sonic2SpecialStageTerrainPass.SideDraw sidePictures(GraphicsManager graphics, int picture, boolean mirrored) {
+        if (graphics.isHeadlessMode() || !graphics.isGlInitialized()) return null;
+        if (sidePictures == null) sidePictures = new Sonic2SpecialStageSidePictures(dataLoader);
+        Sonic2SpecialStageSidePictures pictures = sidePictures;
+        int width = specialStageViewport.logicalWidth();
+        // A phone takes a quarter of a second for this. So do it behind the white screen, before there is any track to see.
+        if (!pictures.ready(width)) {
+            graphics.flushPatternBatch();
+            LookState.guarded(graphics, () -> pictures.prepare(width));
+        }
+        return picture < 0 ? null : (paletteTexture, paletteRow) -> pictures.draw(picture, mirrored, paletteTexture, paletteRow);
     }
 
     private static void queueNativeNoWaterPresentation(GraphicsManager graphics) {
@@ -2658,6 +2715,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         if (terrainPass == null) terrainPass = new Sonic2SpecialStageTerrainPass(graphics);
         terrainPass.configure(specialStageViewport, backgroundPatternBase, trackPatternBase,
                 backgroundStageGeneration);
+        terrainPass.setWide(lookHost.wide());
         int shadowBank = terrainPass.preparePaletteBank(palettes);
         renderer.useNativeIntensity(shadowBank, false);
         renderer.refreshNativePalettePresentation();
@@ -3206,11 +3264,16 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         catch (IllegalStateException noGraphicsHost) { graphics = null; }
         if ((terrainPass != null || bgRenderer != null) && graphics != null)
             graphics.discardQueuedCommands();
+        lookHost.close(graphics);
         Throwable failure = null;
         if (terrainPass != null) {
             try { terrainPass.cleanup(); }
             catch (RuntimeException | Error next) { failure = next; }
             if (!terrainPass.hasCleanupPendingOwnership()) terrainPass = null;
+        }
+        if (sidePictures != null) {
+            sidePictures.cleanup();
+            sidePictures = null;
         }
         if (bgRenderer != null) {
             try { bgRenderer.cleanup(); }
@@ -3237,6 +3300,46 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
      */
     public Sonic2SpecialStageIntro getIntro() {
         return intro;
+    }
+
+    /** Paces the smooth displays by this clock instead of real time. */
+    public void setDisplayClock(java.util.function.LongSupplier nanoseconds) {
+        lookHost.setClock(nanoseconds);
+    }
+
+    public void displayPaused(boolean paused) {
+        lookHost.paused(paused);
+    }
+
+    /** Whether the player's choice of display has something new to show between two updates. */
+    public boolean smoothDisplay() {
+        return lookHost.smooth();
+    }
+
+    public com.openggf.game.internal.SpecialStageDisplays.Shown shownDisplay() {
+        return lookHost.shown();
+    }
+
+    // What Sonic2SpecialStageLookHost reads to draw the stage another way.
+    String lookSetting(SonicConfiguration setting) { return configuration().getString(setting); }
+    int lookUpdate() { return updateCount; }
+    int lookUpdatesPerPicture() { return getAlignmentFrameDuration(); }
+    /** Rings and bombs that a wide screen still shows as they pass the camera. */
+    List<Sonic2SpecialStageSlotPool.RenderState> lookPassing() {
+        return objectManager.passing(perspectiveData, trackAnimator.getPerspectiveMappingFrame(),
+                trackAnimator.isNativeOrientationFlipped());
+    }
+    int lookSkyX() { return skydomeScrollX; }
+    int lookSkyY() { return vScrollBG; }
+    byte[] lookSky() { return combinedBackgroundMappings; }
+    int lookSkyPatterns() { return backgroundPatternBase; }
+    Palette[] lookPalettes() { return palettes; }
+    int lookRingRequirement() { return nativeRingRequirement; }
+    Sonic2SpecialStageRenderer.RingHudState lookRings() { return currentRingHudState(); }
+    String lookLeaderName() { return leaderName; }
+    String lookFollowerName() { return followerName; }
+    List<Sonic2SpecialStageSpriteAssembly.Group> lookSprites(List<Sonic2SpecialStageSlotPool.RenderState> states) {
+        return renderer.assembleNativeSprites(states, currentRingHudState(), 0, countersOut());
     }
 
     int getSkydomeScrollXForTest() {
@@ -3273,6 +3376,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                 emeraldCollected,
                 frameCounter,
                 renderFrameCounter,
+                updateCount,
                 heldButtons,
                 pressedButtons,
                 p2HeldButtons,
@@ -3359,6 +3463,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         emeraldCollected = snapshot.emeraldCollected;
         frameCounter = snapshot.frameCounter;
         renderFrameCounter = snapshot.renderFrameCounter;
+        updateCount = snapshot.updateCount;
         heldButtons = snapshot.heldButtons;
         pressedButtons = snapshot.pressedButtons;
         p2HeldButtons = snapshot.p2HeldButtons;
@@ -3477,7 +3582,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         alignmentLastDecodedFrameIndex = -1;
 
         if (trackAnimator != null) {
-            decodeCurrentTrackFrame();
+            decodeShownTrackFrame();
         }
         if (alignmentTestMode) {
             decodeAlignmentTrackFrame();
@@ -3834,6 +3939,9 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
 
         /** Distance mask for first byte */
         public static final int DISTANCE_MASK = 0x3F;
+
+        /** Half the width of the largest ring, bomb and shadow, in pixels */
+        private static final int ITEM_HALF_WIDTH = 16;
 
         /** Animation lengths per segment type (from Ani_SSTrack_Len) */
         private static final int[] SEGMENT_ANIM_LENGTHS = { 24, 24, 12, 16, 11 };
@@ -4341,6 +4449,26 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                             slotPool.entry(r.handle).priorityBucket())).toList();
         }
 
+        /**
+         * Rings and bombs level with the camera and beside the ROM's own screen, for a wider one. The
+         * ROM hides everything at that depth ({@code loc_351A0}, s2.asm:71077-71087).
+         */
+        List<Sonic2SpecialStageSlotPool.RenderState> passing(Sonic2PerspectiveData perspective, int trackFrame, boolean flipped) {
+            List<Sonic2SpecialStageSlotPool.RenderState> states = new ArrayList<>();
+            for (Sonic2SpecialStageSlotPool.RenderState state : nativeRenderStates()) {
+                Sonic2SpecialStageSlotPool.Entry entry = state.identity();
+                boolean shadow = entry.kind() == Sonic2SpecialStageSlotPool.Kind.OBJECT_SHADOW;
+                Sonic2SpecialStageObject object = findObject(shadow ? entry.parent() : entry.handle());
+                if (object == null || object.isEmerald() || object.getDepth() > 0
+                        || object.getState() != Sonic2SpecialStageObject.State.ACTIVE) continue;
+                int[] at = perspective.nearer(trackFrame, 1, object.getAngle(), flipped);
+                if (Math.abs(at[0] - SpecialStageViewport.H32_WIDTH / 2) < SpecialStageViewport.H32_WIDTH / 2 + ITEM_HALF_WIDTH) continue;
+                states.add(new Sonic2SpecialStageSlotPool.RenderState(entry, at[shadow ? 2 : 0], at[shadow ? 3 : 1],
+                        state.mappingFrame(), state.xFlip(), state.yFlip(), true, state.artRole()));
+            }
+            return states;
+        }
+
         List<Sonic2SpecialStageSlotPool.RenderState> nativeRenderStates() {
             List<Sonic2SpecialStageSlotPool.RenderState> states = new ArrayList<>();
             for (Sonic2SpecialStageSlotPool.Entry entry : slotPool.entries()) {
@@ -4369,8 +4497,14 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                         if (object instanceof Sonic2SpecialStageEmerald emerald) {
                             y += emerald.getBobbingOffset();
                         }
+                        // Sparkles and explosions ignore the culling flag: they show at their last
+                        // place until they are deleted (loc_34F6A, loc_35010, s2.asm:70842-70852,
+                        // 70906-70915).
+                        boolean visible = object.isOnScreen()
+                                || role == Sonic2SpecialStageSlotPool.ArtRole.STARS
+                                || role == Sonic2SpecialStageSlotPool.ArtRole.EXPLOSION;
                         states.add(new Sonic2SpecialStageSlotPool.RenderState(entry, object.getScreenX(),
-                                y, mappingFrame, false, false, object.isOnScreen(), role));
+                                y, mappingFrame, false, false, visible, role));
                     }
                 } else if (entry.kind() == Sonic2SpecialStageSlotPool.Kind.SPILLED_RING) {
                     SpilledRing ring = spilledRings.stream().filter(r -> r.handle.equals(entry.handle()))
@@ -4535,8 +4669,9 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             for (Sonic2SpecialStageSnapshot.SpilledRingSnapshot ring : snapshot.spilledRings()) {
                 spilledRings.add(new SpilledRing(ring));
             }
-            objectLocationData = Sonic2SpecialStageSnapshot.cloneByteArray(snapshot.objectLocationData());
-            stageOffsets = Sonic2SpecialStageSnapshot.cloneIntArray(snapshot.stageOffsets());
+            // Both accessors already return private copies for this restore.
+            objectLocationData = snapshot.objectLocationData();
+            stageOffsets = snapshot.stageOffsets();
             currentPosition = snapshot.currentPosition();
             currentStage = snapshot.currentStage();
             lastProcessedSegment = snapshot.lastProcessedSegment();

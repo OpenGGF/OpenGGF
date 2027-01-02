@@ -35,7 +35,7 @@ final class QqzBossExplosion extends QqzBossPiece {
             }
             default -> { }
         }
-        routine = (routine + animate(QqzBossCatalogue.offset(payload(), "explosionAnimations"))) & 0xFF;
+        routine = (routine + animate(QqzBossCatalogue.offset(stageImage(), "explosionAnimations"))) & 0xFF;
     }
 
     /** BossExplosionObject_0_Routine0 (objects/r5/boss.asm:1511-1518). */

@@ -10,12 +10,14 @@ game events on each launch using that launch's device monotonic timestamps.
 
 import argparse
 from collections import Counter
+import json
 import math
 import os
 from pathlib import Path
 import re
 import shlex
 import subprocess
+import time
 
 
 LONG_GAP_NS = 25_000_000
@@ -62,28 +64,33 @@ def history(lines):
     return period, frames
 
 
-def measure(lines, limit=None, *, window_ns=None, stages=False, following=()):
+def measure(lines, limit=None, *, window_ns=None, stages=False, following=(),
+            cadence=False, allow_refresh_changes=False):
     """Count intervals across one or more overlapping dumps of the same layer."""
     if window_ns is not None and limit is not None:
         raise ValueError("Choose a timestamp window or a trailing sample count.")
     if limit is not None and limit < 2:
         raise ValueError("At least two samples are required.")
     period, frames = history(lines)
+    observed = [period]
     for later in following:
         refresh, more = history(later)
-        if period != refresh or not frames or not more or more[-1][1] <= frames[-1][1]:
+        if ((period != refresh and not allow_refresh_changes)
+                or not frames or not more or more[-1][1] <= frames[-1][1]):
             raise ValueError("Expected the same refresh period and a later presentation.")
         # Match all three timestamps across at least one complete interval.
         # Joining by presentation time alone could hide a missing buffer.
-        start = next((i for i, frame in enumerate(frames) if frame == more[0]), len(frames))
+        observed.append(refresh)
+        # The suffix cannot be longer than the incoming history.
+        start = next((i for i in range(max(0, len(frames) - len(more)), len(frames))
+                      if frames[i] == more[0]), len(frames))
         overlap = len(frames) - start
         if overlap < 2 or more[0][1] == frames[-1][1] or frames[start:] != more[:overlap]:
             raise ValueError("Dumps must share a continuous, identical presentation interval.")
         frames.extend(more[overlap:])
     # Identify ambiguous instants before a suffix can cut through a group.
-    if stages:
-        counts = Counter(frame[1] for frame in frames)
-        repeated = {stamp for stamp, count in counts.items() if count > 1}
+    counts = Counter(frame[1] for frame in frames)
+    repeated = {stamp for stamp, count in counts.items() if count > 1}
     if window_ns is not None:
         first, last = window_ns
         if not 0 <= first < last:
@@ -97,7 +104,8 @@ def measure(lines, limit=None, *, window_ns=None, stages=False, following=()):
     stamps = list(dict.fromkeys(frame[1] for frame in frames))
     if len(stamps) < 2:
         raise ValueError("No presentation interval. Keep the level visible and try again.")
-    gaps = sorted((b - a) / 1e6 for a, b in zip(stamps, stamps[1:]))
+    periods = sorted(b - a for a, b in zip(stamps, stamps[1:]))
+    gaps = [period_ns / 1e6 for period_ns in periods]
     result = {
         "samples": len(frames),
         "distinct": len(stamps),
@@ -107,6 +115,27 @@ def measure(lines, limit=None, *, window_ns=None, stages=False, following=()):
         "gap_max_ms": gaps[-1],
         "gaps_over_25_ms": sum(gap > LONG_GAP_NS / 1e6 for gap in gaps),
     }
+    if allow_refresh_changes:
+        # Headers describe whole dumps, not individual picture times, and
+        # the history may be wider than the requested measurement window.
+        result["history_dumps_by_period_ns"] = dict(Counter(observed))
+        result["history_period_changes"] = sum(a != b for a, b in zip(observed, observed[1:]))
+        if result["history_period_changes"]:
+            result["period_ms"] = None
+    if cadence:
+        # Alternating short and long intervals can average 60 pictures/s. Use
+        # the suite's ±3 ms tolerance even when the panel runs at 120 Hz.
+        short = sum(ns * 60 < 10**9 - 3_000_000 * 60 for ns in periods)
+        long = sum(ns * 60 > 10**9 + 3_000_000 * 60 for ns in periods)
+        # A shared presentation cannot be attributed to an individual buffer.
+        waits = sorted(actual - ready for _, actual, ready in frames
+                       if actual not in repeated and 0 < ready <= actual)
+        result["cadence_60hz"] = {"intervals": len(gaps), "short": short, "long": long, "uneven": short + long}
+        result["ready_to_display_ms"] = {
+            "samples": len(waits),
+            "p50": waits[(len(waits) - 1) // 2] / 1e6 if waits else None,
+            "p95": waits[math.ceil(.95 * len(waits)) - 1] / 1e6 if waits else None,
+        }
     if stages:
         long_gaps = Counter(first_long_gap(a, b, repeated) for a, b in zip(frames, frames[1:])
                             if b[1] - a[1] > LONG_GAP_NS)
@@ -125,7 +154,8 @@ def select_layer(names, package):
     return candidates[0]
 
 
-def read_device(serial, package):
+def device_reader(serial, package):
+    """Resolve the layer once so a recording cannot follow a replacement surface."""
     sdk = Path(os.environ.get("ANDROID_HOME") or Path.home() / "Android/Sdk")
     adb = sdk / "platform-tools/adb"
 
@@ -135,7 +165,36 @@ def read_device(serial, package):
              "dumpsys", "SurfaceFlinger", *args], text=True, timeout=10).splitlines()
 
     layer = select_layer(query("--list"), package)
-    return query("--latency", shlex.quote(layer))
+    return lambda: query("--latency", shlex.quote(layer))
+
+
+def read_device(serial, package):
+    return device_reader(serial, package)()
+
+
+def record(path, serial, package, seconds):
+    """Save overlapping raw dumps. Bound the sample by device presentation times."""
+    if seconds <= 0:
+        raise ValueError("Recording duration must be positive.")
+    read = device_reader(serial, package)
+    with path.open("x") as stream:
+        def snapshot():
+            packet = read()
+            _, frames = history(packet)
+            if not frames:
+                raise ValueError("No presentations. Keep the game visible throughout the capture.")
+            stream.write(json.dumps(packet) + "\n")
+            stream.flush()
+            return frames[-1][1]
+
+        start = snapshot()
+        deadline = time.monotonic() + seconds
+        # A dump can contain just over one second on a 120 Hz panel.
+        while True:
+            time.sleep(.6)
+            end = snapshot()
+            if time.monotonic() >= deadline:
+                return start, end
 
 
 def main():
@@ -157,7 +216,8 @@ def main():
     try:
         dumps = (path.read_text().splitlines() for path in args.input or ())
         lines = next(dumps) if args.input else read_device(args.serial, args.package)
-        result = measure(lines, args.samples, window_ns=args.window_ns, stages=args.stages, following=dumps)
+        result = measure(lines, args.samples, window_ns=args.window_ns, stages=args.stages,
+                         cadence=args.stages, following=dumps)
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         parser.error(str(error))
     print("{distinct} distinct presentations in {samples} samples at {period_ms:.2f} ms refresh. "
@@ -167,6 +227,11 @@ def main():
         print("Of those intervals, {desired} were already long at desired presentation time, "
               "{ready} first ran long at buffer readiness and {display} at display. "
               "{uncertain} could not be classified.".format(**result["stages"]))
+        print("{uneven}/{intervals} intervals outside 60 Hz ±3 ms ({short} short, {long} long)."
+              .format(**result["cadence_60hz"]))
+        if result["ready_to_display_ms"]["samples"]:
+            print("Buffer ready to display, p50 {p50:.2f} ms and p95 {p95:.2f} ms over {samples} pictures."
+                  .format(**result["ready_to_display_ms"]))
 
 
 if __name__ == "__main__":

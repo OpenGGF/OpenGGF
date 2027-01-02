@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.fmv;
 
 import com.openggf.game.soniccd.CdNativeFile;
 import com.openggf.game.soniccd.program.CdProgramData;
+import com.openggf.game.soniccd.program.CdProgramLayout;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -52,10 +53,12 @@ public final class CdFmvAssets {
         return Arrays.copyOfRange(whole, offset, offset + length);
     }
 
-    private static Entry entry(String name) {
+    private Entry entry(String name) {
         Entry entry = ENTRIES.get(name);
         if (entry == null) throw new IllegalArgumentException("No video program asset " + name);
-        return entry;
+        var range = CdProgramLayout.range(data.variant(), entry.file().isoName().replace(";1", ""),
+                name, entry.offset(), entry.length());
+        return new Entry(entry.file(), range.offset(), range.length());
     }
 
     private static Map<String, Entry> load() {

@@ -3,6 +3,7 @@ package com.openggf.game.sonic2.scroll;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.EngineTiming;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.ScrollOutputRebuilder;
 import com.openggf.level.scroll.ScrollProjectionContext;
 import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.ScrollProjectionSource;
@@ -37,7 +38,7 @@ import java.util.Arrays;
  * 10. Medium clouds (8 lines) - BG = BGX >> 3
  * 11. Empty sky (72 lines) - BG = BGX (full speed)
  */
-public class SwScrlOoz extends AbstractZoneScrollHandler implements ScrollProjectionSource {
+public class SwScrlOoz extends AbstractZoneScrollHandler implements ScrollProjectionSource, ScrollOutputRebuilder {
 
     private final ParallaxTables tables;
 
@@ -121,6 +122,31 @@ public class SwScrlOoz extends AbstractZoneScrollHandler implements ScrollProjec
                        int frameCounter,
                        int actId) {
 
+        // Only the native update may establish the first VInt sample.
+        updateHeatHazePhase(!projectsEntry && GameServices.hasRuntime()
+                ? (int) EngineTiming.vIntRunCounter().value() : frameCounter);
+        rebuildOutput(horizScrollBuf, cameraX, cameraY, frameCounter, actId);
+    }
+
+    private record State(int phase, int base, int anchor, boolean anchored) { }
+
+    @Override
+    public Object captureRewindState() {
+        return new State(heatHazePhaseCounter, heatHazePhaseBase, phaseAnchorFrame, phaseAnchored);
+    }
+
+    @Override
+    public void restoreRewindState(Object state) {
+        if (state instanceof State saved) {
+            heatHazePhaseCounter = saved.phase;
+            heatHazePhaseBase = saved.base;
+            phaseAnchorFrame = saved.anchor;
+            phaseAnchored = saved.anchored;
+        }
+    }
+
+    @Override
+    public void rebuildOutput(int[] horizScrollBuf, int cameraX, int cameraY, int frameCounter, int actId) {
         resetScrollTracking();
         composer.reset();
 
@@ -144,12 +170,6 @@ public class SwScrlOoz extends AbstractZoneScrollHandler implements ScrollProjec
 
         // Set vertical scroll factor
         composer.setVscrollFactorBG((short) cameraBgYPos);
-
-        // ==================== Step 3: Update heat-haze phase ====================
-        // Phase decrements every 8 frames: move.b (Vint_runcount+3).w,d1 / andi.w #7,d1 reads
-        // the counter's low byte, so it decrements when the count is a multiple of 8.
-        updateHeatHazePhase(!projectsEntry && GameServices.hasRuntime()
-                ? (int) EngineTiming.vIntRunCounter().value() : frameCounter);
 
         compose(composer, bgScrollValues, cameraX, cameraBgXPos, cameraBgYPos, heatHazePhaseCounter,
                 tables == null ? null : tables::getRippleSigned,

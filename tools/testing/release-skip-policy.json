@@ -13,6 +13,76 @@
   },
   "rules": [
     {
+      "match": "com.openggf.game.soniccd.TestCdRegionalMedia#soundtrackFollowsTheChosenDiscWithoutChangingTheGame(Path)",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Compares all six cross-region soundtrack choices against the three complete retail discs."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdRegionalMedia#regionalStagesAndDemosUseTheOpenedProgramEvenWithAnotherDiscOpen",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Opens the three retail releases and decodes their stage and demo programs."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdRegionalMedia#regionalTitleOpeningAndBothEndingsRunThroughTheirOwnData",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Plays the Japanese and European title, opening and ending programs."
+    },
+    {
+      "match": "com.openggf.game.soniccd.flow.TestCdRegionalPlay#quartzQuadrantTunnelPlaysTheRegionalRollSoundOnlyOnEntry",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:41",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Checks the roll tunnel on the selected retail disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.flow.TestCdRegionalPlay#titleTimeoutPlaysEachRegionalStageDemoAndReturnsToTheMenu",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Lets the Japanese and European title programs play their stage demonstrations."
+    },
+    {
+      "match": "com.openggf.game.soniccd.flow.TestCdRegionalPlay#continueReadsTheJapaneseCheckpointOnTheOtherTwoDiscs",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Loads a checkpoint written by the Japanese program on the other two retail discs."
+    },
+    {
+      "match": "com.openggf.TestGameplayTeamBootstrapContext#recordingAndPlaybackKeepTheDiscClockUntilReturningToTheHub(Path)",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Records and plays a movie on each retail disc with the opposite host region saved."
+    },
+    {
+      "match": "com.openggf.game.soniccd.flow.TestCdRegionalPlay#allRetailDiscsReachPlayablePalmtreePanicAndRestoreTheHostClock",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Boots all three retail discs and checks each release’s pause controls and clock."
+    },
+    {
+      "match": "com.openggf.game.soniccd.special.TestCdRegionalSpecialStages#regionalStagesUseTheirOwnMovementDemoRecordingsAndResults",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Runs both regional special stage programs, their demo recordings and results."
+    },
+    {
+      "match": "com.openggf.TestEngineConfiguredHeadlessStartup#sonicCdWithoutTitleTravelsInTimeAndAdvancesToTheNextAct",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/TestEngineConfiguredHeadlessStartup.java:486",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Boots the USA disc through configured startup and follows time travel, results and game over."
+    },
+    {
       "match": "com.openggf.TestHostedPlayerBoost#palmtreePanic",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/TestHostedPlayerBoost.java:165",

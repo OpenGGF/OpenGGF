@@ -55,7 +55,10 @@ class TestLaunchProfile {
         assertEquals(LaunchToggle.OFF, s1.withPrevious(DEBUG_TOOLS, SONIC_1).debugTools());
 
         assertEquals("NATIVE_4_3", s1.withNext(WIDESCREEN, SONIC_1).aspect());
-        assertEquals("SUPER_32_9", s1.withPrevious(WIDESCREEN, SONIC_1).aspect());
+        LaunchProfile fill = s1.withPrevious(WIDESCREEN, SONIC_1);
+        assertEquals("FILL_SCREEN", fill.aspect());
+        assertTrue(fill.isExperimental(WIDESCREEN));
+        assertEquals("SUPER_32_9", fill.withPrevious(WIDESCREEN, SONIC_1).aspect());
 
         assertEquals("sonic", s1.withNext(MAIN_CHARACTER, SONIC_1).mainCharacter());
         assertEquals("sonic", s1.withPrevious(MAIN_CHARACTER, SONIC_1).mainCharacter());
@@ -136,7 +139,7 @@ class TestLaunchProfile {
                 .isNonStandard(WIDESCREEN, SONIC_1));
         assertFalse(new LaunchProfile(false, "off", false, "NATIVE_4_3", "sonic", "none")
                 .isNonStandard(WIDESCREEN, SONIC_1));
-        for (String aspect : new String[] {"WIDE_16_10", "WIDE_16_9", "ULTRA_21_9", "SUPER_32_9"}) {
+        for (String aspect : new String[] {"WIDE_16_10", "WIDE_16_9", "ULTRA_21_9", "SUPER_32_9", "FILL_SCREEN"}) {
             assertTrue(new LaunchProfile(false, "off", false, aspect, "sonic", "none")
                     .isNonStandard(WIDESCREEN, SONIC_1));
         }
@@ -195,5 +198,24 @@ class TestLaunchProfile {
         assertFalse(profile.isCharacterPairStandard(entry));
         assertTrue(profile.isNonStandard(MAIN_CHARACTER, entry));
         assertTrue(profile.isNonStandard(SIDEKICK, entry));
+    }
+
+    @Test
+    void knucklesIntroSurvivesEveryOtherEditAndBelongsOnlyToSonic3k() {
+        LaunchProfile chosen = LaunchProfile.stockFor(SONIC_3K).withNext(LaunchProfile.Row.KNUCKLES_INTRO, SONIC_3K);
+        assertTrue(chosen.knucklesIntro());
+        assertEquals(1, chosen.enabledCount(SONIC_3K));
+        for (var row : LaunchProfile.Row.values()) {
+            if (row == LaunchProfile.Row.KNUCKLES_INTRO) continue;
+            assertTrue(chosen.withNext(row, SONIC_3K).knucklesIntro(), row.name());
+            assertTrue(chosen.withPrevious(row, SONIC_3K).knucklesIntro(), row.name());
+        }
+        assertTrue(chosen.withSidekicks("none").knucklesIntro());
+        var custom = chosen.withDonations(DonationPlan.expand(com.openggf.game.GameId.S3K, chosen));
+        assertTrue(custom.sanitizedFor(SONIC_3K).knucklesIntro());
+        assertTrue(custom.withSonic3Music(true).knucklesIntro());
+        assertTrue(custom.withDonations(null).knucklesIntro());
+        assertFalse(chosen.sanitizedFor(SONIC_2).knucklesIntro());
+        assertFalse(LaunchProfile.stockFor(SONIC_2).withNext(LaunchProfile.Row.KNUCKLES_INTRO, SONIC_2).knucklesIntro());
     }
 }

@@ -1013,6 +1013,24 @@ class PortabilityTest(unittest.TestCase):
             failures = shader_failures(jar, work)
             self.assertEqual([key.split()[1] for key in failures], ["shaders/last.frag"])
 
+    @unittest.skipUnless(shutil.which("glslangValidator"), "glslangValidator unavailable")
+    def test_included_files_are_checked_inside_the_shaders_that_use_them(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            jar = work / "shaders.jar"
+            with ZipFile(jar, "w") as archive:
+                archive.writestr("shaders/looks/common/tint.glsl", '#include "common/half.glsl"\nvec3 tint(vec3 c){return c*uTint*HALF;}')
+                archive.writestr("shaders/looks/common/half.glsl", "const float HALF=0.5;")
+                body = '\n#include "common/half.glsl"\n#include "common/tint.glsl"\nout vec4 o;\nvoid main(){o=vec4(tint(vec3(HALF)),1);}'
+                archive.writestr("shaders/looks/a/good.frag", "uniform vec3 uTint;" + body)
+                archive.writestr("shaders/looks/b/bad.frag", "uniform sampler1D uTint;" + body)
+            failures = shader_failures(jar, work)
+            self.assertEqual([key.split()[1] for key in failures], ["shaders/looks/b/bad.frag"])
+            with ZipFile(jar, "a") as archive:
+                archive.writestr("shaders/looks/c/lost.frag", '#include "common/nowhere.glsl"\nvoid main(){}')
+            with self.assertRaisesRegex(KeyError, "common/nowhere.glsl"):
+                shader_failures(jar, work)
+
     @unittest.skipUnless(os.name == "posix" and shutil.which("glslangValidator"), "Requires POSIX glslangValidator")
     def test_shader_batch_finds_compiler_on_relative_path(self):
         compiler = Path(shutil.which("glslangValidator")).absolute()

@@ -1,5 +1,76 @@
 # S3K AIZ act 1 — Sonic route matrix
 
+## Knuckles opening on Angel Island
+
+The locked-on game starts Knuckles on the mainland. The standalone
+`CutsceneKnux_SKIntro` gate (sonic3k.asm:130611-130617) leaves no
+locked-on movie to replay here. The optional scene borrows the bomb
+rebound and fuse from `loc_637EC` (sonic3k.asm:130912-130934) and the
+recovery poses from Mushroom Hill. The loose coconut uses frame 6 and
+palette line 0 from `ObjDat_MonkeyDudeCoconut` (sonic3k.asm:183371-183375).
+The timing, coconut bounce, flock and exit belong to the new staging on
+Angel Island.
+
+At 320 pixels the camera starts at `$1A7F, $0355`. The palm is at
+screen X 201 and Knuckles sleeps just to its right at X 228. The
+blast throws him 68 pixels left to the playable centre at
+`$1B1F, $03DC`. The camera moves down 39 pixels over EggRobo's
+30-tick exit, ending at `$1A7F, $037C`. The act uses the normal
+mainland objects and terrain throughout.
+
+`TestS3kAizKnucklesIntro` enters through Data Select with the locked-on
+ROM and no donor. Run it with `TestS3kAiz1SkipHeadless` and the Sonic
+intro tests.
+
+- At 320×224, enable **Knuckles intro** and choose Knuckles alone on
+  **No Save**. The clock waits at zero. Check the palm stripe against
+  the terrain alone. The coconut hits on tick 90. Knuckles flinches
+  four pixels up, sits up looking the other way and goes back to sleep
+  before the bomb drops. Check the poses and the bomb against the
+  rendered terrain.
+- The full white flash covers the palette change from bomb to EggRobo.
+  Check the same grove scroll on both sides. The player takes control
+  on tick 692 where the actor lands. The normal camera follows him
+  from there. The title clears before the first jump even with Right
+  held from the start.
+- Rewind from the act card to the falling coconut, skip the scene and
+  rewind again. Compare pixels and restored state at the coconut,
+  seated look, fuse, flash, camera descent and card on replay.
+- In `NATIVE` at 320, 352, 400, 528 and 800 pixels, exercise **Start**
+  on both pads across the fade, coconut, fuse, shake, peak white,
+  recovery and descent. Check the foreground lines, palette, clock,
+  controls and position immediately after the skip.
+- In `EDGE` with interpolation, skip during the descent at 528 pixels
+  and watch the whole shot at 800. The skip snaps to play and the
+  ordinary descent blends. Leave Knuckles idle for four seconds on
+  first entry and retry. The Rhinobot at `$1C40` stays put until its
+  waiting box reaches the central 320 pixels. Run right and use a
+  jump and glide to clear the patrol and both rows of spikes.
+- Widen a running 320-pixel EDGE view to 800 pixels. The camera takes
+  a few ticks to centre on Knuckles. The patrol must wait for him to
+  approach even if the wider view reveals it during that move.
+- Go left past the spring and collect rings on the way back to the
+  waterfall. Reach the original camera limit at `$1308`. Retry twice
+  before a star post and check the same palm start without the scene.
+  Load the act's post 2 and check that a retry honours `$2778, $025C`.
+- Load a return at the big ring below the shelf, at `$1BC8, $04C0`.
+  Without a star post, the next death still returns Knuckles to the palm.
+- An empty slot gets the opening once. Loading it again, turning the
+  option off, forcing intros off or bringing Tails keeps the regular
+  waterfall start and leaves the extra art unloaded.
+
+The rest of Knuckles' route, donor characters and other combinations
+of width and screen limits remain open.
+
+## First descent
+
+`TestAngelIslandLevelLimits` drops Sonic from `($1BB0, $410)` in an
+800-pixel EDGE view. The height table at `word_1C60A` (sonic3k.asm:39048-39054)
+must give him room to land at centre Y `$4DC`. This checks a solo drop
+after the intro. The approach with partners remains open.
+
+## Recorded route
+
 [Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
 The drawbridge has two display groups. The group with eight logs must
 allocate before the group with four. A range exit clears both references,
@@ -9,7 +80,57 @@ Returning through a checkpoint must suppress the intro. The first enemy
 art requests then leave room for the fire sequence. Check the kept layout
 for already broken walls, rocks and corks before the first object pass.
 
+## Knuckles sky
+
+`TestSonic3kBootstrapResolver.knucklesGetsSkyOnEntryAndAfterStarPostRestart`
+checks the horizon on entry and after a death at the star post. The restart
+also checks a flipped foreground edge. `Adjust_AIZ1Chunks` (sonic3k.asm:104493-104496)
+uses the session's player mode. A borrowed Knuckles main and the Knuckles
+Boss Rush entry qualify. Passing control in Heroes mode leaves the table alone.
+The intro swap only replaces 16×16 definitions and art.
+
+For #1762, the locked-on ROM comparison covered all 97×13 foreground blocks
+and 66×11 background blocks. The 88 changed words affect 40 foreground cells
+(in blocks `$68`, `$7F`, `$B0`) and 64 background cells. All have clear solidity
+bits on both paths. Eight foreground cells now reference shape `$FF` instead
+of zero, but the solidity check rejects them before any height lookup.
+All 80,704 foreground cells kept the same effective heights, widths and angles.
+
+The solo star-post pictures at 320 and 800 show sky down to the trees.
+A 30-frame rewind and replay at 320 reproduced the terrain pixels.
+Loads with bonus and big-ring return state restored the same 128×128 table.
+Sonic and Tails in Act 1 and Knuckles in Act 2 kept their original tables.
+These checks leave full donor and Heroes runs and native pixel comparison open.
+
+## Fire Breath contact
+
+[`TestFireBreathTouch`](../../../../src/test/java/com/openggf/level/objects/TestFireBreathTouch.java)
+flies solo Tails through Fire Breath on the approach after the fire.
+`AIZMiniboss_StartDrop` (sonic3k.asm:137339-137346) creates the body
+child. The parent joins the collision list on the next dispatch,
+`AIZMiniboss_DropMoveWaitTouch` (sonic3k.asm:137349-137352).
+Published races still register a hit during the wait with the same inputs.
+The earlier cutscene, Knuckles' approach and rewind across the drop
+remain outside this check.
+
 ## Miniboss fire curtain
+
+[`TestS3kTitleCardEndsWithItsLevel`](../../../../src/test/java/com/openggf/TestS3kTitleCardEndsWithItsLevel.java)
+starts at `($2FB8,$036B)` with the opening skipped. It requests a death
+reload as soon as `AIZ1BGE_FireTransition` (sonic3k.asm:104690-104730)
+queues the Act 2 terrain. The title card must appear and return control
+to the level. The test isolates the reload and leaves the approach,
+damage timing and last-life Game Over to separate checks.
+
+[`TestS3kFormTransitions`](../../../../src/test/java/com/openggf/tools/TestS3kFormTransitions.java)
+also starts solo Tails in the arena at `($2FB8,$036B)` with a 320-pixel view.
+It grants the Super Emeralds and triggers the monitor transformation.
+`AIZ1BGE_Finish` (sonic3k.asm:104798-104804) shifts the players and calls
+`Offset_SomeObjectsDuringTransition` (sonic3k.asm:104200-104228). All four
+Flickies must move by the normal flight step and `(-$2F00,-$80)`, keeping
+their fractions. Live rewind must restore the new Act 2 boundary and replay
+30 frames with the same flock positions. The old act has a separate history.
+This covers the positioned reload, leaving the approach and other widths open.
 
 The Act 1 miniboss covers the change from layout 0 to layout 1 with fire.
 `AIZ1_AIZ2_Transition` (sonic3k.asm:104678-104683) sets six colours on
@@ -46,6 +167,23 @@ rejected S1 and S2 as Knuckles donors in all 20 negative cases. These
 positioned checks leave full Knuckles routes, followers and comparison
 with native video open.
 
+## Death during the fire
+
+[`TestAizFireDeath`](../../../../src/test/java/com/openggf/TestAizFireDeath.java)
+starts Sonic in the arena and lets the miniboss light the forest. It triggers
+a crush death once during the approach to $68 and, in a separate run, once
+the curtain accelerates. Both runs check that the position, speed, wave
+phase and column animation hold for 16 gameplay steps.
+
+`AIZ1BGE_FireTransition` (sonic3k.asm:104690-104715) skips the approach
+at routine 6 or higher. The locked-on `AIZ1_FireRise` and
+`AIZTrans_WavyFlame` (Lockon S3/Screen Events.asm:683-729) each repeat
+the test. The latter returns before writing the column offsets, even
+though the level clock continues. Drawing rows and checking $190 still
+belong to the caller. This test covers stock deaths before the terrain
+change. It leaves the two fast restart policies and the later reload
+to separate checks.
+
 ## Hosted restart after the fire
 
 Angel Island loads the next layout before Sonic finishes Act 1. A death
@@ -64,6 +202,15 @@ tractor. Another used controller input to complete both loops, fit five
 upgrades and land all six airship hits without dying. After the signpost
 and inspection, Act 2 began at level one. Other teams, wider views,
 ordinary checkpoint resets and later transitions remain separate.
+
+## Knuckles leaving the intro in NATIVE widescreen
+
+[`TestS3kAiz1IntroArtRewind.knucklesRunsThroughTheNativeMarginAfterHisSlotIsFreed`](../../../../src/test/java/com/openggf/tools/TestS3kAiz1IntroArtRewind.java)
+starts Sonic and Tails with an 800-pixel picture. It checks control returns
+at the 320-pixel camera boundary, the slot retires on the next dispatch,
+and sprite pixels follow the run into the right margin. The title card is
+hidden for the pixel comparison. Title card overlap and the other widths
+remain visual checks.
 
 ## Rewinding the intro terrain swap
 
@@ -294,7 +441,7 @@ is classified unsupported merely because this matrix has not exercised it.
 | ROUTE breadth | Every width and donor, supported main routes and team shapes | `TestS3kAiz1CompatibilityRoutes#axisRouteCompletes`, explicit `openggf.aiz1.routes=true` | All seven axis routes reach the AIZ2 reload alive; see the green-route continuation below. Full width × donor route cross-product and other teams/main routes remain missing. |
 | OBJECT / REWIND opposing spring chain | Live two-spring approach, RIGHT-only rejection, spring-aware crossing, two whole-state replays | `TestS3kAiz1SpringRecovery`, explicit `openggf.aiz1.recovery=true` | 640/off, 800/off and 320/S1; see spring-chain continuation below. Full routes now complete; the independent negative-control/rewind obligation remains. |
 | OBJECT / EVENT / CAMERA local boundaries | Per-mechanic before/at/after, negative activation, authority, culling and release checks | Existing `TestS3kAiz1SkipHeadless` is a source reference, not new execution evidence | Full obligation audit pending; route completion alone does not discharge local checks. |
-| BOSS | Every relevant phase, damage, child graph, defeat and exit | Pending audit | Route is composition evidence only. |
+| BOSS | Every relevant phase, damage, child graph, defeat and exit | [Fire Breath contact](#fire-breath-contact) | First drop covered. Later phases, defeat and exit remain open. |
 | PRESENT / ORACLE | Native pixels/audio and independent ROM timing comparison | Separate trace/native lanes | Unrun by this delivery; snapshot equality is not rendering certification. |
 
 ## Commands and accounting

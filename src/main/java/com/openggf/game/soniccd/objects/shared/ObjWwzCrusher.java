@@ -61,7 +61,7 @@ public final class ObjWwzCrusher extends CdObject implements ReevaluatingSolidOb
         if (level == null || artProvider() == null) return false;
         routine = 2;
         priority = 3;
-        tileWord = SharedObjectCatalogue.offset(level.payload(), "wwzCrusherTile");
+        tileWord = SharedObjectCatalogue.constant(level.payload(), "wwzCrusherTile");
         yRadius = 0x50;
         width = 0x30;
         return true;
@@ -100,7 +100,7 @@ public final class ObjWwzCrusher extends CdObject implements ReevaluatingSolidOb
         if (timer == 0) {
             var level = cdLevel();
             var image = artProvider().image();
-            int base = SharedObjectCatalogue.offset(level.payload(), retracting ? "wwzCrusherRetracting" : "wwzCrusherExtending")
+            int base = SharedObjectCatalogue.offset(artProvider().image(), retracting ? "wwzCrusherRetracting" : "wwzCrusherExtending")
                     + record * 4;
             timer = image.u8(base);
             acceleration = (byte) image.u8(base + 1);                       // move.b (a2)+,d0; ext.w d0

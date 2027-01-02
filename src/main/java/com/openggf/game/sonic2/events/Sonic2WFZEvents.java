@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.events;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
@@ -458,7 +459,7 @@ public class Sonic2WFZEvents extends Sonic2ZoneEvents {
                 // Control_Locked freezes the whole Ctrl_1_Logical word, so the
                 // pressed byte stays latched alongside the held byte.
                 int pressed = player.isLogicalJumpPressActive() ? AbstractPlayableSprite.INPUT_JUMP : 0;
-                player.setControlLocked(true);
+                CutsceneControl.lockInput(player);
                 PlayableSpriteInternalAccess.setForcedInputMasks(player, mask, pressed);
             }
         }

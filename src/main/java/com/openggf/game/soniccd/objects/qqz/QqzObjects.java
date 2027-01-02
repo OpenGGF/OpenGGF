@@ -24,7 +24,7 @@ public final class QqzObjects implements CdObjectRegistration {
         registrar.object(0x25, "Stalactite", (spawn, r) -> new ObjStalactite(spawn));
         registrar.object(0x27, "Circle platform", (spawn, r) -> new ObjCirclePlatform(spawn));
         // $2A is the swing in the act 1 and 2 index (r5/object_index_1_2.asm) and a null object in act 3.
-        registrar.object(0x2A, "Swing", p -> QqzObjectCatalogue.offset(p, "swingMappings") >= 0, (spawn, r) -> new ObjSwing(spawn));
+        registrar.object(0x2A, "Swing", p -> QqzObjectCatalogue.has(p, "swingMappings"), (spawn, r) -> new ObjSwing(spawn));
         registrar.object(0x29, "Sine platform", (spawn, r) -> new ObjSinePlatform(spawn));
         registrar.object(0x2B, "Large break wall", (spawn, r) -> new ObjLargeBreakWall(spawn));
         registrar.object(0x2F, "Bridge", (spawn, r) -> new ObjBridge(spawn));

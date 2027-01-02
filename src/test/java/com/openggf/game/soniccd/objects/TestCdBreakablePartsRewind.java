@@ -78,7 +78,7 @@ class TestCdBreakablePartsRewind {
             assertEquals(7, dynamicCount(ObjLargeBreakWall.class::isInstance), "the wall broke into eight pieces");
             assertReplaysAcrossRestores(runner, ObjLargeBreakWall.class::isInstance);
 
-            int floorId = SharedObjectCatalogue.offset(CdStagePayload.R51A, "collapseFloorId");
+            int floorId = SharedObjectCatalogue.constant(CdStagePayload.R51A, "collapseFloorId");
             ObjectSpawn floorSpawn = layoutSpawn(floorId);
             loadAround(floorSpawn, runner);
             var sonic = runner.getSprite();

@@ -68,6 +68,54 @@ class TestTouchControls {
                 < layout.jump().y() - layout.jump().radius() - layout.hitPadding());
     }
 
+    @ParameterizedTest
+    @CsvSource({"2400,1080,400,420", "1920,1080,400,420", "2560,1920,320,264"})
+    void titleControlsLeaveThePictureAndCopyrightFree(int w, int h, int nativeWidth, double dpi) {
+        int vw = Math.min(w, h * nativeWidth / 224), vh = Math.min(h, w * 224 / nativeWidth);
+        for (var context : List.of(TouchControlContext.TITLE_PAD, TouchControlContext.TITLE_CHOICES,
+                TouchControlContext.TITLE_SELECT)) {
+            for (int size : TouchPreferences.SIZES) {
+                for (int mask = 0; mask < 8; mask++) {
+                    var prefs = new TouchPreferences(size, 60, false, true)
+                            .withSide(Control.MOVEMENT, (mask & 1) != 0)
+                            .withSide(Control.JUMP, (mask & 2) != 0)
+                            .withSide(Control.PAUSE, (mask & 4) != 0);
+                    var layout = TouchControls.Layout.fit(w, h, (w - vw) / 2, vw, vh, HostWindow.Insets.NONE,
+                            dpi / 25.4, context, false, prefs);
+                    double mid = layout.width() / 2;
+                    assertFalse(layout.contains(mid, layout.height() / 2, false));
+                    assertEquals(prefs.onRight(Control.MOVEMENT), layout.pad().x() > mid);
+                    assertEquals(prefs.onRight(Control.JUMP), layout.jump().x() > mid);
+                    assertTrue(layout.pad().radius() >= 10, "room for four arrows");
+                    var discs = new java.util.ArrayList<>(List.of(layout.pad(), layout.jump()));
+                    if (layout.pause().radius() > 0) discs.add(layout.pause());
+                    var scene = layout.scene();
+                    if (context == TouchControlContext.TITLE_SELECT) {
+                        assertNull(scene);
+                    } else {
+                        assertNotNull(scene);
+                        for (var extra : List.of(scene.x(), scene.y(), scene.z())) {
+                            assertEquals(0, extra.radius(), "title codes use only ABC and Start");
+                        }
+                        discs.addAll(List.of(scene.b(), scene.c(), scene.start()));
+                    }
+                    for (var disc : discs) {
+                        assertTrue(layout.contains(disc.x(), disc.y(), false));
+                        assertTrue(Math.abs(disc.x() - mid) - disc.radius() >= 117);
+                        if (disc.x() > mid && disc.x() - disc.radius() < mid + 152) {
+                            assertTrue(disc.y() + disc.radius() <= layout.height() / 2 + 80);
+                        }
+                        for (var other : discs) {
+                            if (disc == other) continue;
+                            assertTrue(Math.hypot(disc.x() - other.x(), disc.y() - other.y())
+                                    > disc.radius() + other.radius() + 2 * layout.hitPadding());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     void eachControlCanShareEitherSideWithoutLosingItsHitTarget() {
         for (int mask = 0; mask < 16; mask++) {
@@ -97,6 +145,24 @@ class TestTouchControls {
                     }
                 }
             }
+        }
+    }
+
+    @Test
+    void debugLevelSelectKeepsStartReachableWithLargeControlsOnOneSide() {
+        for (var right : List.of(EnumSet.noneOf(Control.class), EnumSet.allOf(Control.class))) {
+            var layout = TouchControls.Layout.fit(2400, 1080, 236, 1928, 1080,
+                    new HostWindow.Insets(78, 63, 78, 84), 420 / 25.4, TouchControlContext.DEBUG_SELECT,
+                    false, new TouchPreferences(125, 100, right, true));
+            var start = layout.scene().start();
+            assertFalse(layout.secondaryAt(start.x(), start.y()), "Back must not take the Start tap");
+            var controls = enabledControls();
+            controls.context(TouchControlContext.DEBUG_SELECT);
+            controls.touch(1, DOWN, layout, layout.jump().x(), layout.jump().y(), false);
+            controls.touch(2, DOWN, layout, start.x(), start.y(), false);
+            var state = sample(controls);
+            assertTrue(state.buttonDown(GamepadInputManager.ACTION_A_BUTTON));
+            assertTrue(state.buttonDown(GLFW_GAMEPAD_BUTTON_START), right::toString);
         }
     }
 
@@ -442,6 +508,21 @@ class TestTouchControls {
         controls.rewindAllowed(false);
         assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER));
         assertEquals(0, geometry(false).rewind().radius());
+
+        controls.context(TouchControlContext.DEBUG_GAMEPLAY);
+        var debug = TouchControls.Layout.fit(480, 240, 40, 400, 224, HostWindow.Insets.NONE,
+                6.3, TouchControlContext.DEBUG_GAMEPLAY, true, TouchPreferences.DEFAULT);
+        controls.touch(1, DOWN, debug, debug.rewind().x(), debug.rewind().y(), false);
+        controls.rewindAllowed(false);
+        var pad = debug.pad();
+        controls.touch(1, MOVE, debug, pad.x() + pad.radius(), pad.y(), false);
+        assertFalse(controls.appearance(debug).steering(), "a cancelled rewind cannot become a pad drag");
+        controls.touch(2, DOWN, debug, pad.x(), pad.y(), false);
+        controls.touch(3, DOWN, debug, debug.pause().x(), debug.pause().y(), false);
+        controls.touch(3, MOVE, debug, pad.x() - pad.radius(), pad.y(), false);
+        assertFalse(controls.appearance(debug).steering(), "a second Pause finger cannot steer");
+        controls.touch(2, MOVE, debug, pad.x() + pad.radius() * 1.5, pad.y(), false);
+        assertTrue(controls.appearance(debug).right());
     }
 
     @Test
@@ -518,6 +599,20 @@ class TestTouchControls {
                 assertTrue(hasGold(picture, z));
                 assertFalse(hasGold(picture, six.scene().y()));
                 assertFalse(hasGold(picture, six.scene().c()));
+
+                // The debug level menu needs a visible Start while A is held, even without B/C or X/Y/Z.
+                controls.context(TouchControlContext.DEBUG_SELECT);
+                var select = TouchControls.Layout.fit(480, 240, 40, 400, 224, HostWindow.Insets.NONE,
+                        6.3, TouchControlContext.DEBUG_SELECT, false, TouchPreferences.DEFAULT);
+                var start = select.scene().start();
+                controls.touch(1, DOWN, select, select.jump().x(), select.jump().y(), false);
+                controls.touch(2, DOWN, select, start.x(), start.y(), false);
+                glClear(GL_COLOR_BUFFER_BIT);
+                new TouchControlsRenderer().draw(select, controls.appearance(select), renderer,
+                        TouchControlContext.DEBUG_SELECT, TouchStageControls.Directions.ALL, 1f);
+                var menu = ScreenshotCapture.captureFramebuffer(480, 240);
+                assertTrue(hasGold(menu, select.jump()));
+                assertTrue(hasGold(menu, start));
             } finally {
                 renderer.cleanup();
             }

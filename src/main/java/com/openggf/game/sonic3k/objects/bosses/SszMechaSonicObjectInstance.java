@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.sprites.playable.ObjectControlState;
@@ -1135,7 +1136,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
             callback = Callback.ACT2_CHARGE;
             services().fadeOutMusic();
             if (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite p2)
-                visualControlOwners.acquire(p2).setControlLocked(true);
+                CutsceneControl.lockInput(visualControlOwners.acquire(p2));
             return;
         }
         super.state.routine = 4;
@@ -1240,7 +1241,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     private void beginAct2Rush() {
         super.state.routine = 0x10;
         if (services().playerQuery().mainPlayerOrNull() instanceof AbstractPlayableSprite p1) {
-            p1.clearForcedInputMask(); p1.clearLogicalInputState(); visualControlOwners.acquire(p1).setControlLocked(true);
+            p1.clearForcedInputMask(); p1.clearLogicalInputState(); CutsceneControl.lockInput(visualControlOwners.acquire(p1));
             p1.setXSpeed((short) 0); p1.setYSpeed((short) 0); p1.setGSpeed((short) 0);
         }
         var camera = services().camera();

@@ -14,6 +14,23 @@ import com.openggf.platform.StorageLocations;
 
 public final class DesktopHost implements PlayerPlatform {
     private final Role role;
+    private com.openggf.desktop.update.DesktopUpdates updates;
+
+    @Override public com.openggf.platform.AppUpdates updates() { return updates; }
+
+    @Override public void runPlayer(Runnable play) {
+        try (var session = com.openggf.desktop.update.DesktopUpdates.open()) {
+            if (session != null && session.installing()) {
+                System.err.println("OpenGGF is finishing an update. Start it again in a moment.");
+                return;
+            }
+            updates = session;
+            play.run();
+            if (session != null) session.cleanExit();
+        } finally {
+            updates = null;
+        }
+    }
 
     public DesktopHost() { this(ModExecutionHost.ordinaryRole()); }
     private DesktopHost(Role role) { this.role = role; }

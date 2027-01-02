@@ -3,6 +3,8 @@ package com.openggf.game.sonic3k;
 import com.openggf.audio.GameMusic;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.CrossGameFeatureInternalAccess;
+import com.openggf.game.LevelEventRewindResolver;
+import com.openggf.game.internal.NativeGameModuleLineage;
 import com.openggf.game.internal.NativeSuperReversionPolicy;
 import com.openggf.game.internal.PoweredSpindashReleaseProfile;
 import com.openggf.game.GameServices;
@@ -306,7 +308,10 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         LevelManager level = player.currentLevelManagerIfAvailable();
         var sprites = GameServices.spritesOrNull();
         if (level != null && level.getCurrentLevel() != null
-                && level.getGameModule() instanceof Sonic3kGameModule
+                && level.getGameModule() != null
+                // The player tick must still run the fade if a mod replaces the level events.
+                && LevelEventRewindResolver.resolve(level.getGameModule().getLevelEventProvider(),
+                        level.getCurrentZone()) instanceof Sonic3kLevelEventManager
                 && level.getAnimatedPatternManager() instanceof Sonic3kLevelAnimationManager animation
                 && sprites != null && sprites.getMainPlayable() == player) {
             return animation;
@@ -829,7 +834,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         // Slot 96 is outside AllocateObject's pool (sonic3k.constants.asm:310-321).
         // Process_Sprites (sonic3k.asm:36005-36032) reaches it in the same pass.
         LevelManager level = player.currentLevelManagerIfAvailable();
-        if (level == null || !(level.getGameModule() instanceof Sonic3kGameModule)
+        if (level == null || !(NativeGameModuleLineage.root(level.getGameModule()) instanceof Sonic3kGameModule)
                 || GameServices.sprites().getMainPlayable() != player) {
             return true;
         }
@@ -964,7 +969,14 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         }
         HyperSonicStarsObjectInstance stars = new HyperSonicStarsObjectInstance(player);
         // The host reserves its own invincibility slot. Borrowed stars can belong to any teammate.
-        if (CrossGameFeatureInternalAccess.movesFor(player) == null && player.getPowerUpSpawner() != null) {
+        boolean nativeEffects = CrossGameFeatureInternalAccess.movesFor(player) == null;
+        if (nativeEffects && SuperStateInternalAccess.isTeamFormMember(this)) {
+            int slot = freeTeamEffectSlot(objectManager);
+            if (slot >= 0) {
+                ObjectLifetimeOps.addDynamicAtReservedSlot(objectManager, stars, slot);
+                return stars.isDestroyed() ? null : stars;
+            }
+        } else if (nativeEffects && player.getPowerUpSpawner() != null) {
             player.getPowerUpSpawner().registerObject(stars);
             return stars.isDestroyed() ? null : stars;
         }
@@ -1191,9 +1203,23 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             // Tails_Transform starts the four birds at Invincibility_stars.
             // sonic3k.asm:28713-28719; sonic3k.constants.asm:310-330.
             // A foreign host uses this slot for ordinary objects.
-            if (CrossGameFeatureInternalAccess.movesFor(player) == null) flock.setSlotIndex(102);
+            if (CrossGameFeatureInternalAccess.movesFor(player) == null) {
+                int slot = SuperStateInternalAccess.isTeamFormMember(this) ? freeTeamEffectSlot(objectManager) : 102;
+                if (slot >= 0) flock.setSlotIndex(slot);
+            }
             return flock;
         });
+    }
+
+    // Sonic_Transform and Tails_Transform write the same four slots on
+    // cartridge (sonic3k.asm:23532,28719). Heroes can have both effects at
+    // once. Give each aggregate a separate dispatch in that block so neither
+    // overwrites the other. Extra team members use normal dynamic admission.
+    private static int freeTeamEffectSlot(ObjectManager objects) {
+        for (int slot = 102; slot < 106; slot++) {
+            if (objects.objectIdInSlot(slot) < 0) return slot;
+        }
+        return -1;
     }
 
     private boolean isMainPlayerTails() {

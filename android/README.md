@@ -365,7 +365,8 @@ adb shell am start -n com.openggf.android.dev/com.openggf.android.MainActivity
 If more than one device is connected, pass `-s <serial>` to each `adb` command.
 
 In **Your Games**, choose **Locate a game** and select your cartridge images
-or a Sonic CD (USA) `.chd`. If you skip setup and restart without any games,
+or a Sonic CD `.chd` from Japan, Europe or the USA. If you skip setup and
+restart without any games,
 **Add your games** opens the same Android picker. Long-press the first file to select
 multiple files. If the folder contains only files you want to import, you can
 also choose **Select all** in the picker menu. The app copies selections into
@@ -385,8 +386,11 @@ current scaling setting. On a 1200 × 900 screen, for example, **Fit** favours
 **Native 4:3** while **Integer** gives **Wide 16:9** the largest picture.
 
 Tap the highlighted ratio to use it, choose **Native 4:3** for the original
-view, or tap any other ratio. For example, a 2400 × 1080 phone gets **Ultra-wide
-21:9** as its closest match. The 21:9 and 32:9 presets are experimental.
+view, or tap any other ratio. With **Fit**, a 2400 × 1080 phone gets **Fill
+the screen** as its closest match. It shows 496 × 224 game pixels. If you
+fold or unfold the phone, return to the hub and resume a regular level to
+fit the new shape. Thin borders can remain. Fill the screen, 21:9 and 32:9
+are experimental.
 **Stock** and **Performance (Fast FM)** both use Native 4:3. Stock uses
 Accurate FM, which takes more processor time. Performance selects Fast FM,
 turns off interpolation and rewind and sets FPS and display pacing to Auto.
@@ -408,7 +412,18 @@ swipe up or down to scroll and tap the option you want. In **Game Setup**, tap
 a value's left or right arrow to change it. Tap its label to select the row
 without changing it. Choose **Use global** or **Use stock** to reset an override.
 
-Tap the title to start. Native menus show a directional pad, a gold check to
+Tap the title picture to start. To enter a title code, tap the arrows on
+the pad and use **A**, **B** and **C**. To press **A** and **Start** together,
+hold **A** with one finger and tap the picture or the play button with another.
+On Sonic CD, enter the code at **PRESS START**, before opening the menu.
+
+In Sonic 2, choose **Options** and move to **Sound Test**. Use Left and Right
+to change the number, **A** to add 10 in hexadecimal and **B** or **C** to
+play it. For Level Select, play **19**, **65**, **09**, **17** in order. Tap
+**Start** to return to the title, then hold **A** and tap **Start** on
+**1 PLAYER**.
+
+Other native menus show a directional pad, a gold check to
 confirm, and Back where available. Tap a Data Select slot, a visible title
 choice, a level row or a Sonic 2 Competition card to select it, then tap the
 same choice again to confirm. On the Sonic CD title screen, tap either
@@ -427,6 +442,10 @@ button keeps steering. Hold rewind when its button is available.
 
 The controls fade when idle and brighten on touch. Touch still controls
 Player 1 when physical controllers are disabled or unassigned.
+
+To play with a friend using one controller, set **Settings → Controls →
+Player 1 controller** to **none**. Touch stays Player 1 and the controller
+becomes Player 2. On **auto**, using a controller takes over from touch.
 
 Tap Pause or use Android Back to open **Paused**. From there you
 can resume, open Settings, or return to the main menu. If OpenGGF can keep the

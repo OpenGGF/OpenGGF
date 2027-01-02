@@ -5,6 +5,7 @@ import com.openggf.camera.Camera;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.game.sonic2.Sonic2Rng;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
@@ -162,8 +163,6 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
     // Face frames
     private static final int FRAME_FACE_NORMAL_1 = 14;   // frame 14 ($E): Robotnik normal 1
     private static final int FRAME_FACE_NORMAL_2 = 15;   // frame 15 ($F): Robotnik normal 2
-    private static final int FRAME_FACE_GRIN_1 = 16;     // frame 16 ($10): Robotnik grin 1
-    private static final int FRAME_FACE_GRIN_2 = 17;     // frame 17 ($11): Robotnik grin 2
     private static final int FRAME_FACE_HIT = 18;        // frame 18 ($12): Robotnik hit/grin when hit
     private static final int FRAME_FACE_BURNT = 19;      // frame 19 ($13): Robotnik burnt face
 
@@ -225,8 +224,14 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
     private int diggerLoopIndex;     // Position within diggerLoopFrames
     private int bodyFrame;
     private int faceFrame;
-    private int faceAnimTimer;
-    private int faceAnimIndex;
+    // Only script D is selected in combat. Its embedded grin and hurt
+    // sequences share the same packed cursor (byte_316D1, s2.asm:66559-66561).
+    private static final int[][] FACE_SCRIPT = {
+            {7, 14, 15, 0xFF, 16, 17, 16, 17, 16, 17, 16, 17, 0xFF,
+                    18, 18, 18, 18, 18, 18, 18, 18, 18, 0xFF}
+    };
+    private int[] faceAnimation = new int[2];
+    private int publishedFaceTimer;
     // ROM: boss_hurt_sonic flag - set by collision system when Sonic is hurt by
     // the boss's drills (BossCollision_MCZ checks invulnerable_time(a0) == $78),
     // NOT when Sonic hits the boss. Causes Eggman to grin before reascending.
@@ -296,8 +301,7 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
         bodyFrame = FRAME_BODY_LIGHT_OFF;
         // Animation 3: face - starts with frame 14 (normal)
         faceFrame = FRAME_FACE_NORMAL_1;
-        faceAnimTimer = 7;
-        faceAnimIndex = 0xD; // animation D = normal face
+        publishedFaceTimer = 7;
 
         // Digger fall-apart state
         leftDiggerYVel = -0x380;  // ROM: move.w #-$380,obj57_sub5_y_vel
@@ -319,7 +323,8 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
 
         // ROM's AnimateBoss is only called in Sub0/Sub2/Sub4/Sub6.
         // Sub8/SubA/SubC set mapframes directly and do NOT call AnimateBoss.
-        if (state.routineSecondary < SUB8_DEFEATED) {
+        boolean combat = state.routineSecondary < SUB8_DEFEATED;
+        if (combat) {
             updateAnimations();
         }
 
@@ -331,6 +336,13 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
             case SUB8_DEFEATED -> updateSub8Defeated();
             case SUBA_HOVER_DOWN -> updateSubAHoverDown();
             case SUBC_ESCAPE -> updateSubCEscape();
+        }
+
+        if (combat && !GameplayRunRouting.usesPublishedRacingBehaviour(services())) {
+            // Obj57_HandleHits (s2.asm:66314-66320) follows the reascend
+            // decision and can override its grin before AnimateBoss runs.
+            if (state.invulnerabilityTimer == 0x1F) faceAnimation[1] = 0xC0;
+            faceFrame = Sonic2BossAnimation.advance(faceAnimation, 0, FACE_SCRIPT, faceFrame);
         }
     }
 
@@ -468,10 +480,7 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
             diggerLoopFrames = DIGGER_LOOP_HORIZ;
             diggerLoopIndex = 0;
 
-            // ROM: Set face to normal
-            faceAnimIndex = 0xD;
-            faceFrame = FRAME_FACE_NORMAL_1;
-            faceAnimTimer = 7;
+            resetPublishedFace();
 
             // ROM: Set body light on - stays ON for entire SUB6 phase
             // ROM: $FC subanimation loop at anim_frame 2 holds frame 0 (light ON) indefinitely
@@ -522,12 +531,11 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
             // Timer expired - check for hurt sonic flag
             if (bossHurtSonic) {
                 bossHurtSonic = false;
-                // ROM: Obj57_Main_Sub6_ReAscend1 (s2.asm:66162-66164)
-                // move.b #$30,7(a1) sets anim_frame=3, timer=0. Frame 3 in anim D's data
-                // starts the grin subanimation: alternating $10/$11 for 8 occurrences
-                // at speed 7. Total: 64 ticks of grinning.
-                faceFrame = FRAME_FACE_GRIN_1;
-                faceAnimTimer = 64;
+                // Obj57_Main_Sub6_ReAscend1 (s2.asm:66162-66164).
+                // ReAscend2 reselects D without resetting this cursor.
+                if (!GameplayRunRouting.usesPublishedRacingBehaviour(services())) {
+                    faceAnimation[1] = 0x30;
+                }
                 reascend();
                 return;
             }
@@ -579,10 +587,7 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
         // The $FC subanimation loop keeps showing frame 0 (light ON).
         // Light only turns off in SUB0 when countdown goes negative.
 
-        // ROM: face normal
-        faceAnimIndex = 0xD;
-        faceFrame = FRAME_FACE_NORMAL_1;
-        faceAnimTimer = 7;
+        resetPublishedFace();
 
         countdown = CYCLE_COUNTDOWN;
         state.yVel = ASCENT_VEL;
@@ -816,18 +821,23 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
         spawnFreeChild(() -> new MCZFallingDebrisInstance(x, DEBRIS_SPAWN_Y, isSpike));
     }
 
-    /**
-     * Handle hit detection - delegates to parent but also checks for face animation.
-     * ROM: Obj57_HandleHits (s2.asm:66310-66317)
-     */
+    private void resetPublishedFace() {
+        if (GameplayRunRouting.usesPublishedRacingBehaviour(services())) {
+            faceFrame = FRAME_FACE_NORMAL_1;
+            publishedFaceTimer = 7;
+        }
+    }
+
     private void handleHits() {
-        // The parent's hitHandler manages invulnerability/flash
-        // ROM: Obj57_HandleHits checks invulnerable_time == $1F for face grin
         if (state.invulnerable && state.invulnerabilityTimer == 0x1F) {
+            showPublishedHit();
+        }
+    }
+
+    private void showPublishedHit() {
+        if (GameplayRunRouting.usesPublishedRacingBehaviour(services())) {
             faceFrame = FRAME_FACE_HIT;
-            // ROM: $C0 encodes anim_frame=$C, timer=$0 in packed format.
-            // Frame $C starts hit-face subanimation: 9 reps of frame $12 at speed 7 = 72 ticks.
-            faceAnimTimer = 72;
+            publishedFaceTimer = 72;
         }
     }
 
@@ -862,12 +872,13 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
             diggerAnimTimer = 1;
         }
 
-        // Face animation
-        if (faceAnimTimer > 0) {
-            faceAnimTimer--;
-        } else {
-            updateFaceAnimation();
-            faceAnimTimer = 7;
+        if (GameplayRunRouting.usesPublishedRacingBehaviour(services())) {
+            if (publishedFaceTimer > 0) {
+                publishedFaceTimer--;
+            } else {
+                faceFrame = faceFrame == FRAME_FACE_NORMAL_1 ? FRAME_FACE_NORMAL_2 : FRAME_FACE_NORMAL_1;
+                publishedFaceTimer = 7;
+            }
         }
     }
 
@@ -893,18 +904,6 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
             diggerLoopIndex = (diggerLoopIndex + 1) % diggerLoopFrames.length;
             diggerFrame = diggerLoopFrames[diggerLoopIndex];
         }
-    }
-
-    /**
-     * Update face animation frame.
-     */
-    private void updateFaceAnimation() {
-        if (faceAnimIndex == 0xD) {
-            // Normal face: alternate between normal frames
-            faceFrame = (faceFrame == FRAME_FACE_NORMAL_1) ?
-                    FRAME_FACE_NORMAL_2 : FRAME_FACE_NORMAL_1;
-        }
-        // Hit/grin/burnt frames are set directly and don't auto-cycle
     }
 
     private void setScreenShaking(boolean shaking) {
@@ -944,10 +943,7 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
     @Override
     protected void onHitTaken(int remainingHits) {
         rattlePending = hard && remainingHits == 1;
-        // ROM: Obj57_HandleHits - face hit when invulnerability starts
-        faceFrame = FRAME_FACE_HIT;
-        // ROM: $C0 encodes anim_frame=$C, timer=$0. Hit-face subanimation = 72 ticks.
-        faceAnimTimer = 72;
+        showPublishedHit();
         // NOTE: bossHurtSonic is NOT set here. In the ROM, boss_hurt_sonic is set
         // by BossCollision_MCZ when the boss's drills hurt Sonic (checks
         // invulnerable_time(a0) == $78 on the player). It is NOT set when

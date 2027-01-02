@@ -118,7 +118,7 @@ public final class CdTitleCard extends CdObject implements FixedRuntimeObjectIns
         var level = cdLevel();
         CdObjectArtProvider provider = artProvider();
         plcDrain = level == null || provider == null ? 0
-                : CdPlcQueue.framesToDrain(provider.image(), level.payload(), TITLE_CARD_PLC, CdPlcQueue.FAST_BATCH);
+                : CdPlcQueue.framesToDrain(provider.image(), TITLE_CARD_PLC, CdPlcQueue.FAST_BATCH);
     }
 
     /** ObjTitleCard_Init (Title Card/Main.asm:39-75). */

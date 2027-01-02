@@ -38,6 +38,110 @@ def native(*resources):
 
 
 class PublishChecks(unittest.TestCase):
+    def test_update_highlights_come_from_the_exact_release_and_keep_whole_examples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "CHANGELOG.0.9.md").write_text(textwrap.dedent("""\
+                # OpenGGF 0.9.20270102.1
+
+                2 January 2027. Try smooth special stages
+                in **Sonic CD**.
+
+                ## Playing
+
+                - Press `H` to change the display
+                  during a stage.
+                - Second example
+
+                ## Mods
+
+                - [Mods](guide.md) keep working.
+
+                # OpenGGF 0.9.20270102
+
+                Earlier release.
+            """), encoding="utf-8")
+            body = release_artifacts.player_highlights(root, "0.9.20270102.1")
+            self.assertIn("<!-- openggf-highlights 0.9.20270102.1 -->\n", body)
+            self.assertTrue(body.endswith("\n<!-- /openggf-highlights -->\n\n"))
+            self.assertIn("Try smooth special stages in Sonic CD.", body)
+            self.assertIn("- Press H to change the display during a stage.", body)
+            self.assertIn("- Mods keep working.", body)
+            self.assertNotIn("Second example", body)
+            self.assertNotIn("Earlier release", body)
+            self.assertEqual("", release_artifacts.player_highlights(root, "0.9.20270103"))
+            self.assertEqual("", release_artifacts.player_highlights(root, "0.10.20270102"))
+
+    def test_update_highlights_omit_long_entries_and_never_include_other_versions(self):
+        path = self.root / "CHANGELOG.0.9.md"
+        path.write_text("# OpenGGF 0.9.20270102\n\n" + "é" * 401 + "\n\n"
+                        + "".join(f"## Area {i}\n\n- Example {i}\n\n" for i in range(9))
+                        + "# OpenGGF 0.9.20270101\n\nOlder update.", encoding="utf-8")
+        body = release_artifacts.player_highlights(self.root, "0.9.20270102")
+        self.assertNotIn("é", body)
+        self.assertEqual(6, body.count("- Example"))
+        self.assertIn("- Example 5", body)
+        self.assertNotIn("Older update", body)
+
+    def test_update_counts_use_the_main_change_of_each_flagged_item_in_this_release(self):
+        path = self.root / "CHANGELOG.0.9.md"
+        path.write_text(textwrap.dedent("""\
+            # OpenGGF 0.9.20270102.1
+
+            2 January 2027. Try the new editor.
+
+            ## Playing
+
+            - A stuck partner can move again. <!-- update:fix -->
+            - The game waits less often for a processor,
+              so fewer frames arrive late. <!-- update:performance -->
+            - A performance panel shows frame times. <!-- update:feature -->
+            - A second fix. <!-- update:fix -->
+            - Fixes and performance in this sentence carry no classification.
+            - Do not count two labels. <!-- update:fix --> <!-- update:performance -->
+
+            ## Modding
+
+            - Level editor. <!-- update:feature -->
+              - Drag objects.
+              - Drag rings.
+            - Unsupported flag. <!-- update:other -->
+
+            # OpenGGF 0.9.20270102
+
+            - Older feature. <!-- update:feature -->
+        """), encoding='utf-8')
+        with patch('sys.stderr', new_callable=io.StringIO) as warnings_out:
+            body = release_artifacts.player_highlights(self.root, "0.9.20270102.1")
+        self.assertIn("ambiguous update flags", warnings_out.getvalue())
+        self.assertIn("<!-- openggf-counts fixes=2 performance=1 features=2 -->", body)
+        self.assertIn("A stuck partner can move again.", body)
+        self.assertIn("so fewer frames arrive late.", body)
+        self.assertIn("A performance panel shows frame times.", body)
+        self.assertNotIn("update:", body)
+        self.assertNotIn("Older feature", body)
+
+    def test_warns_if_a_flag_is_misplaced_or_misspelt(self):
+        for note in ("- A fix.\n\n<!-- update:fix -->", "- A fix. <!-- update: fix -->"):
+            (self.root / "CHANGELOG.0.9.md").write_text(
+                "# OpenGGF 0.9.20270102\n\n## Playing\n\n" + note, encoding="utf-8")
+            with patch('sys.stderr', new_callable=io.StringIO) as output:
+                text = release_artifacts.player_highlights(self.root, "0.9.20270102")
+            self.assertNotIn("openggf-counts", text)
+            self.assertIn("::warning", output.getvalue())
+
+    def test_non_displayable_example_does_not_hide_the_counts_or_other_examples(self):
+        path = self.root / "CHANGELOG.0.9.md"
+        path.write_text("# OpenGGF 0.9.20270102\n\n## Playing\n\n"
+                        "- Hidden \u202edirection. <!-- update:fix -->\n"
+                        "- A visible change. <!-- update:fix -->\n"
+                        "- " + "é" * 401 + " <!-- update:feature -->\n", encoding='utf-8')
+        body = release_artifacts.player_highlights(self.root, "0.9.20270102")
+        self.assertIn("fixes=2 performance=0 features=1", body)
+        self.assertIn("A visible change.", body)
+        self.assertNotIn("Hidden", body)
+        self.assertNotIn("é", body)
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory(prefix='release with spaces ')
         self.addCleanup(temp.cleanup)
@@ -45,7 +149,7 @@ class PublishChecks(unittest.TestCase):
 
     def test_policy_and_test_success_are_mandatory_even_with_all_artifacts(self):
         dependencies = re.search(r'^    needs: \[(.*)]$', PUBLISH, re.M).group(1).split(', ')
-        self.assertEqual({'policy', 'test', 'build', 'build-macos', 'universal-jar'}, set(dependencies))
+        self.assertEqual({'policy', 'test', 'build', 'build-macos', 'build-linux-arm64', 'universal-jar'}, set(dependencies))
         clauses = re.search(r'^    if: (.+)$', PUBLISH, re.M).group(1).split(' && ')
         for clause in ["github.event_name == 'push'", "github.ref == 'refs/heads/master'",
                        'github.event.deleted == false', '!cancelled()',
@@ -55,9 +159,10 @@ class PublishChecks(unittest.TestCase):
         required, optional = WORKFLOW.split('\n  build:\n', 1)[1].split('\n  build-macos:\n', 1)
         optional = optional.split('\n  universal-jar:', 1)[0]
         self.assertEqual(['windows', 'linux'], re.findall(r'^ +platform: (\w+)$', required, re.M))
-        self.assertEqual(['macos'], re.findall(r'^ +platform: (\w+)$', optional, re.M))
+        self.assertEqual(['macos', 'linux-arm64'], re.findall(r'^ +platform: ([\w-]+)$', optional, re.M))
+        self.assertIn('os: ubuntu-24.04-arm', optional)
         self.assertNotIn('continue-on-error:', required)
-        self.assertIn('continue-on-error: true', optional)
+        self.assertEqual(2, optional.count('continue-on-error: true'))
         packaging = WORKFLOW.split('\n  build:\n', 1)[1].split('\n  release:\n', 1)[0]
         uploads = re.split(r'uses: actions/upload-artifact@\w+', packaging)[1:]
         self.assertEqual(4, len(uploads))  # Shared native steps, published kit, the marketplace's mods, universal JAR.
@@ -65,12 +170,17 @@ class PublishChecks(unittest.TestCase):
             self.assertIn('if-no-files-found: error', upload.split('\n      - ', 1)[0])
         self.assertLess(PUBLISH.index('release_artifacts.py'), PUBLISH.index('action-gh-release'))
 
-    def test_no_mac_result_can_stop_the_other_platforms(self):
+    def test_optional_jobs_cannot_stop_the_other_platforms(self):
         """Runs 51751714145 and 52108738875 skipped publication: GitHub had no Mac runner to give.
 
         That job shows as cancelled, but its result in the release condition is 'abandoned' (probe run
         52145332205). Evaluate the real condition for every result, including ones GitHub may add.
         """
+        arm_job = WORKFLOW.split('\n  build-linux-arm64:\n', 1)[1].split('\n  universal-jar:', 1)[0]
+        self.assertNotIn('timeout-minutes:', arm_job)
+        compiler = WORKFLOW.split('      - name: Build native image\n', 1)[1].split('\n      - name:', 1)[0]
+        self.assertIn("matrix.platform == 'linux-arm64' && 45", compiler)
+
         condition = re.search(r'^    if: (.+)$', PUBLISH, re.M).group(1)
         jobs = re.search(r'^    needs: \[(.*)]$', PUBLISH, re.M).group(1).split(', ')
 
@@ -86,6 +196,7 @@ class PublishChecks(unittest.TestCase):
         for mac in ('success', 'failure', 'cancelled', 'abandoned', 'skipped', 'something new'):
             with self.subTest(mac=mac):
                 self.assertTrue(publishes(build_macos=mac))
+                self.assertTrue(publishes(build_linux_arm64=mac))
                 self.assertFalse(publishes(build_macos=mac, cancelled=True))
         for required in ('policy', 'test', 'build', 'universal_jar'):
             for result in ('failure', 'cancelled', 'abandoned', 'skipped'):
@@ -105,6 +216,56 @@ class PublishChecks(unittest.TestCase):
         self.assertIn('MACOS_OUTCOME: ${{ steps.macos.outcome }}', PUBLISH)
         notify = WORKFLOW.split('\n  notify-website:\n', 1)[1]
         self.assertIn("if: ${{ !cancelled() && needs.release.result == 'success' }}", notify)
+
+    def test_linux_window_setup_retries_once_before_the_graphics_gate(self):
+        setup, check = WORKFLOW.split('      - name: Install Xvfb and Mesa ', 1)[1].split(
+            '      - name: Start the extracted Linux game window ', 1)
+        check = check.split('\n      - name:', 1)[0]
+        for step in (setup, check):
+            self.assertIn("if: matrix.platform == 'linux' || matrix.platform == 'linux-arm64'", step)
+            self.assertIn('timeout-minutes: 5', step)
+            self.assertNotIn('continue-on-error:', step)
+        self.assertIn('--check-graphics es', check)
+        script = textwrap.dedent(setup.split('        run: |\n', 1)[1])
+        # Stand in for sudo. A timeout returns 124 and apt errors return 100.
+        stub = textwrap.dedent("""
+            calls=0
+            sudo() {
+                echo "$*"
+                calls=$((calls + 1))
+                return "${codes[calls-1]:?unexpected extra attempt}"
+            }
+        """)
+        for codes, success in (('0 0', True), ('124 0 0', True), ('0 100 0 0', True),
+                               ('124 124', False), ('0 100 0 100', False)):
+            with self.subTest(codes=codes):
+                result = subprocess.run(['bash', '-e', '-c', f'codes=({codes})\n' + stub + script],
+                                        cwd=self.root, capture_output=True, text=True, timeout=5)
+                self.assertEqual(len(codes.split()), len(result.stdout.splitlines()), result.stderr)
+                self.assertEqual(success, result.returncode == 0, result.stdout + result.stderr)
+
+    def test_arm_package_must_be_from_this_run(self):
+        download = PUBLISH.split('        id: linux-arm64\n', 1)[1].split('\n      - name:', 1)[0]
+        self.assertIn("if: needs.build-linux-arm64.result == 'success' && "
+                      "needs.build-linux-arm64.outputs.artifact-id != ''", download)
+        self.assertIn('artifact-ids: ${{ needs.build-linux-arm64.outputs.artifact-id }}', download)
+        self.assertIn('digest-mismatch: error', download)
+        self.assertIn('continue-on-error: true', download)
+        self.assertIn('LINUX_ARM64_OUTCOME: ${{ steps.linux-arm64.outcome }}', PUBLISH)
+        self.packages()
+        arm = self.root / 'artifacts/openggf-linux-arm64/OpenGGF-linux-arm64.zip'
+        arm.parent.mkdir()
+        settings = self.root / 'src/main/resources' / release_artifacts.SETTINGS
+        for identity in (IDENTITY, IDENTITY.replace(b'dirty=false', b'dirty=true')):
+            with zipfile.ZipFile(arm, 'w') as archive:
+                archive.write(self.root / release_artifacts.NOTICE, 'OpenGGF/' + release_artifacts.NOTICE)
+                archive.writestr('OpenGGF/OpenGGF', native(identity, settings.read_bytes()))
+            self.assertNotIn(arm, self.files())
+            if identity == IDENTITY:
+                self.assertIn(arm, self.files(linux_arm64=True))
+            else:
+                with self.assertRaisesRegex(ValueError, 'for players'):
+                    self.files(linux_arm64=True)
 
     def test_tag_check_accepts_only_a_confirmed_no_match(self):
         block = PUBLISH.split('      - name: Check release tag ', 1)[1].split('      - name:', 1)[0]
@@ -332,8 +493,8 @@ class PublishChecks(unittest.TestCase):
         self.assertIn(f"MAX_PACKAGE_BYTES = {offline.LIMITS['packages'] >> 20}L * 1024 * 1024;", java)
         self.assertIn(f"MAX_COVER_BYTES = {offline.LIMITS['previews'] >> 10} * 1024;", shelf)
 
-    def files(self, macos=False):
-        return release_artifacts.release_files(self.root, macos, '0.8.123', 'f' * 40)
+    def files(self, macos=False, linux_arm64=False):
+        return release_artifacts.release_files(self.root, macos, '0.8.123', 'f' * 40, linux_arm64=linux_arm64)
 
     def test_missing_macos_is_optional_but_other_archives_are_required(self):
         self.packages()
@@ -357,6 +518,9 @@ class PublishChecks(unittest.TestCase):
         mac = self.root / 'artifacts/openggf-macos/OpenGGF-macos.zip'
         mac.parent.mkdir()
         output = self.root / 'outputs'
+        notes = self.root / 'player-highlights.md'
+        (self.root / 'CHANGELOG.0.8.md').write_text(
+            '# OpenGGF 0.8.123\n\nResume the race after a disconnect.\n', encoding='utf-8')
         for outcome in ['skipped', 'failure', 'cancelled', 'success']:
             with self.subTest(outcome=outcome):
                 if outcome in ('skipped', 'success'):
@@ -367,10 +531,11 @@ class PublishChecks(unittest.TestCase):
                 else:
                     mac.write_bytes(b'PK partial download')
                 output.write_text('')
-                env = dict(os.environ, MACOS_OUTCOME=outcome, GITHUB_OUTPUT=str(output),
+                env = dict(os.environ, MACOS_OUTCOME=outcome, GITHUB_OUTPUT=str(output), RUNNER_TEMP=str(self.root),
                            VERSION='0.8.123', GITHUB_SHA='f' * 40)
                 subprocess.run([sys.executable, release_artifacts.__file__], cwd=self.root,
                                env=env, check=True, capture_output=True)
+                self.assertIn('Resume the race after a disconnect.', notes.read_text(encoding='utf-8'))
                 names = output.read_text().splitlines()
                 self.assertEqual(('list<<EOF', 'EOF'), (names[0], names[-1]))
                 expected = required + ([mac] if outcome == 'success' else [])

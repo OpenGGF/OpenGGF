@@ -58,8 +58,20 @@ drivers still need testing on hardware.
 ```bash
 python3 tools/testing/maven_queue.py --no-roms -Dmse=off -Dopenggf.headless.egl.api=es \
   -Dopenggf.surefire.reports=target/gles-reports \
-  "-Dtest=TestSceneRenderer,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay" test
+  "-Dtest=TestSceneRenderer,TestEncounterDissolve,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay,TestHalfpipeLook,TestS3kLook,TestCdLook,TestLookHost" test
 ```
+
+On Linux, `HeadlessGameBoot`, `GameplayCaptureSession` and
+`MasterTitleCaptureTool` also accept `-Dopenggf.headless.gl=surfaceless-egl`
+with `-Dopenggf.headless.egl.api=desktop` (core) or `=es` (ES 3.0).
+Leave the API unset for legacy capture tools. Use a fresh JVM for each API.
+LWJGL shares one process-wide function table between GL and ES. Reopening
+the same API releases the previous context’s capabilities and installs new ones.
+The [Linux ES comparison](../../docs/architecture/validation/performance/2027-01-01-linux-desktop-es.md)
+records the 640 × 480 menu check, level samples and PC memory readings.
+For a 2× gameplay viewport use `new GameplayCaptureSession(settings, 640, 448)`
+with a logical width of 320. Changing the output width alone keeps the
+224-line viewport and misses the ES combined terrain pass.
 
 The [Android rendering comparison](../../docs/architecture/validation/performance/2026-12-20-android-rendering-parity.md)
 records the ROM-backed routes, rewind intervals and sampling controls used
@@ -183,7 +195,13 @@ root (or, from a linked worktree, the main checkout) and passes absolute
 `-Dsoniccd.disc.path=` properties. Passing any ROM property explicitly overrides
 discovery for that invocation.
 
-Sonic CD tests that only read the USA disc can register a static
+To test the Japanese or European retail release, pin the CUE or CHD using
+`-Dsoniccd.disc.path` and leave `-Dsoniccd.media.root` unset. The latter
+selects USA for ordinary tests and supplies all three CUE directories for
+[regional checks](../../docs/architecture/validation/2026-11-18-sonic-cd-regional-media.md#reproduce).
+Use USA for the committed replays and the USA native comparison files.
+
+Read-only tests using one Sonic CD image can register a static
 `@RegisterExtension CdTestDisc` and call `borrow()` in the cases that need it.
 The first call opens and hashes the disc. Later calls check the descriptor
 and backing tracks, and JUnit closes it after the class. Each test still

@@ -55,7 +55,7 @@ public final class ObjWwzPohBee extends SharedBadnik {
     }
 
     private CdAnimator newAnimator(int anim) {
-        return new CdAnimator(artProvider().image(), SharedObjectCatalogue.offset(cdLevel().payload(), "wwzPohBeeAnims"), anim);
+        return new CdAnimator(artProvider().image(), SharedObjectCatalogue.offset(artProvider().image(), "wwzPohBeeAnims"), anim);
     }
 
     @Override
@@ -74,7 +74,7 @@ public final class ObjWwzPohBee extends SharedBadnik {
         priority = 1;
         width = 0x18;
         yRadius = 0x0C;
-        tileWord = SharedObjectCatalogue.offset(payload, "wwzPohBeeTile");
+        tileWord = SharedObjectCatalogue.constant(payload, "wwzPohBeeTile");
         colType = 0x31;
         diveOffset = -8;
         smallSprite = getSpawn().subtype() != 0;                       // lea PohBeeSprites2 / move.l #-$8000

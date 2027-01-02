@@ -85,7 +85,7 @@ class TestHubMusicController {
     }
 
     @Test
-    void changingTheSoundtrackReopensOnlyTheSonic3kPreview(@TempDir Path directory) {
+    void changingTheSoundtrackReopensOnlyTheAffectedPreview(@TempDir Path directory) {
         var config = SonicConfigurationService.createStandalone(directory);
         config.setConfigValue(AUDIO_HUB_MUSIC_ENABLED, true);
         List<String> opens = new ArrayList<>();
@@ -95,13 +95,18 @@ class TestHubMusicController {
         }, Runnable::run)) {
             controller.update("s2", false);
             config.setConfigValue(LAUNCH_S3K_SOUNDTRACK, "s3");
+            config.setConfigValue(AUDIO_SONIC_CD_SOUNDTRACK, "USA");
             controller.update("s2", false);
             controller.update("s3k", false);
             config.setConfigValue(LAUNCH_S3K_SOUNDTRACK, "s3k");
             controller.update("s3k", false);
             controller.update("s3k", false);
+            controller.update("scd", false);
+            config.setConfigValue(AUDIO_SONIC_CD_SOUNDTRACK, "JAPAN");
+            controller.update("scd", false);
+            controller.update("scd", false);
         }
-        assertEquals(List.of("s2", "s3k", "s3k"), opens);
+        assertEquals(List.of("s2", "s3k", "s3k", "scd", "scd"), opens);
     }
 
     @Test

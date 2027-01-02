@@ -65,6 +65,9 @@ public final class HubMusicController implements AutoCloseable {
                         + config.getString(SONIC_2_ROM) + "|" + config.getString(SONIC_3K_ROM)
                         + "|" + config.getString(SONIC_3_ROM) + "|" + config.getString(SONIC_KNUCKLES_ROM)
                         + "|" + config.getBoolean(ROMS_PREFER_COMPOSITE) + "|" + config.getString(SONIC_CD_DISC)
+                        + (GameId.SCD.code().equals(gameId) ? "|" + config.getString(AUDIO_SONIC_CD_SOUNDTRACK)
+                        + "|" + config.getString(HUB_SONIC_CD_USA) + "|" + config.getString(HUB_SONIC_CD_JAPAN)
+                        + "|" + config.getString(HUB_SONIC_CD_EUROPE) : "")
                         + "|" + LaunchProfileStore.usesSonic3Music(gameId, config));
         if (pending.compareAndSet(false, true)) executor.execute(() -> {
             try { if (!closed) present(request); }

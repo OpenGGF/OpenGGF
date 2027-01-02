@@ -27,7 +27,6 @@ import com.openggf.game.ZoneRegistry;
 import com.openggf.game.internal.LostRingDisplayProfile;
 import com.openggf.game.internal.StagePaletteWait;
 import com.openggf.game.profiles.trace.TracePlaybackProfile;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.SonicCdObjectRegistry;
 import com.openggf.game.soniccd.objects.boss.wwz.WwzBossRam;
@@ -121,7 +120,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     private final LevelInitProfile levelInitProfile = new SonicCdLevelInitProfile(levelEvents, timeTravel, switchFlags,
             playerStage, levelVIntCounter, loadFrame, levelPause, this::disc,
             payload -> this.audioProfile.subCpuAudio().loadStage(payload));
-    private final ScrollHandlerProvider scrollHandlerProvider = new CdScrollHandlerProvider();
+    private final ScrollHandlerProvider scrollHandlerProvider = new CdScrollHandlerProvider(this::disc);
     private final PhysicsProvider physicsProvider = new SonicCdPhysicsProvider(playerStage);
     private final com.openggf.game.soniccd.audio.SonicCdAudioProfile audioProfile =
             new com.openggf.game.soniccd.audio.SonicCdAudioProfile(() -> this.disc());
@@ -294,7 +293,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
             // An authored act has no native program. Its owned objects use the common disc table.
             try {
                 var image = new com.openggf.game.soniccd.level.CdStageLoader(disc).readStage(CdStagePayload.R11A);
-                return touchResponseTable(image, CdStagePayload.R11A);
+                return touchResponseTable(image);
             } catch (java.io.IOException failure) {
                 throw new java.io.UncheckedIOException("Cannot read the Sonic CD authored touch sizes", failure);
             }
@@ -303,12 +302,12 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         if (image == null) {
             throw new IllegalStateException("Sonic CD touch sizes come from the loaded stage");
         }
-        return touchResponseTable(image, game.currentLevel().payload());
+        return touchResponseTable(image);
     }
 
-    private static TouchResponseTable touchResponseTable(CdStageImage image, CdStagePayload payload) {
+    private static TouchResponseTable touchResponseTable(CdStageImage image) {
         // .CheckWidth: andi.w #$3F; lea -2(ObjColSizes,d0.w) (Player Object Collision.asm:41-45).
-        int sizes = CdStageCatalogue.entry(payload).objColSizes();
+        int sizes = image.entry().objColSizes();
         return new TouchResponseTable(image.reader(), sizes - 2, 0x40);
     }
 

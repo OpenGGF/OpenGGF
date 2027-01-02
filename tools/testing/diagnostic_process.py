@@ -276,7 +276,7 @@ def agent_lease(*, required=False):
     raise ValueError('Invalid AGENT_RUN_LEASE_FD. Run directly or pass the existing lease descriptor.')
 
 
-def run_admitted(worker, *arguments, label, cores, mem, est, tree_fd=None, exclusive=False):
+def run_admitted(worker, *arguments, label, cores, mem, est, tree_fd=None, exclusive=False, vram=None):
     """Run a foreground diagnostic under one reservation. Only workers acquire activity locks."""
     from maven_queue import wrap_with_agent_run
 
@@ -294,6 +294,8 @@ def run_admitted(worker, *arguments, label, cores, mem, est, tree_fd=None, exclu
     if wrapped == command:
         raise ValueError('This diagnostic requires agent-run on PATH or in ~/.local/bin')
     wrapped[1:1] = ['--label', label] + (['--exclusive'] if exclusive else [])
+    if vram is not None:
+        wrapped[1:1] = ['--vram', vram]
     # agent-run retains the tree descriptor while its foreground worker owns
     # the scheduler lease. Give that worker time to finish its own escalation.
     with owned_process(wrapped, leases=() if tree_fd is None else (tree_fd,), grace=15) as process:

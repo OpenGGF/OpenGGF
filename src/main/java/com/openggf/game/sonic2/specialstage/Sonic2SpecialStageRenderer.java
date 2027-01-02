@@ -3,7 +3,9 @@ package com.openggf.game.sonic2.specialstage;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.SpriteSatEntry;
 import com.openggf.graphics.SpriteSatInternalAccess;
+import com.openggf.graphics.StripGrid;
 import com.openggf.level.Palette;
 import com.openggf.level.PatternDesc;
 
@@ -29,10 +31,25 @@ public class Sonic2SpecialStageRenderer {
 
     private int nativeIntensityPaletteBase = -1;
     private boolean allTerrainShadow;
+    private boolean wide;
+    private List<Sonic2SpecialStageSlotPool.RenderState> beyond = List.of();
+    private int countersOut;
     private NativePalettePresentation nativePalettePresentation;
 
     private record NativePalettePresentation(Object profile, Object expansion,
             com.openggf.graphics.PaletteFadePresentation.Mode fade, int steps, int lines) { }
+
+    /**
+     * Fill the whole screen instead of the console's 256 columns.
+     *
+     * @param beyond      sprites that the stage has deleted at the console's edges and that are still in sight
+     * @param countersOut how far to move the runners' own counters out towards the sides
+     */
+    void setWide(boolean wide, List<Sonic2SpecialStageSlotPool.RenderState> beyond, int countersOut) {
+        this.wide = wide;
+        this.beyond = beyond;
+        this.countersOut = countersOut;
+    }
 
     void useNativeIntensity(int bankBase, boolean allShadow) {
         if (bankBase < 0) throw new IllegalArgumentException("Missing native shadow palette bank");
@@ -53,8 +70,14 @@ public class Sonic2SpecialStageRenderer {
         }
     }
 
+    /**
+     * Shadow/highlight mode halves a plane pixel only where both planes' tiles are low
+     * priority. SSTrack_Draw makes every track cell high priority, the empty ones over
+     * the sky included (s2.asm:7241-7489, 7502-7832), so only shadow sprites darken the
+     * planes.
+     */
     private void selectNativeTerrainIntensity(PatternDesc desc) {
-        if (nativeIntensityPaletteBase >= 0 && (allTerrainShadow || !desc.getPriority())) {
+        if (allTerrainShadow) {
             desc.setPaletteIndex(nativeIntensityPaletteBase + desc.getPaletteIndex());
         }
     }
@@ -88,28 +111,63 @@ public class Sonic2SpecialStageRenderer {
         return new StageBank(art, renderer, set);
     }
 
-    /** One native SAT for bodies, UI, objects and shadows; geometry comes from live owners. */
-    void renderNativeSprites(List<Sonic2SpecialStageSlotPool.RenderState> states,
-                             RingHudState composition) {
-        if (states.isEmpty()) return;
+    /**
+     * The sprite pieces of these owners, front first, with the H32 display starting at {@code origin}
+     * and the runners' own counters {@code out} pixels further towards the sides.
+     */
+    List<Sonic2SpecialStageSpriteAssembly.Group> assembleNativeSprites(
+            List<Sonic2SpecialStageSlotPool.RenderState> states, RingHudState composition, int origin, int out) {
         var art = new Sonic2SpecialStageSpriteAssembly.ArtBases(playerPatternBase, hudPatternBase,
                 startPatternBase, messagesPatternBase, tailsTextPatternBase, ringPatternBase,
                 bombPatternBase, starsPatternBase, explosionPatternBase, emeraldPatternBase,
                 shadowFlatPatternBase, shadowDiagPatternBase, shadowSidePatternBase);
-        int origin = specialStageViewport.innerH32OriginX();
         var assembly = new Sonic2SpecialStageSpriteAssembly(dataLoader, art, origin, tailsName);
         assembly.setCharacterArt(characterStageArt, characterStagePalette);
         assembly.setTailsArt(tailsStageArt, tailsStagePalette);
         assembly.setOrientationSources(characterStageSet, tailsStageSet);
-        var groups = assembly.assemble(states, composition,
+        assembly.setCountersOut(out);
+        return assembly.assemble(states, composition,
                 intro == null ? List.of() : intro.getNativeCounterPayloads(),
                 intro == null ? 0 : intro.getNativeRingsToGoBcd(),
                 intro == null ? 0 : intro.getNativeRingsToGoChildCount());
+    }
+
+    /** One native SAT for bodies, UI, objects and shadows; geometry comes from live owners. */
+    void renderNativeSprites(List<Sonic2SpecialStageSlotPool.RenderState> states,
+                             RingHudState composition) {
+        if (states.isEmpty()) return;
+        int origin = specialStageViewport.innerH32OriginX();
+        var groups = assembleNativeSprites(states, composition, origin, wide ? countersOut : 0);
         if (spriteTable == null) spriteTable = SpriteSatInternalAccess.engine(graphicsManager);
+        renderSpriteTable(groups, origin, new Sonic2SpecialStageRasterClip(specialStageViewport));
+        if (!wide) return;
+        // The new columns get tables of their own, one console screen at a time, with only the sprites
+        // that reach into them. The original's limits per line then stay with the original's screen: a
+        // crowd at the sides takes nothing away from the middle, and the counters nothing from the sides.
+        int width = specialStageViewport.logicalWidth(), screen = SpecialStageViewport.H32_WIDTH;
+        var flying = beyond.isEmpty() ? List.<Sonic2SpecialStageSpriteAssembly.Group>of()
+                : assembleNativeSprites(beyond, composition, origin, 0);
+        for (int x = origin % screen - screen; x < width; x += screen) {
+            if (x != origin) renderColumns(groups, x);
+            renderColumns(flying, x);
+        }
+    }
+
+    /** Draws what reaches into one console screen's width of columns starting at {@code x}. */
+    private void renderColumns(List<Sonic2SpecialStageSpriteAssembly.Group> groups, int x) {
+        int right = x + SpecialStageViewport.H32_WIDTH;
+        var reaching = groups.stream().filter(group -> group.geometry().stream().map(SpriteSatEntry::piece)
+                .anyMatch(piece -> piece.x() < right && piece.x() + piece.widthTiles() * 8 > x)).toList();
+        int from = Math.max(0, x), to = Math.min(specialStageViewport.logicalWidth(), right);
+        if (reaching.isEmpty() || from >= to) return;
+        renderSpriteTable(reaching, x, new Sonic2SpecialStageRasterClip(specialStageViewport, from, to - from));
+    }
+
+    private void renderSpriteTable(List<Sonic2SpecialStageSpriteAssembly.Group> groups, int origin,
+                                   Sonic2SpecialStageRasterClip raster) {
         spriteTable.beginCollection(com.openggf.graphics.SpriteSatMaskPostProcessor.Raster.h32(origin, 0, H32_HEIGHT));
         // Admission keeps whole columns of pieces straddling the H32 edge (e.g. Obj5F's
         // flying START flags); the replay is clipped to the 256-pixel display raster.
-        var raster = new Sonic2SpecialStageRasterClip(specialStageViewport);
         try {
             for (var group : groups) {
                 Runnable producer = () -> group.fragments().forEach(graphicsManager::submitSpriteSatPiece);
@@ -148,6 +206,9 @@ public class Sonic2SpecialStageRenderer {
 
     private int backgroundPatternBase;
     private int trackPatternBase;
+    // Read once per owner so a device trial can compare the original path on the same build.
+    private final boolean stripGridEnabled = !Boolean.getBoolean("openggf.gl.disableStripGrid");
+    private StripGrid trackGrid;
     private boolean staticBackgroundDirty = true;
     private long staticBackgroundStageGeneration;
     private long cachedBackgroundStageGeneration = -1;
@@ -268,6 +329,7 @@ public class Sonic2SpecialStageRenderer {
 
     void beginStaticBackgroundStage(long stageGeneration) {
         if (staticBackgroundStageGeneration != stageGeneration) {
+            trackGrid = null;
             staticBackgroundStageGeneration = stageGeneration;
             invalidateStaticBackground();
         }
@@ -275,6 +337,7 @@ public class Sonic2SpecialStageRenderer {
 
     void onRenderContextGenerationChanged(Object contextGeneration) {
         if (staticBackgroundContextGeneration != contextGeneration) {
+            trackGrid = null;
             staticBackgroundContextGeneration = contextGeneration;
             invalidateStaticBackground();
         }
@@ -684,6 +747,21 @@ public class Sonic2SpecialStageRenderer {
         final int H32_WIDTH = 256;
         final int SCREEN_CENTER_OFFSET = specialStageViewport.innerH32OriginX();
 
+        // SSTrack_BeginDraw (s2.asm:7094-7114) selects the mapping and orientation.
+        // Compare the decoded words, since a frame number alone omits orientation.
+        if (stripGridEnabled && frameTiles.length == Sonic2TrackFrameDecoder.TOTAL_VDP_TILES
+                && DEBUG_STRIP_TO_RENDER < 0 && DEBUG_FORCE_DATA_FROM_STRIP < 0
+                && !DEBUG_FORCE_STRIP_ZERO && !DEBUG_STRIP_AS_FULL_HEIGHT
+                && DEBUG_STRIP_X_OFFSETS[0] == 0 && DEBUG_STRIP_X_OFFSETS[1] == 0
+                && DEBUG_STRIP_X_OFFSETS[2] == 0 && DEBUG_STRIP_X_OFFSETS[3] == 0) {
+            if (trackGrid == null) trackGrid = new StripGrid();
+            if (trackGrid.append(graphicsManager, frameTiles, H32_TILES_X, SCREEN_CENTER_OFFSET,
+                    trackPatternBase, allTerrainShadow ? nativeIntensityPaletteBase : 0)) {
+                graphicsManager.flushPatternBatch();
+                return;
+            }
+        }
+
         // Track Data Structure:
         // Decoded frameTiles represents the VRAM Plane A (28 rows * 128 cells).
         // Each VRAM row contains 4 strips of 32 cells (Strip 0, 1, 2, 3).
@@ -719,12 +797,8 @@ public class Sonic2SpecialStageRenderer {
                     if (tileIndex >= frameTiles.length)
                         break;
 
+                    // Pattern 0 is stud art; the empty tile is $1D (s2.asm:9141-9150).
                     int word = frameTiles[tileIndex];
-
-                    // Skip empty tiles (check pattern index)
-                    if ((word & 0x7FF) == 0) {
-                        continue;
-                    }
 
                     reusableDesc.set(word);
                     PatternDesc desc = reusableDesc;
@@ -789,7 +863,6 @@ public class Sonic2SpecialStageRenderer {
                     if (tileIndex >= frameTiles.length) break;
 
                     int word = frameTiles[tileIndex];
-                    if ((word & 0x7FF) == 0) continue;
 
                     reusableDesc.set(word);
                     PatternDesc desc = reusableDesc;

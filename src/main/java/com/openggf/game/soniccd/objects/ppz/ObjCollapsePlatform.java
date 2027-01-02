@@ -172,7 +172,7 @@ public final class ObjCollapsePlatform extends CdObject implements ReevaluatingS
      */
     private void breakUpMultiRow() {
         CdStageImage image = image();
-        var entry = PpzObjectCatalogue.entry(artProvider().payload());
+        var entry = PpzObjectCatalogue.entry(artProvider().image());
         boolean flipped = (subtype & 0x10) != 0;                // suba.l a4,a4; btst #4,d0; lea ...,a4
         int sizes = entry.collapseSizes1();
         int a6 = sizes + (short) image.u16(sizes + (subtype & 0xF) * 2);
@@ -220,7 +220,7 @@ public final class ObjCollapsePlatform extends CdObject implements ReevaluatingS
      */
     private void breakUpSingleRow() {
         CdStageImage image = image();
-        var entry = PpzObjectCatalogue.entry(artProvider().payload());
+        var entry = PpzObjectCatalogue.entry(artProvider().image());
         int sizes = entry.collapseSizes2();
         int a6 = sizes + (short) image.u16(sizes + (subtype & 0x1F) * 2);
         int d5 = image.u8(a6++);                                // move.b (a6)+,d5 (pieces - 1)
@@ -276,7 +276,7 @@ public final class ObjCollapsePlatform extends CdObject implements ReevaluatingS
     private int sizesTable() {
         var provider = artProvider();
         if (provider == null) return -1;
-        var entry = PpzObjectCatalogue.entry(provider.payload());
+        var entry = PpzObjectCatalogue.entry(provider.image());
         return singleRowTables ? entry.collapseSizes2() : entry.collapseSizes1();
     }
 
