@@ -33,6 +33,7 @@ import com.openggf.game.sonic3k.resources.S3kKosRamDestinations;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.level.Level;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelTransitionHostAccess;
 import com.openggf.level.Palette;
@@ -1127,7 +1128,7 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
                 if (nextState) {
                     applyIcz2IndoorPalette();
                 } else {
-                    applyIcz2OutdoorPalette(x);
+                    applyIcz2OutdoorPalette();
                 }
             }
         }
@@ -1147,7 +1148,7 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
                 if (shouldAct2StartIndoors(x, y)) {
                     applyIcz2IndoorPalette();
                 } else {
-                    applyIcz2OutdoorPalette(x);
+                    applyIcz2OutdoorPalette();
                 }
             }
         } catch (IllegalStateException ignored) {
@@ -1163,7 +1164,11 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
         applyLine4BackgroundPalette(ICZ2_INDOOR_LINE4_COLORS_1_TO_11);
     }
 
-    private void applyIcz2OutdoorPalette(int cameraX) {
+    private void applyIcz2OutdoorPalette() {
+        // loc_53CF6 (sonic3k.asm:110721-110730) and loc_53DFC (sonic3k.asm:110822-110831)
+        // compare the original camera. A wider left edge can put the Act 2 start ($740)
+        // on the Act 1 side of the palette boundary.
+        int cameraX = LevelFrameRuntimeAccess.eventTriggerX(camera()) & 0xFFFF;
         if (cameraX < 0x0720) {
             applyLine4BackgroundPalette(ICZ2_FROM_ICZ1_LINE4_COLORS_1_TO_10);
         } else {

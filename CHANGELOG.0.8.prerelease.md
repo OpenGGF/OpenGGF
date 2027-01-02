@@ -8,6 +8,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Starting **Ice Cap 2** in Edge widescreen now shows the same bright sky
+  and mountains as the original. You still get the darker colours when
+  you arrive from Act 1.
+
 - In Native widescreen, strips of ice wall no longer cover the mountains
   while Sonic snowboards down **Ice Cap 1**. Thanks to Ralsei peluche for
   reporting this! We also fixed a black gap behind the capsule after the

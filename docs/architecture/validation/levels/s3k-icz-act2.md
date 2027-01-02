@@ -5,6 +5,23 @@ The test follows the boss through the cockpit handoff, the button's first
 solid contact and results exit. The score sign and capsule button cannot
 share the parent's update.
 
+## Outdoor colours on entry
+
+The direct start puts the original camera at `$740`. At 400 pixels in Edge
+the left edge is `$718`, below the `$720` split in loc_53CF6
+(sonic3k.asm:110721-110730) and loc_53DFC (sonic3k.asm:110822-110831).
+`TestWideCameraTriggers.iceCapActTwoStartsWithTheOutdoorColoursInEdge`
+boots the locked-on ROM and checks for `$EEA` in line 4, slot 2. The
+Act 1 approach uses `$CC6` there.
+
+On 2 January 2027, offscreen runs at 320, 352, 400, 528 and 800 pixels in
+Native and Edge checked all ten outdoor colours. Sonic started Act 2
+directly or entered from a position just beyond the Act 1 trigger.
+Tails crossed the trigger on foot. Both seamless entries kept the Act 1
+colours. Each run replayed 42 frames after live rewind with identical
+gameplay rows and colours. Rewind history starts afresh at the act change,
+so these checks cover rewind within Act 2 only.
+
 ## Knuckles boss comparison
 
 1 January 2027. The locked-on `s3k-knuckles-complete-superemeralds` run
