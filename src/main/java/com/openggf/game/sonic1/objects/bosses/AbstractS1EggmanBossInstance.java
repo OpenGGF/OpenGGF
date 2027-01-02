@@ -146,10 +146,6 @@ public abstract class AbstractS1EggmanBossInstance extends AbstractBossInstance 
         return -1;
     }
 
-    protected int getAccessoryPaletteOverride() {
-        return -1;
-    }
-
     protected abstract void updateFaceAnimation(AbstractPlayableSprite player);
 
     protected abstract void updateFlameAnimation();

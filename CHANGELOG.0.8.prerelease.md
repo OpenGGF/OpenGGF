@@ -8,6 +8,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- The pipe under Eggman’s ship in **Star Light** now flashes with the ship when
+  you hit it. Thanks to Amar Aliji for spotting the black patch! We also corrected
+  the colours of Spring Yard’s spike, Final Zone’s plasma balls and boss effects
+  in Angel Island, Hydrocity and Launch Base.
 - **Heroes mode:** your shield now always stays with the character you control, even if you
   switch before it leaves the monitor. It used to get stuck on a teammate. Other items still
   rising when you switch go to you as well. Thanks to SYM for reporting this!
