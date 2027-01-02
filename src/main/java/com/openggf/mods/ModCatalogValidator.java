@@ -228,9 +228,9 @@ public final class ModCatalogValidator {
             }
         }
         if (!names.contains(AUDIO_MANIFEST_PATH)) {
-            if (!descriptor.manifest().audioOverrides().isEmpty()) {
+            if (!descriptor.manifest().audioOverrides().isEmpty() || !descriptor.manifest().sfxOverrides().isEmpty()) {
                 findings.add(error("AUDIO_MANIFEST_MISSING",
-                        "audioOverrides require audio/audio-manifest.yaml", AUDIO_MANIFEST_PATH));
+                        "Sound and music overrides require audio/audio-manifest.yaml", AUDIO_MANIFEST_PATH));
             }
             return null;
         }
@@ -322,6 +322,11 @@ public final class ModCatalogValidator {
 
     private void validateOverrides(ModDescriptor descriptor, ModAudioManifest audio,
                                    List<ModFinding> findings) {
+        Set<String> effects = new HashSet<>();
+        audio.sfx().forEach(effect -> effects.add(effect.key().localName()));
+        descriptor.manifest().sfxOverrides().values().stream().distinct().sorted()
+                .filter(name -> !effects.contains(name)).forEach(name -> findings.add(error(
+                        "SFX_OVERRIDE_TARGET_MISSING", "Undeclared sound effect: " + name, AUDIO_MANIFEST_PATH)));
         Map<Integer, String> overrides = descriptor.manifest().audioOverrides();
         if (!overrides.isEmpty() && descriptor.manifest().type() != ModType.PATCH) {
             findings.add(error("STANDALONE_AUDIO_OVERRIDE",
@@ -353,6 +358,29 @@ public final class ModCatalogValidator {
     }
 
     private static void addOverrideCollisions(List<ModCatalogEntry> entries) {
+        // Campaign bindings are private to an owner's act. Only game-wide patches can collide.
+        Map<String, List<Integer>> effects = new java.util.TreeMap<>();
+        for (int i = 0; i < entries.size(); i++) {
+            if (!(entries.get(i) instanceof ModDescriptor descriptor)) continue;
+            var manifest = descriptor.manifest();
+            if (manifest.overridesOnlyItsOwnZones() || descriptor.hasErrors()) continue;
+            for (var target : manifest.sfxOverrides().keySet()) {
+                effects.computeIfAbsent(manifest.baseGame() + "/" + target.cue(), ignored -> new ArrayList<>()).add(i);
+            }
+        }
+        effects.forEach((target, indices) -> {
+            if (indices.size() < 2) return;
+            var ids = indices.stream().map(i -> ((ModDescriptor) entries.get(i)).manifest().id()).sorted().toList();
+            var finding = new ModFinding(ModFindingSeverity.WARNING, "SFX_OVERRIDE_CONFLICT",
+                    "Several mods replace " + target + " (" + String.join(", ", ids)
+                            + "). The last enabled mod that loads the sound wins.", AUDIO_MANIFEST_PATH);
+            for (int index : indices) {
+                var descriptor = (ModDescriptor) entries.get(index);
+                var findings = new ArrayList<>(descriptor.findings());
+                findings.add(finding);
+                entries.set(index, copy(descriptor, findings));
+            }
+        });
         Map<OverrideKey, List<String>> owners = new LinkedHashMap<>();
         for (ModCatalogEntry entry : entries) {
             if (entry instanceof ModDescriptor descriptor && descriptor.manifest().baseGame() != null) {

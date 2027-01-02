@@ -4,24 +4,31 @@ import com.openggf.audio.AudioManager;
 import com.openggf.audio.StreamedMusicPort;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.editor.project.EditorCampaignResources;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMedia;
 import com.openggf.editor.share.ShareUserMessages;
+import com.openggf.game.SfxTarget;
 import com.openggf.i18n.UiMessages;
 import com.openggf.io.ModInputLimits;
 import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModApiVersion;
 import com.openggf.mods.ModAudioPreparer;
+import com.openggf.mods.ModAudioSfx;
 import com.openggf.mods.ModAudioTrack;
+import com.openggf.mods.ModCompositionMetadata;
 import com.openggf.mods.ModDescriptor;
 import com.openggf.mods.ModManifest;
+import com.openggf.mods.ModSfxRegistry;
 import com.openggf.mods.ModTrackRegistry;
 import com.openggf.mods.ModType;
 import com.openggf.mods.PcmData;
 import com.openggf.mods.PreparedAudioSession;
 import com.openggf.mods.PreparedModMusic;
+import com.openggf.mods.PreparedSfx;
 import com.openggf.mods.PreparedTrack;
 import com.openggf.mods.SemanticVersion;
+import com.openggf.mods.SfxKey;
 import com.openggf.mods.TrackKey;
 import com.openggf.mods.VersionRange;
 import com.openggf.platform.EngineThreads;
@@ -48,9 +55,9 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Prepares custom WAV/OGG tracks owned by an open editor project through the production
+ * Prepares custom WAV/OGG music and effects owned by an open editor project through the production
  * {@link ModAudioPreparer} and {@link PreparedModMusic} pipeline, decoding off the main thread
- * and caching resampled PCM per {@code (path, size, mtime, outputRate)} within a bounded memory
+ * and caching resampled PCM per {@code (path, size, mtime, outputRate, effect)} within a bounded memory
  * budget released when the project closes.
  */
 public final class EditorProjectMusicPlayer {
@@ -65,7 +72,11 @@ public final class EditorProjectMusicPlayer {
     private static final String DUMMY_SHA256 = "0".repeat(64);
 
     /** Cache identity for one decoded audio file at one output rate. */
-    public record CacheKey(Path path, long fileSize, long lastModifiedMillis, int outputRate) { }
+    public record CacheKey(Path path, long fileSize, long lastModifiedMillis, int outputRate, boolean effect) {
+        public CacheKey(Path path, long fileSize, long lastModifiedMillis, int outputRate) {
+            this(path, fileSize, lastModifiedMillis, outputRate, false);
+        }
+    }
 
     /** Source sample rate and frame count of a decoded track for loop-point editing. */
     public record AudioTiming(int sourceRate, int sourceFrames) {
@@ -89,6 +100,7 @@ public final class EditorProjectMusicPlayer {
 
     private long playtestGeneration;
     private boolean playtestActive;
+    private boolean playtestHasEffects;
     private ReadyPlaytest readyPlaytest;
     private String pendingPlaytestFallbackMessage;
     private boolean playtestPortInstalled;
@@ -104,7 +116,7 @@ public final class EditorProjectMusicPlayer {
 
     private record ReadyPreview(Path file, ModAudioPreparer.DecodedAudio decoded,
                                 boolean loop, long loopStartFrame, OptionalLong loopEndFrame,
-                                boolean joinPreview, String baseGame, int outputRate) { }
+                                boolean joinPreview, String baseGame, int outputRate, boolean effect) { }
 
     public EditorProjectMusicPlayer() {
         this(DEFAULT_MAX_CACHE_BYTES, command -> EngineThreads.start("editor-music-decode", command),
@@ -117,9 +129,9 @@ public final class EditorProjectMusicPlayer {
 
     public EditorProjectMusicPlayer(long maxCacheBytes, Executor executor, ModInputLimits limits) {
         if (maxCacheBytes < 0) throw new IllegalArgumentException("maxCacheBytes must be nonnegative");
-        this.maxCacheBytes = maxCacheBytes;
-        this.executor = Objects.requireNonNull(executor, "executor");
         this.limits = Objects.requireNonNull(limits, "limits");
+        this.maxCacheBytes = Math.min(maxCacheBytes, limits.maxAudioCacheBytes());
+        this.executor = Objects.requireNonNull(executor, "executor");
     }
 
     /** Current decoded PCM bytes retained in memory for the open project. */
@@ -153,7 +165,7 @@ public final class EditorProjectMusicPlayer {
     /** Returns cached timing for {@code file} if already decoded, without blocking. */
     public Optional<AudioTiming> cachedTiming(Path file, int outputRate) {
         if (file == null) return Optional.empty();
-        CacheKey key = tryCacheKey(file, outputRate);
+        CacheKey key = tryCacheKey(file, outputRate, false);
         if (key == null) return Optional.empty();
         synchronized (lock) {
             ModAudioPreparer.DecodedAudio decoded = cache.get(key);
@@ -162,38 +174,31 @@ public final class EditorProjectMusicPlayer {
         }
     }
 
-    /** Starts decoding any uncached custom tracks of an opened project off the main thread. */
+    /** Prewarm music and short effects off the render thread. */
     public void prewarmProject(EditorProjectDocument document, int outputRate) {
-        if (document == null || document.media().tracks().isEmpty()) {
-            return;
-        }
-        Path projectDir = document.assetDirectory();
-        if (projectDir == null) return;
-        projectDir = projectDir.toAbsolutePath().normalize();
-        if (!Files.isDirectory(projectDir)) return;
-
-        List<Path> toDecode = new ArrayList<>();
+        if (document == null || document.assetDirectory() == null) return;
+        List<CacheKey> toDecode = new ArrayList<>();
         long myCacheGen;
-        synchronized (lock) {
-            myCacheGen = cacheGeneration;
-            for (EditorProjectMedia.CustomTrack track : document.media().tracks()) {
-                Path source = projectDir.resolve(track.assetPath()).toAbsolutePath().normalize();
-                if (!source.startsWith(projectDir)) continue;
-                CacheKey key = tryCacheKey(source, outputRate);
-                if (key != null && !cache.containsKey(key)) {
-                    toDecode.add(source);
+        synchronized (lock) { myCacheGen = cacheGeneration; }
+        for (ProjectSource source : sources(document.media())) {
+            try {
+                var key = source.resolve(document.assetDirectory(), outputRate);
+                synchronized (lock) {
+                    if (!cache.containsKey(key)) toDecode.add(key);
                 }
+            } catch (IOException missing) {
+                LOG.log(Level.FINE, "Project audio unavailable for prewarm", missing);
             }
         }
         if (toDecode.isEmpty()) return;
 
         executor.execute(() -> {
-            for (Path file : toDecode) {
+            for (CacheKey file : toDecode) {
                 synchronized (lock) {
                     if (cacheGeneration != myCacheGen) return;
                 }
                 try {
-                    decodeAndCache(file, outputRate, myCacheGen);
+                    decodeAndCache(file, myCacheGen);
                 } catch (IOException | IllegalArgumentException failed) {
                     LOG.log(Level.FINE, "Background prewarm skipped unreadable audio " + file, failed);
                 }
@@ -211,7 +216,7 @@ public final class EditorProjectMusicPlayer {
     public PlaytestStart beginPlaytest(AudioManager audio, EditorProjectDocument document, String gameCode) {
         Objects.requireNonNull(audio, "audio");
         Objects.requireNonNull(document, "document");
-        List<EditorProjectMedia.CustomTrack> tracks = document.media().tracks();
+        var tracks = sources(document.media());
         boolean expectsProjectTrack = document.metadata().music() instanceof FullLevelExporter.ExportMusic.Track t
                 && EditorProjectMedia.PROJECT_MUSIC_OWNER.equals(t.owner());
         if (tracks.isEmpty() && !expectsProjectTrack) {
@@ -235,13 +240,14 @@ public final class EditorProjectMusicPlayer {
             myGen = ++playtestGeneration;
             myCacheGen = cacheGeneration;
             playtestActive = true;
+            playtestHasEffects = !document.media().soundEffects().isEmpty();
             playtestPortInstalled = false;
             readyPlaytest = null;
             pendingPlaytestFallbackMessage = null;
         }
 
         Path assetDir = document.assetDirectory();
-        if (tracks.isEmpty() || assetDir == null) {
+        if (tracks.isEmpty() || assetDir == null || (expectsProjectTrack && document.media().tracks().isEmpty())) {
             queuePlaytestFallback(myGen, new IOException("Custom music requires saved project tracks"));
             return new PlaytestStart(false, false, true);
         }
@@ -254,18 +260,15 @@ public final class EditorProjectMusicPlayer {
         List<TrackSource> resolved = new ArrayList<>(tracks.size());
         boolean allCached = true;
         List<ModAudioPreparer.DecodedAudio> cachedDecoded = new ArrayList<>(tracks.size());
-        for (EditorProjectMedia.CustomTrack track : tracks) {
-            Path source = projectDir.resolve(track.assetPath()).toAbsolutePath().normalize();
-            if (!source.startsWith(projectDir)) {
-                queuePlaytestFallback(myGen, new IOException("Audio path escapes project folder: " + track.assetPath()));
+        for (ProjectSource source : tracks) {
+            CacheKey key;
+            try {
+                key = source.resolve(projectDir, outputRate);
+            } catch (IOException missing) {
+                queuePlaytestFallback(myGen, missing);
                 return new PlaytestStart(false, false, true);
             }
-            CacheKey key = tryCacheKey(source, outputRate);
-            if (key == null) {
-                queuePlaytestFallback(myGen, new IOException("Audio file missing: " + track.assetPath()));
-                return new PlaytestStart(false, false, true);
-            }
-            resolved.add(new TrackSource(track, source, key));
+            resolved.add(new TrackSource(source, key));
             synchronized (lock) {
                 ModAudioPreparer.DecodedAudio hit = cache.get(key);
                 if (hit != null) {
@@ -299,7 +302,7 @@ public final class EditorProjectMusicPlayer {
                     synchronized (lock) {
                         if (playtestGeneration != myGen) return;
                     }
-                    decodedList.add(decodeAndCache(item.file(), outputRate, myCacheGen));
+                    appendDecoded(decodedList, decodeAndCache(item.key(), myCacheGen));
                 }
                 synchronized (lock) {
                     if (playtestGeneration == myGen && playtestActive) {
@@ -345,6 +348,18 @@ public final class EditorProjectMusicPlayer {
                                   String gameCode,
                                   Consumer<String> errorSink,
                                   Runnable onReady) {
+        return requestPreview(audio, file, loop, loopStartFrame, loopEndFrame, joinPreview,
+                gameCode, errorSink, onReady, false);
+    }
+
+    /** Listen through the same one-shot path, gain and decode limits as the level. */
+    public boolean requestSoundPreview(AudioManager audio, Path file, String gameCode, Consumer<String> errorSink) {
+        return requestPreview(audio, file, false, 0, OptionalLong.empty(), false, gameCode, errorSink, null, true);
+    }
+
+    private boolean requestPreview(AudioManager audio, Path file, boolean loop, long loopStartFrame,
+                                   OptionalLong loopEndFrame, boolean joinPreview, String gameCode,
+                                   Consumer<String> errorSink, Runnable onReady, boolean effect) {
         Objects.requireNonNull(audio, "audio");
         Objects.requireNonNull(file, "file");
         Path normalized = file.toAbsolutePath().normalize();
@@ -362,7 +377,7 @@ public final class EditorProjectMusicPlayer {
             previewReadyCallback = onReady;
         }
 
-        CacheKey key = tryCacheKey(normalized, outputRate);
+        CacheKey key = tryCacheKey(normalized, outputRate, effect);
         if (key != null) {
             ModAudioPreparer.DecodedAudio hit;
             synchronized (lock) {
@@ -370,10 +385,8 @@ public final class EditorProjectMusicPlayer {
             }
             if (hit != null) {
                 try {
-                    SessionExternalContentView view = buildPreviewView(
-                            normalized, hit, loop, loopStartFrame, loopEndFrame, joinPreview, baseGame, outputRate);
-                    audio.installStreamedMusicPort(view.streamedMusicPort());
-                    audio.playNamespacedMusic(PREVIEW_TRACK);
+                    playPreview(audio, new ReadyPreview(normalized, hit, loop, loopStartFrame,
+                            loopEndFrame, joinPreview, baseGame, outputRate, effect));
                     if (onReady != null) onReady.run();
                     return true;
                 } catch (IOException | IllegalArgumentException | IllegalStateException failed) {
@@ -390,11 +403,11 @@ public final class EditorProjectMusicPlayer {
                 if (previewGeneration != myGen) return;
             }
             try {
-                ModAudioPreparer.DecodedAudio decoded = decodeAndCache(normalized, outputRate, myCacheGen);
+                var decoded = decodeAndCache(requireCacheKey(normalized, outputRate, effect), myCacheGen);
                 synchronized (lock) {
                     if (previewGeneration == myGen) {
                         readyPreview = new ReadyPreview(normalized, decoded, loop, loopStartFrame,
-                                loopEndFrame, joinPreview, baseGame, outputRate);
+                                loopEndFrame, joinPreview, baseGame, outputRate, effect);
                     }
                 }
             } catch (IOException | IllegalArgumentException | IllegalStateException failed) {
@@ -470,8 +483,8 @@ public final class EditorProjectMusicPlayer {
                     audio.playNamespacedMusic(pendingPlaytest.targetRef());
                 }
             } catch (IOException | IllegalArgumentException | IllegalStateException failed) {
-                LOG.log(Level.WARNING, "Editor playtest custom music installation failed; keeping stock music", failed);
-                fallbackMsg = UiMessages.text("share.music.playtest_fallback");
+                LOG.log(Level.WARNING, "Editor playtest could not install project audio", failed);
+                fallbackMsg = playtestFallback();
             }
         }
         if (fallbackMsg != null && statusSink != null) {
@@ -479,13 +492,7 @@ public final class EditorProjectMusicPlayer {
         }
         if (pendingPreview != null) {
             try {
-                SessionExternalContentView view = buildPreviewView(
-                        pendingPreview.file(), pendingPreview.decoded(),
-                        pendingPreview.loop(), pendingPreview.loopStartFrame(),
-                        pendingPreview.loopEndFrame(), pendingPreview.joinPreview(),
-                        pendingPreview.baseGame(), pendingPreview.outputRate());
-                audio.installStreamedMusicPort(view.streamedMusicPort());
-                audio.playNamespacedMusic(PREVIEW_TRACK);
+                playPreview(audio, pendingPreview);
                 if (readyCb != null) readyCb.run();
             } catch (IOException | IllegalArgumentException | IllegalStateException failed) {
                 previewFailure = failed;
@@ -504,16 +511,16 @@ public final class EditorProjectMusicPlayer {
                                                               String gameCode,
                                                               int outputRate) throws IOException {
         Objects.requireNonNull(document, "document");
-        List<EditorProjectMedia.CustomTrack> tracks = document.media().tracks();
+        var tracks = sources(document.media());
         boolean expectsProjectTrack = document.metadata().music() instanceof FullLevelExporter.ExportMusic.Track track
                 && EditorProjectMedia.PROJECT_MUSIC_OWNER.equals(track.owner());
-        if (tracks.isEmpty()) {
+        if (document.media().tracks().isEmpty()) {
             if (expectsProjectTrack) {
                 var selected = (FullLevelExporter.ExportMusic.Track) document.metadata().music();
                 throw new ShareUserMessages.UserFacingIOException(
                         UiMessages.text("share.music.missing_file", Map.of("path", selected.localName())));
             }
-            return SessionExternalContentView.EMPTY;
+            if (tracks.isEmpty()) return SessionExternalContentView.EMPTY;
         }
         Path assetDir = document.assetDirectory();
         if (assetDir == null) {
@@ -527,16 +534,10 @@ public final class EditorProjectMusicPlayer {
         synchronized (lock) { myCacheGen = cacheGeneration; }
         List<TrackSource> sources = new ArrayList<>(tracks.size());
         List<ModAudioPreparer.DecodedAudio> decoded = new ArrayList<>(tracks.size());
-        for (EditorProjectMedia.CustomTrack track : tracks) {
-            Path source = projectDir.resolve(track.assetPath()).toAbsolutePath().normalize();
-            if (!source.startsWith(projectDir) || Files.isSymbolicLink(source)
-                    || !Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) {
-                throw new ShareUserMessages.UserFacingIOException(
-                        UiMessages.text("share.music.missing_file", Map.of("path", track.assetPath())));
-            }
-            CacheKey key = requireCacheKey(source, outputRate);
-            sources.add(new TrackSource(track, source, key));
-            decoded.add(decodeAndCache(source, outputRate, myCacheGen));
+        for (ProjectSource source : tracks) {
+            CacheKey key = source.resolve(projectDir, outputRate);
+            sources.add(new TrackSource(source, key));
+            appendDecoded(decoded, decodeAndCache(key, myCacheGen));
         }
         return buildProjectView(sources, decoded, normalizedBaseGame(gameCode), outputRate);
     }
@@ -566,7 +567,7 @@ public final class EditorProjectMusicPlayer {
                                                                   int outputRate) throws IOException {
         Path normalized = Objects.requireNonNull(audioFile, "audioFile").toAbsolutePath().normalize();
         var player = new EditorProjectMusicPlayer(0L, Runnable::run);
-        ModAudioPreparer.DecodedAudio decoded = player.decodeUncached(normalized, outputRate);
+        ModAudioPreparer.DecodedAudio decoded = player.decodeUncached(normalized, outputRate, false);
         return buildPreviewView(normalized, decoded, loop, loopStartFrame, loopEndFrame,
                 joinPreview, normalizedBaseGame(gameCode), outputRate);
     }
@@ -577,7 +578,7 @@ public final class EditorProjectMusicPlayer {
                                              String gameCode) throws IOException {
         Objects.requireNonNull(audio, "audio");
         Objects.requireNonNull(document, "document");
-        if (document.media().tracks().isEmpty()
+        if (document.media().tracks().isEmpty() && document.media().soundEffects().isEmpty()
                 && !(document.metadata().music() instanceof FullLevelExporter.ExportMusic.Track track
                 && EditorProjectMedia.PROJECT_MUSIC_OWNER.equals(track.owner()))) {
             return false;
@@ -612,23 +613,34 @@ public final class EditorProjectMusicPlayer {
         audio.playNamespacedMusic(PREVIEW_TRACK);
     }
 
+    private String playtestFallback() {
+        return playtestHasEffects ? UiMessages.text("share.effects.playtest_fallback")
+                : UiMessages.text("share.music.playtest_fallback");
+    }
+
     private void queuePlaytestFallback(long generation, Throwable cause) {
-        LOG.log(Level.WARNING, "Editor playtest custom music failed; falling back to stock level music", cause);
+        LOG.log(Level.WARNING, "Editor playtest could not load custom audio. Using the usual sounds.", cause);
         synchronized (lock) {
             if (playtestGeneration == generation && playtestActive) {
-                pendingPlaytestFallbackMessage = UiMessages.text("share.music.playtest_fallback");
+                pendingPlaytestFallbackMessage = playtestFallback();
             }
         }
     }
 
-    private ModAudioPreparer.DecodedAudio decodeAndCache(Path file, int outputRate, long expectedCacheGen)
+    private void appendDecoded(List<ModAudioPreparer.DecodedAudio> playback, ModAudioPreparer.DecodedAudio clip)
             throws IOException {
-        CacheKey key = requireCacheKey(file, outputRate);
+        long total = clip.pcm().byteSize();
+        for (var existing : playback) total += existing.pcm().byteSize();
+        if (total > limits.maxAudioCacheBytes()) throw new IOException("Project audio exceeds the playback memory limit");
+        playback.add(clip);
+    }
+
+    private ModAudioPreparer.DecodedAudio decodeAndCache(CacheKey key, long expectedCacheGen) throws IOException {
         synchronized (lock) {
             ModAudioPreparer.DecodedAudio existing = cache.get(key);
             if (existing != null) return existing;
         }
-        ModAudioPreparer.DecodedAudio decoded = decodeUncached(file, outputRate);
+        ModAudioPreparer.DecodedAudio decoded = decodeUncached(key.path(), key.outputRate(), key.effect());
         long bytes = decoded.pcm().byteSize();
         synchronized (lock) {
             if (cacheGeneration == expectedCacheGen && bytes <= maxCacheBytes && maxCacheBytes > 0) {
@@ -652,7 +664,7 @@ public final class EditorProjectMusicPlayer {
         }
     }
 
-    private ModAudioPreparer.DecodedAudio decodeUncached(Path normalized, int outputRate) throws IOException {
+    private ModAudioPreparer.DecodedAudio decodeUncached(Path normalized, int outputRate, boolean effect) throws IOException {
         if (Files.notExists(normalized, LinkOption.NOFOLLOW_LINKS)) {
             throw new java.nio.file.NoSuchFileException(normalized.toString());
         }
@@ -667,9 +679,13 @@ public final class EditorProjectMusicPlayer {
         }
         String fileName = normalized.getFileName() == null ? "track.wav" : normalized.getFileName().toString();
         audioExtension(fileName);
-        byte[] encoded = Files.readAllBytes(normalized);
+        byte[] encoded;
+        try (var input = Files.newInputStream(normalized, LinkOption.NOFOLLOW_LINKS)) {
+            encoded = input.readNBytes(Math.toIntExact(limits.maxAssetBytes() + 1));
+            if (encoded.length > limits.maxAssetBytes()) throw new IOException("Audio exceeds max asset bytes");
+        }
         try {
-            return ModAudioPreparer.decodeAndResample(fileName, encoded, outputRate, limits);
+            return ModAudioPreparer.decodeAndResample(fileName, encoded, outputRate, limits, effect);
         } catch (IOException | IllegalArgumentException badAudio) {
             String msg = badAudio.getMessage() == null ? "" : badAudio.getMessage().toLowerCase(Locale.ROOT);
             var kind = msg.contains("limit") || msg.contains("exceed") || msg.contains("too long")
@@ -685,9 +701,21 @@ public final class EditorProjectMusicPlayer {
                                                                int outputRate) throws IOException {
         List<ModAudioTrack> declared = new ArrayList<>(sources.size());
         List<PreparedTrack> prepared = new ArrayList<>(sources.size());
+        var effects = new ArrayList<ModAudioSfx>();
+        var samples = new ArrayList<PreparedSfx>();
+        var bindings = new LinkedHashMap<SfxTarget, String>();
         for (int i = 0; i < sources.size(); i++) {
-            EditorProjectMedia.CustomTrack track = sources.get(i).track();
+            var source = sources.get(i).source();
             ModAudioPreparer.DecodedAudio decoded = decodedList.get(i);
+            if (source.clip() != null) {
+                var key = new SfxKey(EditorProjectMedia.PROJECT_MUSIC_OWNER, source.clip().localName());
+                var sound = new ModAudioSfx(key, source.clip().assetPath(), 1.0f);
+                effects.add(sound);
+                samples.add(new PreparedSfx(sound.key(), decoded.pcm(), sound.gain(), decoded.sourceSha256()));
+                for (var target : source.clip().targets()) bindings.put(target, sound.key().localName());
+                continue;
+            }
+            EditorProjectMedia.CustomTrack track = source.track();
             String ext = audioExtension(track.assetPath());
             TrackKey key = new TrackKey(EditorProjectMedia.PROJECT_MUSIC_OWNER, track.localName());
             declared.add(new ModAudioTrack(key, "audio/" + track.localName() + ext,
@@ -698,7 +726,26 @@ public final class EditorProjectMusicPlayer {
             prepared.add(new PreparedTrack(key, decoded.pcm(), loopRange[0], loopRange[1],
                     track.gain(), track.tempoEffects(), decoded.sourceSha256()));
         }
-        return wrapPreparedTracks(sources.getFirst().file(), declared, prepared, baseGame, outputRate);
+        return wrapPreparedTracks(sources.getFirst().key().path(), declared, prepared, baseGame, outputRate,
+                effects, samples, bindings);
+    }
+
+    private static void playPreview(AudioManager audio, ReadyPreview request) throws IOException {
+        if (request.effect()) {
+            var key = new SfxKey(EditorProjectMedia.PROJECT_MUSIC_OWNER, PREVIEW_TRACK_NAME);
+            var sound = new ModAudioSfx(key, "audio/preview" + audioExtension(request.file().toString()), 1.0f);
+            var sample = new PreparedSfx(key, request.decoded().pcm(), sound.gain(), request.decoded().sourceSha256());
+            var view = wrapPreparedTracks(request.file(), List.of(), List.of(), request.baseGame(),
+                    request.outputRate(), List.of(sound), List.of(sample), Map.of());
+            audio.stopAllSfx();
+            audio.installStreamedMusicPort(view.streamedMusicPort());
+            audio.playNamespacedSfx(new StreamedMusicPort.SfxRef(key.modId(), key.localName()));
+        } else {
+            var view = buildPreviewView(request.file(), request.decoded(), request.loop(), request.loopStartFrame(),
+                    request.loopEndFrame(), request.joinPreview(), request.baseGame(), request.outputRate());
+            audio.installStreamedMusicPort(view.streamedMusicPort());
+            audio.playNamespacedMusic(PREVIEW_TRACK);
+        }
     }
 
     private static SessionExternalContentView buildPreviewView(Path sourceFile,
@@ -732,21 +779,25 @@ public final class EditorProjectMusicPlayer {
             outEnd = loopRange[1];
         }
         PreparedTrack prepared = new PreparedTrack(key, pcm, outStart, outEnd, 1.0f, false, decoded.sourceSha256());
-        return wrapPreparedTracks(sourceFile, List.of(declared), List.of(prepared), baseGame, outputRate);
+        return wrapPreparedTracks(sourceFile, List.of(declared), List.of(prepared), baseGame, outputRate,
+                List.of(), List.of(), Map.of());
     }
 
     private static SessionExternalContentView wrapPreparedTracks(Path anchorPath,
                                                                  List<ModAudioTrack> declared,
                                                                  List<PreparedTrack> prepared,
                                                                  String baseGame,
-                                                                 int outputRate) {
+                                                                 int outputRate,
+                                                                 List<ModAudioSfx> effects,
+                                                                 List<PreparedSfx> samples,
+                                                                 Map<SfxTarget, String> bindings) {
         var manifest = new ModManifest(
                 1,
                 EditorProjectMedia.PROJECT_MUSIC_OWNER,
-                "Editor Project Music",
+                "Editor Project Audio",
                 SemanticVersion.parse("1.0.0"),
                 List.of("Creator"),
-                "Editor project custom music",
+                "Editor project music and sound effects",
                 VersionRange.parse(ModApiVersion.CURRENT.toString()),
                 ModType.PATCH,
                 baseGame,
@@ -755,19 +806,19 @@ public final class EditorProjectMusicPlayer {
                 Map.of(),
                 Map.of(),
                 null,
-                OptionalInt.empty());
+                OptionalInt.empty(), ModCompositionMetadata.EMPTY, bindings.isEmpty() ? null : "campaign.json", bindings);
         var descriptor = new ModDescriptor(anchorPath, manifest, DUMMY_SHA256, false, List.of());
         var effective = new EffectiveModCatalog(List.of(descriptor));
         var registry = new ModTrackRegistry(declared);
-        var session = new PreparedAudioSession(prepared, List.of(), Set.of());
+        var session = new PreparedAudioSession(prepared, samples, List.of(), Set.of());
         PreparedModMusic music;
         try {
-            music = PreparedModMusic.build(effective, registry, session, outputRate);
+            music = PreparedModMusic.build(effective, registry, new ModSfxRegistry(effects), session, outputRate, null);
         } catch (RuntimeException failure) {
             session.close();
             throw failure;
         }
-        return SessionExternalContentView.fromPreparedMusic(music, baseGame);
+        return SessionExternalContentView.fromPreparedMusic(music, baseGame, manifest.id());
     }
 
     private static long[] resolveOutputLoop(ModAudioPreparer.DecodedAudio decoded,
@@ -789,22 +840,22 @@ public final class EditorProjectMusicPlayer {
         return new long[]{outStart, outEnd};
     }
 
-    private static CacheKey tryCacheKey(Path file, int outputRate) {
+    private static CacheKey tryCacheKey(Path file, int outputRate, boolean effect) {
         try {
-            return requireCacheKey(file, outputRate);
+            return requireCacheKey(file, outputRate, effect);
         } catch (IOException unreadable) {
             return null;
         }
     }
 
-    private static CacheKey requireCacheKey(Path file, int outputRate) throws IOException {
+    private static CacheKey requireCacheKey(Path file, int outputRate, boolean effect) throws IOException {
         Path normalized = file.toAbsolutePath().normalize();
         BasicFileAttributes attrs = Files.readAttributes(normalized, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
         if (!attrs.isRegularFile() || attrs.isSymbolicLink()) {
             throw new ContentImportService.ImportException(ContentImportService.ImportException.Kind.AUDIO_DAMAGED,
                     "Audio path is not a regular file: " + normalized);
         }
-        return new CacheKey(normalized, attrs.size(), attrs.lastModifiedTime().toMillis(), outputRate);
+        return new CacheKey(normalized, attrs.size(), attrs.lastModifiedTime().toMillis(), outputRate, effect);
     }
 
     private static String audioExtension(String path) throws IOException {
@@ -827,5 +878,22 @@ public final class EditorProjectMusicPlayer {
         }
     }
 
-    private record TrackSource(EditorProjectMedia.CustomTrack track, Path file, CacheKey key) { }
+    private record TrackSource(ProjectSource source, CacheKey key) { }
+
+    private record ProjectSource(EditorProjectMedia.CustomTrack track, EditorProjectMedia.EffectClip clip) {
+        CacheKey resolve(Path folder, int rate) throws IOException {
+            String path = clip == null ? track.assetPath() : clip.path();
+            var source = EditorCampaignResources.resolveMedia(folder.toAbsolutePath().normalize(), path, "audio");
+            return requireCacheKey(source, rate, clip != null);
+        }
+    }
+
+    private static List<ProjectSource> sources(EditorProjectMedia media) {
+        var sources = new ArrayList<ProjectSource>();
+        for (var track : media.tracks()) sources.add(new ProjectSource(track, null));
+        for (var clip : media.effectClips(1)) {
+            sources.add(new ProjectSource(null, clip));
+        }
+        return sources;
+    }
 }

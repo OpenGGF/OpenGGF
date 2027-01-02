@@ -23,6 +23,10 @@ one-shot path; the zone adapters are isolated by game because their load models 
 
 ## Workstream A — base-game streamed SFX overrides
 
+The [0.9 candidate design](../designs/2027-01-01-sound-effect-overrides.md)
+covers this workstream and adds Sonic CD and editor campaigns. The original
+scope follows.
+
 **Owner:** audio/mod-runtime team.
 
 **Schedule:** first mod-support follow-on after Phase 4.

@@ -43,8 +43,9 @@ That delivers the bounded adapter commitment, not arbitrary stock zone events or
 native stock-zone editor re-apply. The editor completion workstream also supplies
 the bounded S1 v1 flat host and complete all-game project workflow; see the
 [level editor guide](../guide/creating/level-editor.md) and
-[level format contract](formats/level-definition.md). Base-game streamed SFX
-overrides remain a scheduled follow-on. Candidate additions still require review
+[level format contract](formats/level-definition.md). The 0.9 candidate adds
+[named sound replacements](music-packs.md#replace-a-sound-effect) and
+[editor recordings](../guide/creating/level-editor.md#add-your-own-sounds). Candidate additions still require review
 before API publication; the roadmap alone changes no API version or compatibility
 rule.
 
@@ -116,7 +117,7 @@ spec commitments.
 
 | Item | Original source | Owner | Evidence and cost/risk | Verdict |
 |---|---|---|---|---|
-| Base-game streamed SFX overrides | Root design §1 manifest override maps and §4 audio; Phase 1 non-goals; shared contract §1 audio manifest | Audio/mod runtime | The standalone sample proves bounded WAV one-shot decode/mix, reducing implementation risk, but base-game identity, manifest vocabulary, conflict reporting, and SMPS fallback remain unsolved. | **Schedule**. [Workstream A](../architecture/plans/2026-07-13-mod-support-original-scope-follow-ons.md#workstream-a--base-game-streamed-sfx-overrides). |
+| Base-game streamed SFX overrides | [Workstream A](../architecture/plans/2026-07-13-mod-support-original-scope-follow-ons.md#workstream-a--base-game-streamed-sfx-overrides) | Audio/mod runtime | Ten named cues across S1, S2, S3K and CD. Act and sprite bindings in editor campaigns. | [0.9 candidate](../architecture/designs/2027-01-01-sound-effect-overrides.md). Individual game-specific requests outside that list stay native. |
 | Sonic 1 new-zone adapter | Root design §8 Phase 2; Phase 0 §B; Phase 2 goal/out-of-scope | S1 level loading/mod zones | The editor completion implements a v1/16×16 flat host, native object/ring reconstruction, one collision path, and explicit incompatible-factory/loop rejection. | **Delivered** in the mutable candidate; see the [current format contract](formats/level-definition.md), `Sonic1ModZoneAdapter`, and `TestEditorHostExports`. The original [Workstream B](../architecture/plans/2026-07-13-mod-support-original-scope-follow-ons.md#workstream-b--sonic-1-mod-zone-adapter) remains historical scope provenance. |
 | Sonic 3&K new-zone adapter | Root design §8 Phase 2; Phase 2 goal/§D | S3K level/runtime frameworks | Bounded format-v2 adapter landed after the audit: selected object set, host palette ownership, tagged save identity and flat-scroll/no-stock-events runtime. | **Delivered** in the inspected `next` tree (`ed652eefa`); see the [current contract](formats/level-definition.md) and `Sonic3kModZoneAdapter`. The original [Workstream C](../architecture/plans/2026-07-13-mod-support-original-scope-follow-ons.md#workstream-c--sonic-3k-mod-zone-adapter) remains scope provenance, not a second adapter to build. |
 

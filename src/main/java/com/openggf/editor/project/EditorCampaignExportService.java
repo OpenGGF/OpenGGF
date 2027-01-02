@@ -261,9 +261,16 @@ public final class EditorCampaignExportService {
                 else entry.putNull("next");
             }
 
-            // Write audio/audio-manifest.yaml if any custom music tracks were staged.
-            if (!trackPlanner.tracks().isEmpty()) {
-                ModAudioManifest audioManifest = new ModAudioManifest(1, trackPlanner.tracks(), List.of());
+            // Match launch order across acts. Tracks use the budget before any one-shot is decoded.
+            for (int index = 0; index < inputs.size(); index++) {
+                var staged = inputs.get(index);
+                for (var clip : staged.document().media().effectClips(index + 1)) {
+                    trackPlanner.stageEffect(clip, staged.assetRoot(), staging);
+                }
+            }
+            if (!trackPlanner.tracks().isEmpty() || !trackPlanner.effectPaths.isEmpty()) {
+                ModAudioManifest audioManifest = ModAudioManifest.forCampaign(request.modId(),
+                        trackPlanner.tracks(), trackPlanner.effectPaths);
                 byte[] yamlBytes = new ModAudioManifestParser(request.modId(), limits).writeCanonical(audioManifest);
                 Path audioManifestPath = staging.resolve("audio/audio-manifest.yaml");
                 Files.createDirectories(audioManifestPath.getParent());
@@ -298,6 +305,10 @@ public final class EditorCampaignExportService {
             var audioOverridesNode = manifest.putObject("audioOverrides");
             for (Map.Entry<Integer, String> override : trackPlanner.audioOverrides().entrySet()) {
                 audioOverridesNode.put(Integer.toString(override.getKey()), override.getValue());
+            }
+            if (!trackPlanner.sfxOverrides.isEmpty()) {
+                var sounds = manifest.putObject("sfxOverrides");
+                trackPlanner.sfxOverrides.forEach(sounds::put);
             }
             var artOverridesNode = manifest.putObject("artOverrides");
             for (Map.Entry<String, String> override : artPlanner.artOverrides().entrySet()) {
@@ -457,18 +468,32 @@ public final class EditorCampaignExportService {
         }
     }
 
-    /** Collects, validates, deduplicates and stages custom WAV/OGG tracks across all acts. */
+    /** Collects and validates the music and effects used across all acts. */
     private static final class TrackPlanner {
         private final String modId;
         private final ModInputLimits limits;
         private final Map<String, StagedTrack> byExportedName = new LinkedHashMap<>();
         private final Map<String, String> dedupBySourceKey = new HashMap<>();
         private final Map<Integer, String> audioOverrides = new LinkedHashMap<>();
+        private final Map<String, String> sfxOverrides = new LinkedHashMap<>();
+        private final Map<String, String> effectPaths = new LinkedHashMap<>();
+        private final ModAudioAssetValidation audio;
         private Path stagingRoot;
 
         TrackPlanner(String modId, ModInputLimits limits) {
             this.modId = modId;
             this.limits = limits;
+            this.audio = new ModAudioAssetValidation(limits);
+        }
+
+        void stageEffect(EditorProjectMedia.EffectClip clip, Path assetRoot, Path staging) throws IOException {
+            byte[] bytes = EditorCampaignResources.read(assetRoot, clip.path(), limits.maxAssetBytes(), "sound effect");
+            audio.checkEffect(clip.assetPath(), bytes);
+            Path target = staging.resolve(clip.assetPath());
+            Files.createDirectories(target.getParent());
+            Files.write(target, bytes, StandardOpenOption.CREATE_NEW);
+            effectPaths.put(clip.localName(), clip.assetPath());
+            for (var cue : clip.targets()) sfxOverrides.put(cue.key(), clip.localName());
         }
 
         String stageTrack(EditorProjectMedia.CustomTrack track, Path assetRoot, int actNumber, Path staging)
@@ -508,7 +533,7 @@ public final class EditorCampaignExportService {
                     track.loop(), track.loopStartFrame(), track.loopEndFrame(),
                     track.gain(), track.tempoEffects());
             try {
-                ModAudioAssetValidation.decodeAndValidate(modTrack, bytes, limits);
+                audio.checkTrack(modTrack, bytes);
             } catch (IOException | IllegalArgumentException invalid) {
                 throw new IOException("Custom music '" + track.assetPath() + "' is invalid: "
                         + invalid.getMessage(), invalid);

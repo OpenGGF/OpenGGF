@@ -1,5 +1,6 @@
 package com.openggf.editor.share;
 
+import com.openggf.editor.project.EditorCampaignResources;
 import com.openggf.editor.share.ShareMenuFlow.AudioTiming;
 import com.openggf.i18n.UiMessages;
 import com.openggf.io.ModInputLimits;
@@ -12,9 +13,18 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 
-/** A piece of music a creator brings along. */
+/** Read and check the recordings a creator brings along. */
 final class MusicFile {
     private MusicFile() { }
+
+    /** Keep the one-shot limits even when a track of the same name has already passed validation. */
+    static byte[] readEffect(Path file, String extension) throws IOException {
+        var limits = ModInputLimits.production();
+        byte[] bytes = EditorCampaignResources.read(file.getParent(), file.getFileName().toString(),
+                limits.maxAssetBytes(), "audio");
+        new PcmDecoder().decodeSfx("audio/clip" + extension, bytes, limits);
+        return bytes;
+    }
 
     /** Reads a whole track to learn that it can be played, and how long it is. */
     static AudioTiming timing(Path file, String extension) {

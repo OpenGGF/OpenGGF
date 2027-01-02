@@ -203,12 +203,12 @@ loader is `null`; it never allocates or steals a numeric stock music id.
 Use `MusicReference.stock(-1)` for explicit silence; other stock music references
 are rejected for standalone games.
 
-Standalone SFX use namespaced keys from the same manifest and play as decoded PCM
-through a bounded 16-voice one-shot pool. They are presentation-only, do not enter
-the SMPS command timeline, and are suppressed during rewind. Base-game streamed SFX
-overrides are still unsupported; the SFX route described here is for standalone
-games. Object code uses the injected service path, for example
-`services().playSfx(new SfxKey("my-standalone", "hit"))`.
+Standalone sound effects play as decoded PCM with up to 16 voices. The
+audio timeline records each accepted one-shot by owner and name. Rewind
+suppresses fresh requests. In 0.9, keep the reference returned by
+`context.soundEffect("hit")` during registration and pass it to
+`services().playSfx(hit)` from your object. Only patches can
+[replace stock effects](music-packs.md#replace-a-sound-effect).
 
 See [Music packs](music-packs.md) for manifest field rules, loop coordinates,
 codec support, gains, and production limits.

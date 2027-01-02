@@ -28,6 +28,11 @@ public final class ModCampaignRegistration {
     public static void register(ModManifest manifest, ModContext context) throws IOException {
         if (manifest.campaign() == null) return;
         var campaign = ModCampaignDefinition.read(context.modAssets(), manifest.campaign(), manifest.baseGame());
+        for (var target : manifest.sfxOverrides().keySet()) {
+            if (target.act() > campaign.levels().size()) {
+                throw new IOException("Sound effect refers to a missing act: " + target.key());
+            }
+        }
         var definitions = campaign.validateLevels(context.modAssets());
         var scenes = new java.util.LinkedHashSet<String>();
         for (var definition : definitions) for (var object : definition.objects()) {

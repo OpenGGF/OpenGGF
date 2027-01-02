@@ -196,6 +196,13 @@ and are part of this branch too. Add entries under the matching area heading; se
   A.I.R. mods still can't be played in OpenGGF directly. <!-- update:feature -->
 - `ggfmod validate` and `package` warn when a mod's music would need too much
   memory. OpenGGF switches such a mod off at launch, which packaging never showed. <!-- update:feature -->
+- [Replace the jump, ring and other sounds](docs/modding/music-packs.md#replace-a-sound-effect)
+  in Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD with a WAV or Ogg Vorbis
+  file. A pack needs no code. In the level editor, choose **Projects and files →
+  Sound effects** to give the player, a badnik or a boss your own sounds.
+  The recordings travel with the level when you share it.
+  Thanks to tomeddsworld453 for the suggestion
+  ([#1946](https://github.com/OpenGGF/OpenGGF/issues/1946)). <!-- update:feature -->
 - Mod API `0.9.0` is the candidate for this branch. Mods built for the published `0.8.0`
   still load.
 

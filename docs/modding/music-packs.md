@@ -16,10 +16,79 @@ can share. A music pack contains data, so there's no Java to write or trust.
    hear the original song, compare the game, ID, short name and file path
    against the [sample](#checked-in-sample).
 
-Use [SMPS packages](formats/smps-package.md) for sequenced music. For sound
-effects in your own game see [standalone audio](standalone-games.md#streamed-music-and-one-shot-sfx).
-This route doesn't replace stock streamed sound effects, play MP3s or reload
-changes while you're in a level.
+For sequenced music see [SMPS packages](formats/smps-package.md). For your
+own game see [standalone audio](standalone-games.md#streamed-music-and-one-shot-sfx).
+Use WAV or Ogg Vorbis. Apply changes at the title.
+
+## Replace a sound effect
+
+On OpenGGF 0.9 you can make a sound pack without writing code. Try replacing
+the jump with a click you recorded. Put a short 16-bit PCM WAV in
+`audio/click.wav` and save these two files alongside it.
+
+In `META-INF/openggf-mod.yaml`, name the game and the sound you want to change.
+
+```yaml
+formatVersion: 1
+id: clicks
+name: Clicks
+version: 1.0.0
+authors: [Tester]
+description: A click when you jump.
+engineApiRange: "0.9.0"
+type: patch
+baseGame: s2
+dependencies: []
+audioOverrides: {}
+artOverrides: {}
+sfxOverrides:
+  jump: click
+```
+
+In `audio/audio-manifest.yaml`, give the recording the same short name.
+
+```yaml
+formatVersion: 1
+tracks: []
+sfx:
+  - id: click
+    assetPath: audio/click.wav
+    gain: 0.5
+```
+
+If the three files are under `clicks/` alongside your extracted [0.9
+Creator Kit](getting-started.md#tools-and-artifacts), run this from the kit
+directory on macOS or Linux.
+
+```sh
+sh ./ggfmod package --input ../clicks --out ../clicks.jar --warnings error
+```
+
+In PowerShell use `.\ggfmod.ps1` in place of `sh ./ggfmod`.
+[Install the JAR](installing-mods.md#install-a-local-jar), enable it in
+**Mods** and apply. Jump in Sonic 2, then pick up a ring. You should hear your click
+and the usual ring sound. To use your click for both, add `ring: click` below
+`jump: click`. You can also keep music and effects in one pack.
+
+Choose one `baseGame` from `s1`, `s2`, `s3k` and `scd`. These are the names
+you can use under `sfxOverrides`.
+
+| When | Name |
+| --- | --- |
+| Jump, roll or skid | `jump`, `rolling`, `skid` |
+| Collect a ring or lose rings | `ring`, `ring-spill` |
+| Take damage or touch spikes | `hurt`, `hurt-spike` |
+| Bounce on a spring or pass a checkpoint | `spring`, `checkpoint` |
+| Break a badnik | `badnik-hit` |
+
+Each name follows an event. Both ring speakers use `ring`. Sonic CD also
+uses its badnik sound when a monitor breaks. A special object that plays
+a sound by number can still use its own sound. If two packs change the same
+event, the last working one in the load order wins. Disable it to hear the
+previous pack or the game again.
+
+For a jump, badnik or boss in just one level, use the editor's
+[Sound effects menu](../guide/creating/level-editor.md#add-your-own-sounds).
 
 ## Source and packaged layout
 
@@ -113,10 +182,10 @@ sfx: []
 The root fields are exactly `formatVersion`, `tracks`, and optional `sfx`.
 `formatVersion` is exactly `1`. Every track requires exactly `id`, `assetPath`,
 `loop`, `loopStartFrame`, `gain`, and `tempoEffects`; `loopEndFrame` is optional.
-Every SFX entry requires exactly `id`, `assetPath`, and `gain`. Patch music packs
-still use `sfx: []`: base-game SFX override routing is not implemented. A standalone
-game may declare SFX; each becomes a namespaced `SfxKey` and is decoded into bounded
-PCM for the standalone one-shot pool.
+Each sound effect needs `id`, `assetPath` and `gain`. An optional
+[`dac` setting](formats/audio-manifest.md) changes how the recording sounds.
+Use `sfx: []` for music alone. Put any [replacements](#replace-a-sound-effect)
+in `sfxOverrides` in the mod manifest.
 
 - A local `id` matches `[a-z0-9][a-z0-9._/-]{0,127}` with no empty, `.` or
   `..` path segment. At runtime it becomes the namespaced `TrackKey`

@@ -4,7 +4,7 @@ Build a level, play it, and give it to a friend as one file. You don't need to w
 code or use another program.
 
 You need OpenGGF on a computer and your own copy of Sonic 1, Sonic 2 or
-Sonic 3 & Knuckles. The art, music and sounds in your level come from that game.
+Sonic 3 & Knuckles. You can use that game's art, music and sounds or add your own.
 [Sonic CD](level-editor-reference.md#sonic-cd-native-projects) works a little differently.
 
 This guide describes the **0.9.prerelease development line**. The editor is
@@ -221,6 +221,22 @@ For music, open the menu and choose **Projects and files**, then **Level music**
 through the list to hear each track. **Add your own music** takes a WAV or OGG file. Save
 your project first.
 
+## Add your own sounds
+
+Save your level. Open **Projects and files → Sound effects**. Try **Jump**,
+then **Choose a sound file**. Pick a 16-bit WAV or Ogg Vorbis recording up to
+30 seconds long. The editor copies it into your project and plays it. Choose
+**Listen** to hear it again, or press `F5` back in the editor and jump.
+
+Scroll down past **Player** and **Level** to find your sprites. You can give a
+badnik its own shot, or a boss one sound when hit and another when beaten.
+Only moments that make sense for that sprite appear. A one-hit enemy goes
+straight to its defeat sound.
+
+**Use the usual sound** removes the recording from that event and keeps the
+file in your project. You can also undo the change. Save before sharing.
+Recordings travel with the level, including when someone remixes it.
+
 ## Play your level
 
 | Key | What happens |
@@ -278,9 +294,9 @@ the same game. They drop the file on the OpenGGF window and choose **Play now**,
 to my mods** to keep it for later. To play it again, they open **Mods**, find your level
 and choose **Play**. It keeps no save.
 
-The file holds your level, sprites and music, but no code. Your friend's **New Game**
-still starts the normal game. Only share music and pictures that you made or have
-permission to use.
+The file holds your level, sprites, music and sounds. It contains no code.
+Your friend's **New Game** still starts the normal game. Only share recordings,
+music and pictures you made or have permission to use.
 
 Sonic CD levels can't be shared this way.
 [Export them](level-editor-reference.md#sonic-cd-native-projects) instead.

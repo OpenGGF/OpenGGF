@@ -5,11 +5,20 @@ import com.openggf.io.ModInputLimits;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
 public record ModAudioManifest(int formatVersion, List<ModAudioTrack> tracks,
                                List<ModAudioSfx> sfx) {
+    /** Campaign recordings use their project IDs and play at the recorded volume. */
+    public static ModAudioManifest forCampaign(String owner, List<ModAudioTrack> tracks,
+                                               Map<String, String> effectPaths) {
+        var effects = effectPaths.entrySet().stream()
+                .map(e -> new ModAudioSfx(new SfxKey(owner, e.getKey()), e.getValue(), 1.0f)).toList();
+        return new ModAudioManifest(1, tracks, effects);
+    }
+
     public ModAudioManifest {
         if (formatVersion != 1 && formatVersion != 2) throw new IllegalArgumentException("formatVersion must be 1 or 2");
         tracks = List.copyOf(Objects.requireNonNull(tracks, "tracks"));

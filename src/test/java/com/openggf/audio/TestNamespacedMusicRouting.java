@@ -84,6 +84,53 @@ class TestNamespacedMusicRouting {
     }
 
     @Test
+    void nativeObjectsKeepTheirOperandAndOnlyTheNamedEventCanUseTheClip() {
+        audio.resetState();
+        audio.setBackend(new RecordingBackend());
+        audio.installStreamedMusicPort(new RoutingPort());
+        var requested = new java.util.ArrayList<Integer>();
+        audio.setRequestObserver((kind, id) -> requested.add(id));
+        try {
+            audio.beginCommandTimelineFrame(6);
+            audio.playStockSfx(GameSound.CHECKPOINT, 0x96);
+            audio.playStockSfx(GameSound.BADNIK_HIT, 0x96);
+            audio.playSfx(0x96);
+            try (var ignored = audio.beginRewindReplay(10, 5,
+                    com.openggf.audio.rewind.AudioReplayReason.SEEK)) {
+                audio.playStockSfx(GameSound.BADNIK_HIT, 0x96);
+            }
+            assertEquals(java.util.List.of(0x96, 0x96, 0x96), requested);
+            var clips = audio.commandTimeline().entries().stream().map(entry -> entry.command())
+                    .filter(AudioCommand.PlayNamespacedSfx.class::isInstance).toList();
+            assertEquals(java.util.List.of(new AudioCommand.PlayNamespacedSfx(
+                    new StreamedMusicPort.SfxRef("owner", "jump"))), clips);
+        } finally {
+            audio.setRequestObserver(AudioRequestObserver.NONE);
+        }
+    }
+
+    @Test
+    void jumpAndSecondaryRingRecordOnceAndNeverFallThroughDuringRewind() {
+        audio.resetState();
+        audio.setBackend(new RecordingBackend());
+        var port = new RoutingPort();
+        audio.installStreamedMusicPort(port);
+        audio.setSoundMap(java.util.Map.of(GameSound.JUMP, 0x92, GameSound.RING_RIGHT, 0x95));
+        audio.beginCommandTimelineFrame(6);
+        audio.playSfx(GameSound.JUMP);
+        audio.playSecondarySfx(GameSound.RING);
+        var expected = new AudioCommand.PlayNamespacedSfx(new StreamedMusicPort.SfxRef("owner", "jump"));
+        assertEquals(java.util.List.of(expected, expected),
+                audio.commandTimeline().entries().stream().map(entry -> entry.command()).toList());
+        port.lastSfxLookup = null;
+        try (var ignored = audio.beginRewindReplay(10, 5, com.openggf.audio.rewind.AudioReplayReason.SEEK)) {
+            audio.playSfx(GameSound.JUMP);
+            audio.playSecondarySfx(GameSound.RING);
+        }
+        assertNull(port.lastSfxLookup);
+    }
+
+    @Test
     void namespacedSfxIsExactAndPresentationOnly() {
         RecordingBackend backend = new RecordingBackend();
         audio.resetState();
@@ -208,6 +255,10 @@ class TestNamespacedMusicRouting {
             if (!hasTrack(track)) throw new IllegalArgumentException(track.toString());
             lastPlayedTrack = track;
             state = new State(track, -1, 0, 0, FadeState.idle(), 1);
+        }
+        @Override public Optional<SfxRef> stockSfx(GameSound sound) {
+            return sound == GameSound.JUMP || sound == GameSound.RING || sound == GameSound.BADNIK_HIT
+                    ? Optional.of(new SfxRef("owner", "jump")) : Optional.empty();
         }
         @Override public boolean hasSfx(SfxRef sfx) {
             lastSfxLookup = sfx;

@@ -102,7 +102,9 @@ the remaining rows can be produced while validating one packed jar.
 | `AUDIO_OVERRIDE_ID_INVALID` | In `META-INF/openggf-mod.yaml`, match the number under `audioOverrides` to `baseGame`. Angel Island Act 1 uses `1` in `s3k`. Emerald Hill Act 1 uses `129` in `s2`. See the [music lesson](quickstarts/music-pack.md). |
 | `AUDIO_OVERRIDE_TRACK_MISSING` | The value beside the stock number must match a track ID in `audio/audio-manifest.yaml`. |
 | `AUDIO_OVERRIDE_CONFLICT` | Resolve the intentional later-wins conflict or accept the reported effective owner. |
-| `SFX_UNSUPPORTED_PHASE1` (older engines) | Use a matching current JVM build for patch-scene namespaced SFX; both patch scenes and standalone games can declare bounded one-shots. Base-game SFX override mapping remains unavailable. |
+| `SFX_UNSUPPORTED_PHASE1` (older engines) | Use a current Creator Kit. For [named sound replacements](music-packs.md#replace-a-sound-effect), use 0.9. |
+| `SFX_OVERRIDE_TARGET_MISSING` | Check that the value beside each event matches an `sfx` ID in this mod's `audio/audio-manifest.yaml`. |
+| `SFX_OVERRIDE_CONFLICT` / `MOD_SFX_OVERLAP` | Two packs change the same sound. Move the one you want later in the load order and apply. A pack that failed to load its recording cannot win. |
 | `STANDALONE_AUDIO_OVERRIDE` | Remove base-game numeric music overrides from a standalone manifest. |
 
 ## Compiled-code and rewind findings

@@ -2079,6 +2079,11 @@ public class AudioManager implements MusicRestoreSink {
         return true;
     }
 
+    StreamedMusicPort.SfxRef creationSound(String id, CreationSoundPort.Moment moment) {
+        awaitPresentation();
+        return CreationSoundPort.find(streamedMusicPort, id, moment);
+    }
+
     /** Whether a scene may admit a creator clip now (not during rewind replay or a held restore). */
     boolean admitsSceneSfx() {
         awaitPresentation();
@@ -2270,11 +2275,15 @@ public class AudioManager implements MusicRestoreSink {
         if (suppressingRewindReplay()) {
             return;
         }
+        // A mutator can change the mapping while handling the original intent.
         Integer rawSoundId = sound == GameSound.RING
                 ? soundMap == null ? null : soundMap.get(GameSound.RING_RIGHT)
                 : soundMap == null ? null : soundMap.get(sound);
         if (rawSoundId != null) {
             diagnosticInstallation.requestObserver().onRequested(sfxRequestClass(rawSoundId), rawSoundId);
+            // Resolve by intent before either mailbox loses the distinction between shared IDs.
+            // A held restore must not turn a suppressed replacement back into a native effect.
+            if (playReplacement(sound)) return;
             presentationBinding.ensureShadowPresentation();
             if (presentationBinding.ordinaryRequestService() != null) {
                 AudioCommand command = commandForNativeRequest(
@@ -2293,6 +2302,12 @@ public class AudioManager implements MusicRestoreSink {
         }
 
         playGameSfxResolved(sound, pitch);
+    }
+
+    private boolean playReplacement(GameSound sound) {
+        if (streamedMusicPort == StreamedMusicPort.EMPTY) return false;
+        var clip = streamedMusicPort.stockSfx(sound).orElse(null);
+        return clip != null && (heldReverseRestore.blocksSfxAdmission() || playNamespacedSfx(clip));
     }
 
     private void playRingWithoutRequestService(Integer rawSoundId, float pitch) {
@@ -2422,15 +2437,20 @@ public class AudioManager implements MusicRestoreSink {
 
     public boolean playSfx(int sfxId, float pitch) {
         awaitPresentation();
-        return playSfx(sfxId, pitch, null);
+        return playSfx(sfxId, pitch, null, null);
+    }
+
+    void playStockSfx(GameSound cue, int nativeId) {
+        awaitPresentation();
+        playSfx(nativeId, 1.0f, null, cue);
     }
 
     void playDonorForNativeRequest(int nativeId, String donorGameId, int donorId) {
         awaitPresentation();
-        playSfx(nativeId, 1.0f, new DonorSfxBinding(donorGameId, donorId));
+        playSfx(nativeId, 1.0f, new DonorSfxBinding(donorGameId, donorId), null);
     }
 
-    private boolean playSfx(int sfxId, float pitch, DonorSfxBinding replacement) {
+    private boolean playSfx(int sfxId, float pitch, DonorSfxBinding replacement, GameSound cue) {
         mutatorSfxIntent(sfxId);
         if (suppressingRewindReplay()) {
             return false;
@@ -2441,6 +2461,7 @@ public class AudioManager implements MusicRestoreSink {
             presentationBinding.ensureShadowPresentation();
             if (presentationBinding.ordinaryRequestService() != null) {
                 diagnosticInstallation.requestObserver().onRequested(sfxRequestClass(sfxId), sfxId);
+                if (cue != null && playReplacement(cue)) return true;
                 // The native operand owns priority and timing. Only the payload
                 // uses the replacement bank's ID when the driver dispatches it.
                 var command = replacement == null ? commandForNativeRequest(source, sfxId, pitch)
@@ -2476,6 +2497,7 @@ public class AudioManager implements MusicRestoreSink {
             return true;
         }
         diagnosticInstallation.requestObserver().onRequested(sfxRequestClass(sfxId), sfxId);
+        if (cue != null && playReplacement(cue)) return true;
         return playBaseSfx(sourcePublication.base(), sfxId, pitch);
     }
 

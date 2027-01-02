@@ -570,6 +570,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				return editorProjectMusic.cachedTiming(audioFile, audioManager.outputSampleRate())
 						.map(t -> new com.openggf.editor.share.ShareMenuFlow.AudioTiming(t.sourceRate(), t.sourceFrames()));
 			}
+			@Override public void previewSoundEffect(Path audioFile, java.util.function.Consumer<String> onError) {
+				var mod = editorProjectBaseModule != null ? editorProjectBaseModule : GameServices.module();
+				editorProjectMusic.requestSoundPreview(audioManager, audioFile, mod == null ? null : mod.getGameId().code(), onError);
+			}
 			@Override public void stopMusicPreview() { editorProjectMusic.stopPreview(audioManager); }
 		});
 		levelEditorController.setProjects(editorProjects);
