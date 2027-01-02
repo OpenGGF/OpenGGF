@@ -7,7 +7,8 @@ import com.openggf.game.rewind.snapshot.GenericObjectSnapshot;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Pattern;
 import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.level.render.SpriteMappingFrame;
+import com.openggf.sprites.animation.SpriteAnimationEndAction;
+import com.openggf.sprites.animation.SpriteAnimationScript;
 import com.openggf.sprites.animation.SpriteAnimationSet;
 import org.junit.jupiter.api.Test;
 
@@ -57,7 +58,7 @@ class TestShieldObjectInstanceAnimation {
 
     @Test
     void sonic1ShieldUsesRomFrameSequenceAndItsOwnAnimateSpriteCountdown() {
-        ShieldObjectInstance shield = newShield(4);
+        ShieldObjectInstance shield = newShield(flickeringShield());
 
         int[] expectedFrames = {1, 1, 0, 0, 2, 2, 0, 0, 3, 3, 0, 0, 1};
         int[] unrelatedVIntValues = {0, 7, 20, 21, 42, 99, 100, 5, 6, 31, 88, 89, 90};
@@ -70,7 +71,7 @@ class TestShieldObjectInstanceAnimation {
 
     @Test
     void sonic2ShieldKeepsItsEveryUpdateRomSequence() {
-        ShieldObjectInstance shield = newShield(6);
+        ShieldObjectInstance shield = newShield(new ObjectSpriteSheet(new Pattern[0], List.of(), 0, 1));
 
         int[] expectedFrames = {5, 0, 5, 1, 5, 2, 5, 3, 5, 4, 5};
         int[] unrelatedVIntValues = {8, 41, 2, 3, 70, 17, 18, 99, 4, 55, 56};
@@ -83,13 +84,13 @@ class TestShieldObjectInstanceAnimation {
 
     @Test
     void rewindRestoresShieldAnimationPhaseAndCountdown() {
-        ShieldObjectInstance source = newShield(4);
+        ShieldObjectInstance source = newShield(flickeringShield());
         source.update(12, null);
         source.update(99, null);
         source.update(4, null);
         GenericObjectSnapshot snapshot = GenericFieldCapturer.captureObjectSubclassScalars(source);
 
-        ShieldObjectInstance restored = newShield(4);
+        ShieldObjectInstance restored = newShield(flickeringShield());
         for (int i = 0; i < 6; i++) {
             restored.update(i, null);
         }
@@ -102,14 +103,12 @@ class TestShieldObjectInstanceAnimation {
                 "Rewind must restore the local countdown as well as the visible frame");
     }
 
-    private static ShieldObjectInstance newShield(int frameCount) {
-        ObjectSpriteSheet shieldSheet = new ObjectSpriteSheet(
-                new Pattern[0],
-                java.util.stream.IntStream.range(0, frameCount)
-                        .mapToObj(ignored -> emptyFrame())
-                        .toList(),
-                0,
-                1);
+    private static PowerUpSheet flickeringShield() {
+        return new PowerUpSheet(new Pattern[0], List.of(), 0,
+                new SpriteAnimationScript(1, List.of(1, 0, 2, 0, 3, 0), SpriteAnimationEndAction.LOOP, 0));
+    }
+
+    private static ShieldObjectInstance newShield(ObjectSpriteSheet shieldSheet) {
         ObjectRenderManager renderManager = new ObjectRenderManager(new ShieldArtProvider(shieldSheet));
         ObjectServices services = new StubObjectServices() {
             @Override
@@ -118,10 +117,6 @@ class TestShieldObjectInstanceAnimation {
             }
         };
         return ObjectConstructionContext.construct(services, () -> new ShieldObjectInstance(null));
-    }
-
-    private static SpriteMappingFrame emptyFrame() {
-        return new SpriteMappingFrame(List.of());
     }
 
     private record ShieldArtProvider(ObjectSpriteSheet shieldSheet) implements ObjectArtProvider {

@@ -3,7 +3,7 @@ package com.openggf.level.objects;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectRenderManager;
-import com.openggf.level.objects.ObjectSpriteSheet;
+import com.openggf.game.internal.PowerUpDisplayOverride;
 import com.openggf.graphics.RenderPriority;
 
 import com.openggf.graphics.GLCommand;
@@ -26,14 +26,6 @@ public class ShieldObjectInstance extends AbstractObjectInstance
     // Alternates between expanded frame (5) and smaller frames (0-4)
     private static final int[] S2_ANIMATION_SEQUENCE = { 5, 0, 5, 1, 5, 2, 5, 3, 5, 4 };
 
-    // S1 animation from disassembly (Ani_Shield .shield): 1, 0, 2, 0, 3, 0
-    // Alternates between full frames (1,2,3) and the invisible frame (0)
-    private static final int[] S1_ANIMATION_SEQUENCE = { 1, 0, 2, 0, 3, 0 };
-
-    // S2 Ani_obj38 delay = 0 → advance every frame; S1 Ani_Shield delay = 1 → advance every 2 frames
-    private static final int S2_ANIMATION_SPEED = 1;
-    private static final int S1_ANIMATION_SPEED = 2;
-
     @RewindTransient(reason = "animation sequence is constructor-selected immutable game/art configuration")
     private final int[] animationSequence;
     @RewindTransient(reason = "animation speed is constructor-selected immutable game/art configuration")
@@ -47,21 +39,15 @@ public class ShieldObjectInstance extends AbstractObjectInstance
         super(null, "Shield");
         this.player = player;
         ObjectRenderManager renderManager = getRenderManager();
-        if (renderManager != null) {
-            this.renderer = renderManager.getShieldRenderer();
-            // Detect S1 vs S2 from sheet frame count: S1 has 4 frames, S2 has 6
-            ObjectSpriteSheet sheet = renderManager.getSheet(ObjectArtKeys.SHIELD);
-            if (sheet != null && sheet.getFrameCount() <= 4) {
-                this.animationSequence = S1_ANIMATION_SEQUENCE;
-                this.animationSpeed = S1_ANIMATION_SPEED;
-            } else {
-                this.animationSequence = S2_ANIMATION_SEQUENCE;
-                this.animationSpeed = S2_ANIMATION_SPEED;
-            }
+        this.renderer = renderManager != null ? renderManager.getShieldRenderer() : null;
+        var loops = PowerUpSheet.find(renderManager, ObjectArtKeys.SHIELD);
+        if (loops != null) {
+            animationSequence = loops[0].frames();
+            animationSpeed = loops[0].ticks();
         } else {
-            this.renderer = null;
-            this.animationSequence = S2_ANIMATION_SEQUENCE;
-            this.animationSpeed = S2_ANIMATION_SPEED;
+            // The ordinary six-frame shield and unconfigured renderers retain Ani_obj38.
+            animationSequence = S2_ANIMATION_SEQUENCE;
+            animationSpeed = 1;
         }
         this.animationFrameTimer = this.animationSpeed;
     }
@@ -88,6 +74,7 @@ public class ShieldObjectInstance extends AbstractObjectInstance
             if (!this.player.hasShield()) { destroy(); return; }
             visible = true;
         }
+        if (PowerUpDisplayOverride.hides(tryServices(), this.player)) return;
         // AnimateSprite uses this object's obTimeFrame countdown; it is not
         // synchronized to the global V-int counter. The script delay is one less
         // than the number of updates each mapping frame remains displayed.
@@ -109,7 +96,7 @@ public class ShieldObjectInstance extends AbstractObjectInstance
         ObjectRenderManager renderManager = tryServices() != null ? getRenderManager() : null;
         PatternSpriteRenderer activeRenderer = renderManager != null
                 ? renderManager.getShieldRenderer() : renderer;
-        if (destroyed || !visible || activeRenderer == null) {
+        if (destroyed || !visible || activeRenderer == null || PowerUpDisplayOverride.hides(tryServices(), this.player)) {
             return;
         }
 

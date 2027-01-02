@@ -1,6 +1,7 @@
 package com.openggf.level.objects;
 
 import com.openggf.game.GameModule;
+import com.openggf.game.internal.PowerUpDisplayOverride;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -106,9 +107,8 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
     private static final int[] S1_ANIMATION_SPEEDS = { 6, 1, 1, 1 };
 
     // ── S1 trail mode mutable state ──
-    private int s1TrailPhase = 0;
-    private final int[] s1AnimationIndices = new int[STAR_COUNT];
-    private final int[] s1AnimationTimers = new int[STAR_COUNT];
+    // All four scripts start together. Rewind only needs the number of active ticks.
+    private int trailTick = -2;
 
     InvincibilityStarsObjectInstance() {
         this(null);
@@ -175,16 +175,9 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
     }
 
     private void updateSonic1Trail() {
-        s1TrailPhase = (s1TrailPhase + 1) % S1_TRAIL_PHASE_COUNT;
-        for (int i = 0; i < STAR_COUNT; i++) {
-            s1AnimationTimers[i]++;
-            if (s1AnimationTimers[i] >= S1_ANIMATION_SPEEDS[i]) {
-                s1AnimationTimers[i] = 0;
-                s1AnimationIndices[i]++;
-                if (s1AnimationIndices[i] >= S1_ANIMATION_SEQUENCES[i].length) {
-                    s1AnimationIndices[i] = 0;
-                }
-            }
+        // ObjPowerup_Init (Level/_Objects/Powerup/Main.asm:21-36) returns without drawing.
+        if (trailTick == -2 || !PowerUpDisplayOverride.active(tryServices())) {
+            trailTick++;
         }
     }
 
@@ -204,7 +197,7 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
         }
 
         if (isTrailModeEnabled()) {
-            appendSonic1TrailRenderCommands(renderer);
+            appendSonic1TrailRenderCommands(renderer, renderManager);
             return;
         }
 
@@ -238,15 +231,20 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
         renderer.drawFrameIndex(frame, x, y, false, false);
     }
 
-    private void appendSonic1TrailRenderCommands(PatternSpriteRenderer renderer) {
+    private void appendSonic1TrailRenderCommands(PatternSpriteRenderer renderer, ObjectRenderManager renderManager) {
+        if (trailTick < 0 || PowerUpDisplayOverride.active(tryServices())) return;
+        var trail = PowerUpSheet.find(renderManager, ObjectArtKeys.INVINCIBILITY_STARS);
         boolean hFlip = player.getDirection() == Direction.LEFT;
 
         for (int i = 0; i < STAR_COUNT; i++) {
-            int framesBehind = s1FramesBehindForStar(i, s1TrailPhase);
+            // ObjPowerup_ShowStars (Level/_Objects/Powerup/Main.asm:104-133) counts from
+            // the next write. Player history counts from the latest recorded position.
+            int framesBehind = s1FramesBehindForStar(i, trailTick) - 1;
             int starX = player.getCentreX(framesBehind);
             int starY = player.getCentreY(framesBehind);
-            int frameIndex = S1_ANIMATION_SEQUENCES[i][s1AnimationIndices[i]];
-
+            int[] frames = trail != null ? trail[i].frames() : S1_ANIMATION_SEQUENCES[i];
+            int ticks = trail != null ? trail[i].ticks() : S1_ANIMATION_SPEEDS[i];
+            int frameIndex = frames[(trailTick / ticks) % frames.length];
             renderer.drawFrameIndex(frameIndex, starX, starY, hFlip, false);
         }
     }

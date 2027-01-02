@@ -11,6 +11,8 @@ under the matching area heading; see the
 - In native widescreen, the game uses less temporary memory at the start of a
   level when it prepares objects at the sides of the screen. Thanks to Ralsei
   peluche for testing on the Galaxy Tab A7 Lite!
+- Fixed Sonic CD’s shield flashing the wrong pictures and the invincibility
+  stars flickering out. Thanks to SYM for reporting both.
 
 ## Mods
 

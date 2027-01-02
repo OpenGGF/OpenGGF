@@ -20,6 +20,7 @@ import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectSpriteSheet;
+import com.openggf.level.objects.PowerUpSheet;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
@@ -566,8 +567,11 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
 
     private void loadShieldArt(Sonic1ObjectArt art) {
         List<SpriteMappingFrame> shieldMappings = createShieldMappingsFromRom(art);
-        registerSheet(ObjectArtKeys.SHIELD, art.buildArtSheet(
-                Sonic1Constants.ART_NEM_SHIELD_ADDR, shieldMappings, 0, 1));
+        Pattern[] patterns = art.loadNemesisPatterns(Sonic1Constants.ART_NEM_SHIELD_ADDR);
+        if (patterns.length == 0) return;
+        // Ani_Shield (_anim/Shield and Invincibility.asm:5-13), including the blank picture.
+        registerSheet(ObjectArtKeys.SHIELD, new PowerUpSheet(patterns, shieldMappings, 0,
+                new SpriteAnimationScript(1, List.of(1, 0, 2, 0, 3, 0), SpriteAnimationEndAction.LOOP, 0)));
     }
 
     private List<SpriteMappingFrame> createShieldMappingsFromRom(Sonic1ObjectArt art) {
