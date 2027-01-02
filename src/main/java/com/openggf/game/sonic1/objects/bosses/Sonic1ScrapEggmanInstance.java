@@ -310,6 +310,8 @@ public class Sonic1ScrapEggmanInstance extends AbstractObjectInstance
                     // SEgg_Leap (_incObj/82, 83 SBZ Eggman Cutscene and Crumbling Floor.asm:113-153).
                     // The command to release the floor is the cutscene's resolution.
                     services().gameState().setBossDefeatConfirmedThisStep(true);
+                    // Nobody is beaten: the floor gives way and the fall ends the act.
+                    com.openggf.game.NativeGameStateOps.continueBossFight(services().gameState());
                     signalFalseFloor();
                     floorSignalled = true;
                     // Advance to post-laugh phase

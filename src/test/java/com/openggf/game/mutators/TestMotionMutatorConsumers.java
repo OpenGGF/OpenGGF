@@ -111,6 +111,18 @@ class TestMotionMutatorConsumers {
         assertEquals(List.of(3L), source.acknowledgements);
     }
 
+    @Test void bossFightsPauseMotionUntilTheBossIsBeaten() {
+        var player = player("sonic"); player.setAir(true);
+        source.policy(new PlayerMotionPolicy(PlayerMotionPolicy.Mode.HORIZONTAL_FORCE, 0x10));
+        gsm.setCurrentBossId(2);
+        runtime.beforeMovement(player);
+        assertEquals(0, player.getXSpeed());
+        gsm.setBossDefeatConfirmedThisStep(true);
+        assertEquals(2, gsm.getCurrentBossId(), "Sonic 2 keeps its boss ID after the win");
+        runtime.beforeMovement(player);
+        assertEquals(0x10, player.getXSpeed());
+    }
+
     @Test void tractionChangesActualCoastingAndDirectionalBrakingOnlyOnFreeGround() throws Exception {
         var player = player("sonic");
         source.policy(new PlayerMotionPolicy(PlayerMotionPolicy.Mode.TRACTION, 25));

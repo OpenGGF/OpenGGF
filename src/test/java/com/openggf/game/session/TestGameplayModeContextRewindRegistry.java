@@ -186,6 +186,7 @@ class TestGameplayModeContextRewindRegistry {
                 "gamestate",
                 "score-life-threshold",
                 "act-completion-signal",
+                "boss-fight-won",
                 "level-debug-placement",
                 com.openggf.game.internal.NativePauseRewindAccess.KEY,
                 "campaign-pause-continuation",
@@ -237,12 +238,12 @@ class TestGameplayModeContextRewindRegistry {
     }
 
     @Test
-    void exactlyTwentySixAtomicKeysAfterAttach() {
+    void exactlyTwentySevenAtomicKeysAfterAttach() {
         GameplayModeContext ctx = buildAttachedContext();
         RewindRegistry registry = ctx.getRewindRegistry();
         CompositeSnapshot snapshot = registry.capture();
-        assertEquals(26, snapshot.entries().keySet().size(),
-                "Expected exactly 26 atomic adapters, got: " + snapshot.entries().keySet());
+        assertEquals(27, snapshot.entries().keySet().size(),
+                "Expected exactly 27 atomic adapters, got: " + snapshot.entries().keySet());
     }
 
     @Test
@@ -495,7 +496,7 @@ class TestGameplayModeContextRewindRegistry {
         RewindRegistry second = ctx.getRewindRegistry();
         assertNotNull(second);
         assertNotSame(first, second, "Re-attach should produce a new RewindRegistry instance");
-        assertEquals(26, second.capture().entries().keySet().size());
+        assertEquals(27, second.capture().entries().keySet().size());
         assertTrue(second.capture().containsKey("campaign-pause-continuation"),
                 "reattachment must retain the pending campaign pause continuation");
         assertTrue(second.capture().containsKey("sonic2.race-swap"),"reattachment must retain the timer/request adapter");

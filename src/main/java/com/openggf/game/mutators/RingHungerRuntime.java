@@ -1,6 +1,7 @@
 package com.openggf.game.mutators;
 
 import com.openggf.game.GameStateManager;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.LevelState;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -80,7 +81,7 @@ public final class RingHungerRuntime implements RewindSnapshottable<RingHungerRu
     /** Whether the native game is holding the act's own clock or the player's control. */
     private static boolean held(AbstractPlayableSprite leader, LevelState level, GameStateManager game) {
         return leader == null || level == null || leader.getDead() || leader.isObjectControlled()
-                || level.isTimerPaused() || game != null && (game.isBossFightActive() || game.isEndOfLevelActive());
+                || level.isTimerPaused() || game != null && (NativeGameStateOps.isBossFightUndecided(game) || game.isEndOfLevelActive());
     }
 
     public Phase phase() { return phase; }
