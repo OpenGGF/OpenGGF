@@ -32671,6 +32671,38 @@
       "reviewed": false
     }
   },
+  "hub.chip.knuckles_intro": "ИНТРО KNUCKLES",
+  "@hub.chip.knuckles_intro": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "bb1ea71d79c0125077b3c73eee58d091f6cdf2eafc331c70fcf4d15c4f4bb80d",
+      "reviewed": false
+    }
+  },
+  "hub.chip.knuckles_intro_summary": "интро",
+  "@hub.chip.knuckles_intro_summary": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "ef0329f111d5d9f24abafb2425e9d26f9f5d86f870921ad6cadb63fdd1e51638",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_s3k_knuckles_intro.label": "Интро Knuckles",
+  "@settings.key.launch_s3k_knuckles_intro.label": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "7de0e67aac4fba597f89e9e719420d710277d7b2b2d6343f9c12a535e63531b4",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_s3k_knuckles_intro.help": "В новой игре без напарника Knuckles начинает у пальмы на Angel Island. Start — пропустить сцену.",
+  "@settings.key.launch_s3k_knuckles_intro.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "42555d2149dfee42dee0f6b9c5c8e01654290f57974b54ed897bdb1983a1a4e8",
+      "reviewed": false
+    }
+  },
   "launch.ui.options_caps": "ПАРАМЕТРЫ",
   "@launch.ui.options_caps": {
     "x-openggf": {
