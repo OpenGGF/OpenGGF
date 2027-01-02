@@ -134,7 +134,7 @@ class TestBossRushCartridges extends BossRushClassicRoute {
 
     /** The only way back up from these drops lies outside the entrance. */
     @ParameterizedTest
-    @CsvSource({"sonic,AIZ1", "knuckles,MGZ2K"})
+    @CsvSource({"sonic,AIZ1", "knuckles,MGZ2K", "sonic,SSZM", "tails,SSZM"})
     void aFallBelowTheEntranceStartsTheApproachAgain(String runner, String id) throws Exception {
         boot(false, List.of("s3k"));
         open(BossRushTestDriver.cartridges(runner, id).withPitStops("OFF"));
@@ -147,6 +147,21 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         advanceUntil(() -> driver.loads == 2, 300, "back at the entrance");
         assertEquals(List.of(x, y, lives, 0), List.of((int) player().getCentreX(), (int) player().getCentreY(),
                 loop.hostedRuns.hudLives(), loop.hostedRuns.hudTimeFrames()), "nothing lost");
+    }
+
+    /** The entrance wall must not pin the border beyond the room's right edge in a wide picture. */
+    @Test
+    void walkingBackScrollsTheActsRightEdgeOutOfAWidePicture() throws Exception {
+        screenWidth = 800;
+        boot(false, List.of("s3k"));
+        open(BossRushTestDriver.cartridges("sonic", "SSZM").withPitStops("OFF"));
+        int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+        var camera = GameServices.camera();
+        input.handleKeyEvent(left, GLFW_PRESS);
+        advanceUntil(() -> player().getCentreX() <= camera.getMinX() + 16, 120, "back at the entrance");
+        input.handleKeyEvent(left, GLFW_RELEASE);
+        assertEquals(0x1660 + 320, camera.getMaxX() + 320, "the room still ends here");
+        assertEquals(camera.getMaxX() + 320, camera.getX() + 800);
     }
 
     /** RunArea promises every other mod that the level owns its bounds without a fence. */

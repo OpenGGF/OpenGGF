@@ -100,6 +100,7 @@ final class HostedRunController {
     private RunEndReason leaveReason;
     private boolean actCompleteSeen;
     private static final int NATIVE_SCREEN = 320;
+    private static final int NATIVE_SCREEN_HEIGHT = 224;
     /** The launching scene asked for every entrance of this run to be closed behind the player. */
     private boolean closesEntrances;
     /** The entrance stays shut behind the player until this arrival's arena takes over. */
@@ -239,6 +240,11 @@ final class HostedRunController {
         if (runner != null && !runner.getDead()
                 && LevelFrameRuntimeAccess.belowEntrance(level, runner.getCentreX(), runner.getCentreY())) {
             retryRequested = true;
+            if (runner.getCentreY() > camera.getMaxY() + NATIVE_SCREEN_HEIGHT - 32) {
+                // The act plays on while it fades. Let the runner leave the picture without dying.
+                camera.setFrozen(true);
+                camera.setMaxY(runner.getCentreY());
+            }
             return;
         }
         // The ground before the bar belongs to the arrival until it has scrolled away.
@@ -252,8 +258,10 @@ final class HostedRunController {
             NativeViewportFraming.openEntrance(camera);
             return;
         }
+        // A wide picture may still scroll back until the act's right edge leaves it.
         int pictureLeft = approach.isPresent() ? limit
-                : Math.max(0, NativeViewportFraming.visibleLeft(limit, camera.getWidth()));
+                : Math.max(0, Math.min(NativeViewportFraming.visibleLeft(limit, camera.getWidth()),
+                        camera.getMaxX() + NATIVE_SCREEN - camera.getWidth()));
         if (!NativeViewportFraming.shutEntrance(camera, limit, pictureLeft)) return;
         if (!entranceFramed && camera.getX() < pictureLeft && runner != null) {
             // The load placed the camera under the act's opening bounds, which can end far behind the spawn.

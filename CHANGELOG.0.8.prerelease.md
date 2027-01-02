@@ -9,8 +9,9 @@ under the matching area heading; see the
 ## Gameplay and presentation
 
 - **Boss Rush:** you can no longer walk back into the level before a fight starts, on your first
-  try or after losing a life. If you drop into the cave before Angel Island 1, or the pit before
-  Knuckles' Marble Garden 2 fight, you start the approach again without losing anything.
+  try or after losing a life. If you drop into the cave before Angel Island 1, through the
+  collapsing bridge before Sky Sanctuary 2, or into the pit before Knuckles' Marble Garden 2
+  fight, you start the approach again without losing anything.
   Mushroom Hill's first fight also starts with the camera already on you.
   Thanks to Enixoy for reporting it!
 - The pipe under Eggman’s ship in **Star Light** now flashes with the ship when

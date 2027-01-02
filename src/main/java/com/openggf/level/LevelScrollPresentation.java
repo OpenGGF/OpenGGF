@@ -150,9 +150,7 @@ final class LevelScrollPresentation {
                 }
             }
         }
-        var bounds = LevelBoundsMaskGeometry.select(level, currentMaxX);
-        return bounds.minX() != camera.getMinX() ? bounds : new LevelBoundsMaskGeometry.Bounds(
-                com.openggf.camera.NativeViewportFraming.pictureMinX(camera), bounds.maxX());
+        return LevelBoundsMaskGeometry.select(level, currentMaxX);
     }
 
     static void advanceArenaMask(LevelManager level, LevelBoundsMaskTransition transition) {
