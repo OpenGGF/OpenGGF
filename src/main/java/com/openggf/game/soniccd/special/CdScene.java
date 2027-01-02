@@ -38,14 +38,14 @@ final class CdScene extends ModernScene<CdLookFrame> {
         colour("uYellow", 16 + 2);
         colour("uAmber", 16 + 3);
         colour("uRed", 16 + 4);
-        colour("uLamp", 16 + course.lamp);
+        colour("uLamp", 16 + course.ground.lamp);
         colour("uBlue", 4);
         colour("uNavy", 2);
         colour("uSkin", 10);
         colour("uShoes", 12);
         up[1] = forward[2] = 0;
         up[2] = 1;
-        surface = brush("cd/road.vert", "cd/road.frag");
+        surface = brush("cd/road.vert", "cd/road.frag", course.ground.variant());
         rehearse(true, surface, screen::draw);
     }
 

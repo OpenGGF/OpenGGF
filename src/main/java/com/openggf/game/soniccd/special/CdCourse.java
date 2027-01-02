@@ -14,11 +14,26 @@ final class CdCourse {
     // Also the fitting numbers in cd/fittings.glsl. Machines take the first seven.
     enum Part {
         STONE, RAIL, STAR, FAN, SPRING, DOOR, BOOSTER, LAUNCHER,
-        GRATE, SLOTS, DRAIN, LID, HALF_GRATE, JOINT, QUAY, SLOT, STRIPES;
+        GRATE, SLOTS, DRAIN, LID, HALF_GRATE, JOINT, QUAY, SLOT, STRIPES, ROLLERS, END, CHANNEL;
 
         boolean machine() { return this != STONE && ordinal() < GRATE.ordinal(); }
 
         int size() { return this == FAN || this == LAUNCHER ? 2 : 1; }
+    }
+
+    /** Track and rough ground share a palette. The ground selects the materials
+     * in surfaces.frag and road.frag when the display opens. */
+    enum Ground {
+        CONCRETE(10, 18), GRAVEL(14, 18);
+
+        final int lamp, grate;
+
+        Ground(int lamp, int grate) {
+            this.lamp = lamp;
+            this.grate = grate;
+        }
+
+        String variant() { return "STAGE_" + (ordinal() + 1); }
     }
 
     /** A quarter turn takes the artwork into the fitting's local coordinates. */
@@ -32,21 +47,13 @@ final class CdCourse {
     private final Cell[] cells = new Cell[MAP_STAMPS * MAP_STAMPS];
     final List<Machine> machines = new ArrayList<>();
     final CdLookMap.Cells map;
-    final int lamp;
+    final Ground ground;
 
     CdCourse(CdLookMap art, int stage) {
         // Both animations will run in the mesh. Read a known step even on a mid-game switch.
         map = art.at(0, 0);
-        lamp = 10;
-        fittings[18] = new Fitting(Part.GRATE, 0);
-        fittings[55] = new Fitting(Part.SLOTS, 1);
-        fittings[20] = new Fitting(Part.DRAIN, 0);
-        fittings[37] = new Fitting(Part.LID, 0);
-        fittings[39] = new Fitting(Part.HALF_GRATE, 2);
-        fittings[54] = new Fitting(Part.JOINT, 1);
-        fittings[47] = new Fitting(Part.QUAY, 3);
-        fittings[24] = new Fitting(Part.SLOT, 0);
-        fittings[10] = new Fitting(Part.STRIPES, 1);
+        ground = stage == 1 ? Ground.GRAVEL : Ground.CONCRETE;
+        fittings();
         for (int y = 0; y < MAP_STAMPS; y++) for (int x = 0; x < MAP_STAMPS; x++) {
             if (at(x, y) != null) continue;
             Cell cell = read(x, y);
@@ -62,6 +69,31 @@ final class CdCourse {
     }
 
     Cell at(int x, int y) { return cells[y * MAP_STAMPS + x]; }
+
+    private void fittings() {
+        fit(Part.GRATE, 0, ground.grate);
+        switch (ground) {
+            case CONCRETE -> {
+                fit(Part.SLOTS, 1, 55);
+                fit(Part.DRAIN, 0, 20);
+                fit(Part.LID, 0, 37);
+                fit(Part.HALF_GRATE, 2, 39);
+                fit(Part.JOINT, 1, 54);
+                fit(Part.QUAY, 3, 47);
+                fit(Part.SLOT, 0, 24);
+                fit(Part.STRIPES, 1, 10);
+            }
+            case GRAVEL -> {
+                fit(Part.ROLLERS, 0, 20);
+                fit(Part.END, 0, 21);
+                fit(Part.CHANNEL, 0, 22);
+            }
+        }
+    }
+
+    private void fit(Part part, int turn, int... stamps) {
+        for (int stamp : stamps) fittings[stamp] = new Fitting(part, turn);
+    }
 
     private Cell read(int x, int y) {
         int stamp = map.entry(x, y) >> 2 & 511, orientation = map.direction(x, y);

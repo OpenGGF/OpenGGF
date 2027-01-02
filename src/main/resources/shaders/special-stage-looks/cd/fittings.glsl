@@ -1,7 +1,7 @@
 // The fittings of CdCourse.Part. Dimensions are in map dots, measured from the
 // middle of the stamp, turned into the orientation in which its art was drawn.
 const int GRATE = 8, SLOTS = 9, DRAIN = 10, LID = 11, HALF_GRATE = 12,
-          JOINT = 13, QUAY = 14, SLOT = 15, STRIPES = 16;
+          JOINT = 13, QUAY = 14, SLOT = 15, STRIPES = 16, ROLLERS = 17, END = 18, CHANNEL = 19;
 
 float rounded(vec2 p, vec2 extent, float radius)
 {
@@ -63,6 +63,28 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
     vec2 run = turn(slope * flip, angle & 3);
     vec2 sun = turn(SUN.xy / SUN.z * flip, angle & 3);
     mediump vec3 steel = mix(lin(uStone), vec3(0.33, 0.34, 0.36), 0.54) * (1.0 + 0.22 * chip);
+#ifdef STAGE_2
+    if (kind == END || kind == CHANNEL) {
+        // A narrow blue trough below a rolled steel lip. The straight
+        // pieces meet the rounded ends without an edge across the trough.
+        vec2 off = c - vec2(0.0, kind == END ? 21.0 : 0.0);
+        vec2 size = vec2(6.6, 32.0);
+        float d = rounded(off, size, 6.6);
+        colour = mix(colour, steel * (0.55 + 0.52 * sign(off.x) * sun.x), cover(1.6 - d, pixel));
+        cut(colour, off, size, 6.6, 2.2 * low, 0.55, run, sun, vec3(0.012, 0.048, 0.88));
+        colour += vec3(0.008, 0.034, 0.22) * cover(-1.0 - d, pixel);
+    } else if (kind == ROLLERS) {
+        // Two long bevels between the four treads down either side.
+        vec2 off = vec2(abs(c.x), c.y);
+        bool tread = off.x > 8.0;
+        if (tread) off.y = mod(off.y + 4.0, 8.0) - 4.0;
+        off.x -= tread ? 12.0 : 4.5;
+        vec2 size = vec2(3.2, tread ? 3.2 : 15.0);
+        float d = rounded(off, size, tread ? 0.8 : 2.7);
+        mediump float light = 0.72 + 0.39 * smoothstep(-3.2, 1.6, off.x * sign(c.x) * sun.x);
+        colour = mix(vec3(0.03, 0.034, 0.048), steel * light, cover(-d, pixel));
+        colour += 0.29 * cover(0.54 - abs(d + 0.9), pixel) * smoothstep(0.0, 1.6, -off.y);
+#else
     if (kind == SLOTS) {
         cut(colour, vec2(mod(c.x, 8.0) - 4.0, c.y), vec2(2.35, 13.2), 1.6, 2.8 * low,
                 0.8, run, sun, mix(lin(uShade), vec3(0.085), 0.25) * (0.9 + 0.3 * chip));
@@ -98,6 +120,7 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
         float d = min(brace, bolt);
         colour *= 1.0 - 0.65 * exp(-max(0.0, d) * 1.5);
         colour = mix(colour, steel * (0.76 + 0.48 * smoothstep(-1.45, -0.2, d)), cover(-d, pixel));
+#endif
     } else if (kind == GRATE) {
         grate(colour, c, vec2(14.4), run, low, chip);
     } else if (kind == HALF_GRATE) {

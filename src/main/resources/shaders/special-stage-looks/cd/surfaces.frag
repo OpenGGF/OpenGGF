@@ -42,6 +42,19 @@ vec4 stone(vec2 uv)
     return surface(0.5 + 0.55 * chip + 0.24 * sand - 0.32 * pit, 0.6 + 0.10 * chip + 0.08 * sand - 0.45 * pit, 9.0);
 }
 
+#ifdef STAGE_2
+// A rounded crown per stone. The shallows between the stones stay dark.
+vec4 gravel(vec2 uv)
+{
+    vec3 pebble = grainsAt(uv, 38.0);
+    float edge = max(0.0, 1.0 - 1.8 * (pebble.y - pebble.x));
+    float dome = sqrt(1.0 - edge * edge);
+    float grit = noiseAt(uv, 210.0) - 0.5;
+    float high = dome * (0.45 + 0.55 * pebble.z) + 0.10 * grit;
+    float tone = (0.24 + 0.76 * dome) * (0.56 + 0.51 * pebble.z) + 0.13 * grit;
+    return surface(tone, high, 7.0);
+}
+#else
 vec4 turf(vec2 uv)
 {
     // Lean together in clumps. Inside a clump each blade bends and tapers to
@@ -66,6 +79,7 @@ vec4 turf(vec2 uv)
     }
     return surface(light, high, 4.5);
 }
+#endif
 
 vec4 pool(vec2 uv)
 {
@@ -83,7 +97,13 @@ float flecks(vec2 uv, vec2 period)
 void main()
 {
     vec2 at = gl_FragCoord.xy, uv = fract((mod(at, 576.0) - 32.0) / 512.0);
-    if (at.y < 576.0) outColour = at.x < 576.0 ? stone(uv) : turf(uv);
+    if (at.y < 576.0) {
+#ifdef STAGE_2
+        outColour = at.x < 576.0 ? stone(uv) : gravel(uv);
+#else
+        outColour = at.x < 576.0 ? stone(uv) : turf(uv);
+#endif
+    }
     else if (at.x < 576.0) outColour = pool(uv);
     else {
         float scrape = max(flecks(uv, vec2(36, 6)), flecks(uv, vec2(6, 36)));

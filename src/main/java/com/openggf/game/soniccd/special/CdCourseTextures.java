@@ -20,7 +20,7 @@ final class CdCourseTextures implements LookKit.Resource {
         try (var a = new LookKit.Canvas(false); var b = new LookKit.Canvas(false);
              var edge = new LookKit.Program("common/fullscreen.vert", "cd/edges.frag");
              var colour = new LookKit.Program("common/fullscreen.vert", "cd/natural.frag");
-             var grains = new LookKit.Program("common/fullscreen.vert", "cd/surfaces.frag")) {
+             var grains = new LookKit.Program("common/fullscreen.vert", "cd/surfaces.frag", course.ground.variant())) {
             grid = texture(MAP_STAMPS, MAP_STAMPS * 2, atlas.grid, GL_NEAREST);
             distant = texture(CdCourseAtlas.FAR, CdCourseAtlas.FAR, atlas.distant, GL_LINEAR);
             mipmaps();

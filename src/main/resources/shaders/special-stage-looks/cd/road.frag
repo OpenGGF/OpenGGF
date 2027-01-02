@@ -65,6 +65,9 @@ const int ROAD = 0, TOP = 1, SIDE = 2, WALL = 3, POOL = 4;
 int trace(vec2 floorAt, vec2 ray, float low, out vec2 p, out float z, out vec4 shape)
 {
     float travel = 1.0 / length(ray);
+#ifdef STAGE_2
+    vec4 at = field(floorAt, false);
+#else
     z = KERB * low;
     p = floorAt - ray * z;
     shape = field(p, false);
@@ -86,9 +89,13 @@ int trace(vec2 floorAt, vec2 ray, float low, out vec2 p, out float z, out vec4 s
         shape = field(p, false);
         return SIDE;
     }
+#endif
     p = floorAt;
     z = 0.0;
     shape = at;
+#ifdef STAGE_2
+    if (shape.b < 0.0) return TOP;
+#endif
     if (shape.g >= 0.0) return ROAD;
     for (int i = 0; i < 7; ++i) {
         float step_ = max(0.03, -shape.g) * travel;
@@ -147,6 +154,28 @@ mediump vec3 painted(vec2 p, vec2 ray, vec4 shape, float low, vec3 view)
     return colour;
 }
 
+#ifdef STAGE_2
+// The gravel bed is a little below the concrete. Its edge can hide the
+// first pebbles and casts a short shadow even where the bed is level.
+mediump vec3 gravel(vec2 p, vec2 ray, float bank, float low)
+{
+    vec2 sink = ray * (1.1 * low);
+    mediump vec4 pebble = grain(ROUGH, p + sink * 0.5, 64.0);
+    vec2 bed = p + sink * (1.0 - pebble.a * detail);
+    pebble = grain(ROUGH, bed, 64.0);
+    mediump vec3 own = lin(textureLod(uNatural, p / 4096.0, 0.0).rgb);
+    mediump float tone = mix(0.64, pebble.r, detail);
+    mediump vec3 n = normalize(vec3((pebble.gb - 0.5) * 2.3 * detail, 1.0));
+    mediump float edge = smoothstep(0.0, 3.0, bank);
+    mediump vec3 pebbles = own * mix(vec3(0.20, 0.22, 0.20), vec3(2.42, 2.33, 2.09), tone * tone);
+    pebbles *= (0.43 + 0.98 * max(0.0, dot(n, SUN))) * (0.62 + 0.38 * edge);
+    if (bank < 3.0) {
+        float side = field(bed, false).b;
+        pebbles = mix(pebbles, lin(uShade) * 0.42, cover(side, pixel));
+    }
+    return pebbles;
+}
+#else
 mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
 {
     mediump vec3 own = lin(textureLod(uNatural, p / 4096.0, 0.0).rgb);
@@ -163,11 +192,11 @@ mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
     mediump vec3 turf = vec3(0.0);
     mediump float grass = 0.0;
     if (shape.b < 2.1 + pixel) {
-        mediump vec4 blade = grain(TURF, p, 64.0);
+        mediump vec4 blade = grain(ROUGH, p, 64.0);
         vec2 lift = ray * 2.2 * low * detail;
-        blade = grain(TURF, p - lift * (blade.a - 0.15), 64.0);
+        blade = grain(ROUGH, p - lift * (blade.a - 0.15), 64.0);
 #ifndef PHONE
-        blade = grain(TURF, p - lift * (blade.a - 0.15), 64.0);
+        blade = grain(ROUGH, p - lift * (blade.a - 0.15), 64.0);
 #endif
         grass = cover((blade.a - 0.35) * 2.4 * detail - shape.b, pixel);
         mediump float tip = mix(0.62, blade.r, detail);
@@ -187,6 +216,7 @@ mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
     kerb *= 1.0 - 0.48 * cover(0.18 - joint, max(pixel, 0.3)) * detail;
     return mix(kerb * (0.34 + 0.94 * max(0.0, dot(n, SUN))), turf, grass);
 }
+#endif
 
 mediump vec3 quay(vec2 p, float z, float low, vec3 view)
 {
@@ -225,7 +255,14 @@ mediump vec3 pool(vec2 p, vec2 ray, float bank, float low, vec3 view)
     net *= 0.55 + 0.75 * grain(WAVES, dive.yx - 0.69 * uTime, 53.0).r;
 #endif
     mediump vec3 own = lin(textureLod(uNatural, p / 4096.0, 0.0).rgb);
+#ifdef STAGE_2
+    // The wide, deep channels have a dark bottom. Reflected clouds
+    // and a little green light from the rails move over it.
+    mediump vec3 bottom = own * (0.55 + 0.37 * net * detail);
+    bottom += vec3(0.003, 0.014, 0.22) * smoothstep(0.0, 14.0 * low + 1.0, bank);
+#else
     mediump vec3 bottom = own * (0.41 + 2.45 * mix(0.18, net, detail)) * mix(0.4, 1.0, smoothstep(0.0, 14.0 * low + 1.0, bank));
+#endif
     vec3 n = normalize(vec3(swell * 0.22, 1.0)), r = reflect(view, n);
     mediump float fresnel = pow(1.0 - clamp(dot(-view, n), 0.0, 1.0), 5.0);
     mediump vec3 sky = overhead(r, 0.48);
@@ -261,8 +298,7 @@ void main()
     vec2 floorAt = uEye.xy + uEye.z * ray;
     // Near water sees the bottom. Far water sees the sky. At the map edge,
     // keep looking straight into the same sea, which extends to the horizon.
-    if (any(lessThan(floorAt, vec2(0.0))) || any(greaterThanEqual(floorAt, vec2(4096.0)))
-            || texelFetch(uGrid, ivec2(floorAt / 32.0) + ivec2(0, 128), 0).a == 0.0) {
+    if (any(lessThan(floorAt, vec2(0.0))) || any(greaterThanEqual(floorAt, vec2(4096.0)))) {
         outColour = vec4(textureLod(uReflection, vScreen, 0.0).rgb, 0.0);
         return;
     }
@@ -283,7 +319,11 @@ void main()
         if (part == ROAD) colour = painted(p, ray, shape, low, view);
         else if (part == POOL) colour = pool(p, ray, -shape.g, low, view);
         else if (part == WALL) colour = quay(p, z, low, view);
+#ifdef STAGE_2
+        else colour = gravel(p, ray, -shape.b, low);
+#else
         else colour = raised(part, p, ray, shape, z, low);
+#endif
         if (part != POOL && shape.a >= -0.5) {
             float nearMetal = max(0.0, shape.a) / low;
             mediump float light = max(0.0, exp(-nearMetal / 5.0) - 0.08);

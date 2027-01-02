@@ -23,7 +23,7 @@ final class CdCourseAtlas {
     static final int COLUMNS = 32;
     private static final int AREA = STAMP_EDGE * STAMP_EDGE;
     // Each group of four bits becomes four signed distances in cd/edges.frag.
-    private static final int HIGH = 1, WATER = 2, GRASS = 4, METAL = 8;
+    private static final int HIGH = 1, WATER = 2, ROUGH = 4, METAL = 8;
     private static final int WHITE = 1, YELLOW = 2, GROOVE = 4, SHADOW = 8;
     private final List<byte[]> masks = new ArrayList<>();
     private final Map<ByteBuffer, Integer> numbers = new HashMap<>();
@@ -35,7 +35,7 @@ final class CdCourseAtlas {
     // Upper half locates the two outline tiles, lower half the fitting, its turn and the stamp type.
     final byte[] grid = new byte[MAP_STAMPS * MAP_STAMPS * 8];
     final Shore shore = new Shore();
-    // One texel per 4x4 square. RGB averages light, A says how much is water or turf.
+    // One texel per 4x4 square. RGB averages light, A says how much is water or rough ground.
     static final int FAR = MAP_PIXELS / 4;
     final byte[] distant = new byte[FAR * FAR * 4];
 
@@ -62,7 +62,6 @@ final class CdCourseAtlas {
             grid[at] = (byte) cell.part().ordinal();
             grid[at + 1] = (byte) cell.turn();
             grid[at + 2] = (byte) course.map.type(x, y);
-            grid[at + 3] = (byte) (s.visible ? 255 : 0);
             for (int line = 0; line < 8; line++) {
                 System.arraycopy(s.colours, line * 32, distant, ((y * 8 + line) * FAR + x * 8) * 4, 32);
             }
@@ -137,32 +136,49 @@ final class CdCourseAtlas {
         return new LookImage(0, width, height, 0, 0, pixels);
     }
 
-    private record Stamp(int relief, int paint, byte[] colours, boolean visible) {}
+    private record Stamp(int relief, int paint, byte[] colours) {}
 
     private Stamp stamp(int x, int y, Part part) {
         int type = course.map.type(x, y);
         byte[] dots = new byte[AREA], relief = new byte[AREA], paint = new byte[AREA];
-        boolean band = false, field = type == 4, visible = false;
+        boolean band = false, field = type == 4, visible = false, bank = type == 3;
+        boolean grit = course.ground == CdCourse.Ground.GRAVEL;
         for (int i = 0; i < AREA; i++) {
             int c = course.map.colourAt(x * 32 + i % 32, y * 32 + i / 32);
             dots[i] = (byte) c;
-            // Blank stamps show the open sea in the picture of the reflections.
+            // Blank stamps carry the water on across the open sea.
             visible |= c != 0;
             band |= c == 2 || c == 3;
             field |= c >= 13;
+            bank |= c == 0 || c == 8 || c >= 9;
+            grit &= c >= 5 && c <= 7;
         }
         boolean kerb = band && part == Part.STONE;
+        // Here the plain grey squares are shadow, the dithered ones gravel.
+        int stamp = course.map.entry(x, y) >> 2 & 511;
+        grit &= type == 4 || stamp == 15 || stamp >= 42 && stamp <= 62;
         for (int i = 0; i < AREA; i++) {
             int c = dots[i];
             if (part.machine()) {
                 relief[i] = METAL;
             } else if (part == Part.STONE) {
+                if (course.ground == CdCourse.Ground.GRAVEL) {
+                    if (grit && gravel(dots, i)) {
+                        relief[i] = ROUGH;
+                    } else if (c == 0 || c >= 9 || c == 8 && !band) {
+                        relief[i] = WATER;
+                    } else if (c == 1 && !bank) paint[i] = WHITE;
+                    else if (c == 2 || c == 3) paint[i] = YELLOW;
+                    else if (c == 8 || c == 7 && !bank && !grit) paint[i] = GROOVE;
+                    if (c == 3 || c == 6) paint[i] |= SHADOW;
+                    continue;
+                }
                 // A dither or sparkle belongs to the material around it. The thin
                 // black and white outlines either side of a kerb are its bevel.
                 boolean turf = c >= 13 || c == 8 && field && (!band || beside(dots, i, 13, 15));
                 boolean pool = type == 3 && c != 5 && c != 6 || c >= 9 && c <= 12
                         || c == 8 && !kerb && beside(dots, i, 9, 12);
-                if (turf) relief[i] = HIGH | GRASS;
+                if (turf) relief[i] = HIGH | ROUGH;
                 else if (pool) relief[i] = WATER;
                 else if (kerb && (c == 2 || c == 3)) relief[i] = HIGH;
                 else if (!kerb && c == 1) paint[i] = WHITE;
@@ -172,7 +188,24 @@ final class CdCourseAtlas {
             }
         }
         if (!visible) Arrays.fill(relief, (byte) WATER);
-        return new Stamp(mask(relief), mask(paint), reduce(part, dots, relief, paint), visible);
+        return new Stamp(mask(relief), mask(paint), reduce(part, dots, relief, paint));
+    }
+
+    // A gravel patch can begin several stamps before the centre is rough to run on.
+    // Dither among the three greys traces the bed, even through a painted shadow.
+    // On a solid shadow boundary only one pair per line changes colour.
+    private static boolean gravel(byte[] dots, int i) {
+        int x = i % 32, y = i / 32;
+        int left = Math.clamp(x - 2, 0, 27), top = Math.clamp(y - 2, 0, 27);
+        int changes = 0;
+        for (int v = top; v < top + 5; v++) {
+            for (int u = left; u < left + 5; u++) {
+                int k = v * 32 + u;
+                if (u > left && dots[k - 1] != dots[k]) changes++;
+                if (v > top && dots[k - 32] != dots[k]) changes++;
+            }
+        }
+        return changes >= 9;
     }
 
     private static boolean beside(byte[] dots, int i, int low, int high) {
@@ -193,13 +226,14 @@ final class CdCourseAtlas {
         float[] sum = new float[result.length];
         for (int i = 0; i < AREA; i++) {
             int k = (i / 128 * 8 + i % 32 / 4) * 4, c = dots[i];
-            boolean natural = (relief[i] & (WATER | GRASS)) != 0;
+            boolean natural = (relief[i] & (WATER | ROUGH)) != 0;
             float scale = 1;
             if (natural) {
-                // Preserve the amount of water through all the mip levels. Turf
+                // Preserve the amount of water through all the mip levels. Rough ground
                 // uses the bottom 15 values, below a single dot of water (16).
                 sum[k + 3] += relief[i] == WATER ? 1 : 1f / 17;
                 scale = relief[i] == WATER ? 0.76f : 0.92f;
+                if (course.ground == CdCourse.Ground.GRAVEL && relief[i] == WATER && (c == 0 || c == 8)) c = 9;
             } else if (part == Part.STONE) {
                 if ((paint[i] & WHITE) != 0) scale = 0.75f;
                 else if ((paint[i] & GROOVE) != 0) scale = 0.65f;
@@ -209,7 +243,7 @@ final class CdCourseAtlas {
                 c = 1;
                 scale = 0.18f;
             } else if (part.machine()) {
-                scale = c == course.lamp ? 1.5f : c == 4 ? 0.76f : 0.58f;
+                scale = c == course.ground.lamp ? 1.5f : c == 4 ? 0.76f : 0.58f;
             } else {
                 scale = c == 8 ? 0.10f : 0.88f;
             }

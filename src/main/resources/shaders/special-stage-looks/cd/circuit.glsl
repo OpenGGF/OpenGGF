@@ -18,7 +18,7 @@ vec2 turn(vec2 p, int quarter)
     return vec2(p.y, -p.x);
 }
 
-const vec2 CAST = vec2(0, 0), TURF = vec2(1, 0), WAVES = vec2(0, 1), STAIN = vec2(1, 1);
+const vec2 CAST = vec2(0, 0), ROUGH = vec2(1, 0), WAVES = vec2(0, 1), STAIN = vec2(1, 1);
 vec2 surfaceUV(vec2 tile, vec2 p)
 {
     return tile * 0.5 + (32.0 + 512.0 * fract(p)) / 1152.0;
