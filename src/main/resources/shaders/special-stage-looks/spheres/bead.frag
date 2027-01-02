@@ -7,14 +7,16 @@ flat in vec3 vCentre;
 flat in vec4 vStands;
 flat in vec3 vSize;
 flat in float vStays;
-flat in vec4 vGlow;
-out vec4 outColour;
+flat in mediump vec4 vGlow;
+out mediump vec4 outColour;
 
 void main()
 {
     bool glows = vDetail.x < 3.0;
     vec2 p = vPart * (glows ? 2.8 : 1.12);
-    float r = length(p), w = max(0.001, fwidth(p.x)), covered = cover(1.0 - r, w);
+    float r = length(p), w = max(0.001, fwidth(p.x));
+    precision mediump float;
+    float covered = cover(1.0 - r, w);
     vec4 c = vec4(0.0);
     // A few pixels more than we need, because orb() compares neighbours.
     if (r < 1.0 + 3.0 * w) {

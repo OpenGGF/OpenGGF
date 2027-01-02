@@ -1,12 +1,13 @@
 package com.openggf.game.sonic2.specialstage.look.modern;
 
+import com.openggf.game.sonic2.specialstage.look.HalfpipePath;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
 import com.openggf.game.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.modern.Brush;
 import com.openggf.game.specialstage.look.modern.Copies;
 import com.openggf.game.specialstage.look.modern.Floats;
 
 import java.io.IOException;
-import java.util.List;
 
 import static com.openggf.game.sonic2.specialstage.look.modern.Scene.AHEAD;
 import static com.openggf.game.sonic2.specialstage.look.modern.Scene.BEHIND;
@@ -15,7 +16,7 @@ import static com.openggf.game.sonic2.specialstage.look.modern.Scene.PER_PICTURE
 import static com.openggf.platform.gl.GL.*;
 
 /** The pipe with its hoops and rails, and the arches of lamps over it. */
-final class Track implements AutoCloseable {
+final class Track {
     /** Engraved diamonds to a picture of track, as in pipe.frag. */
     private static final double CUT = 0.5;
     /** How far off, in pictures, hoops still stand out from the pipe, and how far off a bracket can be made out. */
@@ -34,19 +35,19 @@ final class Track implements AutoCloseable {
 
     Track(Scene scene) throws IOException {
         this.scene = scene;
-        pipe = scene.brush("pipe", "pipe");
-        rail = scene.brush("rail", "rail");
-        metal = scene.brush("metal", "metal");
-        lamp = scene.brush("lamp", "lamp");
+        pipe = scene.brush("halfpipe/pipe.vert", "halfpipe/pipe.frag");
+        rail = scene.brush("halfpipe/rail.vert", "halfpipe/rail.frag");
+        metal = scene.brush("halfpipe/metal.vert", "halfpipe/metal.frag");
+        lamp = scene.brush("halfpipe/lamp.vert", "halfpipe/lamp.frag");
         float[] shape = Shapes.pipe(BEHIND, AHEAD, PER_PICTURE);
         row = shape.length / 4 / ((BEHIND + AHEAD) * PER_PICTURE);
-        pipeMesh = new LookKit.Mesh(4).vertices(shape);
+        pipeMesh = scene.keep(new LookKit.Mesh(4)).vertices(shape);
         // Each has room for about twice as many as the seven stages ever show at once.
-        hoops = new Copies(new int[] {3}, Shapes.hoop(), new int[] {2}, 16);
-        rails = new Copies(new int[] {3, 2}, Shapes.rail(12, 16), new int[] {3}, 40);
-        brackets = new Copies(new int[] {3, 3}, Shapes.bracket(), new int[] {2}, 48);
-        arches = new Copies(new int[] {3, 3}, Shapes.arch(36, 6), new int[] {2}, 24);
-        lamps = new Copies(new int[] {2}, Shapes.disc(32), new int[] {4}, 160);
+        hoops = scene.keep(new Copies(new int[] {3}, Shapes.hoop(), new int[] {2}, 16));
+        rails = scene.keep(new Copies(new int[] {3, 2}, Shapes.rail(12, 16), new int[] {3}, 40));
+        brackets = scene.keep(new Copies(new int[] {3, 3}, Shapes.bracket(), new int[] {2}, 48));
+        arches = scene.keep(new Copies(new int[] {3, 3}, Shapes.arch(36, 6), new int[] {2}, 24));
+        lamps = scene.keep(new Copies(new int[] {2}, Shapes.disc(32), new int[] {4}, 160));
         scene.rehearse(true, pipe, () -> {
             pipe.program.set("uHoops", 0);
             pipeMesh.draw(GL_TRIANGLE_STRIP, 0, 4);
@@ -60,7 +61,7 @@ final class Track implements AutoCloseable {
 
     /** The pipe and all that lies on it, either the solid part or, for {@link Scene#last}, the stretch that comes out of the night. */
     void draw() {
-        Path path = scene.path;
+        HalfpipePath path = scene.path;
         double base = scene.base;
         list.clear();
         if (!scene.last) {
@@ -110,7 +111,7 @@ final class Track implements AutoCloseable {
     }
 
     private void arches() {
-        Path path = scene.path;
+        HalfpipePath path = scene.path;
         list.clear();
         fittings.clear();
         for (int h = path.hoopFrom(scene.base + AHEAD) - 1; h >= 0 && path.hoops[h] - scene.frame.s >= 0.25; h--) {
@@ -132,10 +133,5 @@ final class Track implements AutoCloseable {
         if (!scene.last) scene.solid();
         program.set("uHalo", 0f).set("uGrow", 1f);
         lamps.draw(GL_TRIANGLE_STRIP);
-    }
-
-    @Override public void close() {
-        pipeMesh.close();
-        for (Copies each : List.of(hoops, rails, brackets, arches, lamps)) each.close();
     }
 }

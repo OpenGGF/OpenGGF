@@ -1,6 +1,7 @@
 #ifndef RAW_COLOURS
 #include "common/fade.glsl"
 #endif
+#include "common/crisp.glsl"
 uniform sampler2D uAtlas;    // palette entries
 uniform sampler2D uPalette;  // 256 colours
 in vec2 vTexel;
@@ -26,11 +27,9 @@ vec4 texelColour(ivec2 at)
 
 void main()
 {
-    // Crisp pixels with edges exactly one screen pixel soft, at any size.
-    vec2 scale = max(fwidth(vTexel), vec2(1e-4));
-    vec2 base = floor(vTexel - 0.5);
-    vec2 blend = clamp((vTexel - 0.5 - base - 0.5) / scale + 0.5, 0.0, 1.0);
-    ivec2 at = ivec2(base);
+    vec2 first, blend;
+    dotsAt(vTexel, max(fwidth(vTexel), vec2(1e-4)), first, blend);
+    ivec2 at = ivec2(first);
 #ifdef RAW_COLOURS
     at += ivec2(vRect.xy);
 #endif

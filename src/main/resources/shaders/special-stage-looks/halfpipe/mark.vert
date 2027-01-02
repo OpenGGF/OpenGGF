@@ -1,4 +1,4 @@
-#include "modern/track.glsl"
+#include "halfpipe/track.glsl"
 layout(location = 0) in vec2 aCorner;  // -1..1
 layout(location = 1) in vec4 aPlace;   // degrees, half width in degrees, s, half length in pictures
 layout(location = 2) in vec4 aLook;    // colour, strength

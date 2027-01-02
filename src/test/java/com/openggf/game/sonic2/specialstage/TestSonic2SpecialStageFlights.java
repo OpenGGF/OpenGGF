@@ -1,6 +1,8 @@
 package com.openggf.game.sonic2.specialstage;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.HashMap;
 import java.util.List;
@@ -20,7 +22,7 @@ class TestSonic2SpecialStageFlights {
         for (int update = 0; update <= 120; update++) {
             flights.follow(letter(update), update);
             boolean beyond = update > LAST && update <= LAST + 64;
-            assertEquals(beyond ? List.of(at(update)) : List.of(), flights.now().stream().map(RenderState::x).toList(), "update " + update);
+            assertEquals(beyond ? List.of(at(update)) : List.of(), flights.at(update).stream().map(RenderState::x).toList(), "update " + update);
         }
     }
 
@@ -29,7 +31,7 @@ class TestSonic2SpecialStageFlights {
         var flights = new Sonic2SpecialStageFlights();
         for (int update = 0; update <= 60; update++) {
             flights.follow(update <= 20 ? letter(update) : List.of(), update);
-            assertEquals(List.of(), flights.now(), "update " + update);
+            assertEquals(List.of(), flights.at(update), "update " + update);
         }
     }
 
@@ -43,7 +45,7 @@ class TestSonic2SpecialStageFlights {
             boolean here = x >= 0 && x < 256;
             flights.follow(here ? List.of(state(Kind.SPILLED_RING, (int) x, (int) Math.floor(y))) : List.of(), update);
             if (!here) {
-                var flying = flights.now();
+                var flying = flights.at(update);
                 assertEquals(1, flying.size());
                 assertEquals((int) x, flying.getFirst().x());
                 assertTrue(Math.abs(flying.getFirst().y() - y) <= ++out, "update " + update + ": " + flying.getFirst().y() + " for " + y);
@@ -56,21 +58,25 @@ class TestSonic2SpecialStageFlights {
         throw new AssertionError("the ring never left");
     }
 
-    @Test
-    void aRewindPutsEveryFlightBackWhereItWas() {
-        var flights = new Sonic2SpecialStageFlights();
-        Map<Integer, List<RenderState>> first = new HashMap<>();
-        for (int update = 0; update <= 70; update++) {
-            flights.follow(letter(update), update);
-            first.put(update, flights.now());
-        }
-        for (int back : new int[] {60, 45, LAST + 1, LAST, 30}) {
-            flights.follow(letter(back), back);
-            assertEquals(first.get(back), flights.now(), "back at update " + back);
-        }
-        for (int update = 31; update <= 70; update++) {
-            flights.follow(letter(update), update);
-            assertEquals(first.get(update), flights.now(), "update " + update + " again");
+    /** A display may look at the stage again where a rewind stops, or draw it as it was without doing so. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aRewindPutsEveryFlightBackWhereItWas(boolean looksAgain) {
+        for (int from : new int[] {60, 45, LAST + 2, LAST + 1, LAST, LAST - 1, 30}) {
+            var flights = new Sonic2SpecialStageFlights();
+            Map<Integer, List<RenderState>> first = new HashMap<>();
+            for (int update = 0; update <= 70; update++) {
+                flights.follow(letter(update), update);
+                first.put(update, flights.at(update));
+            }
+            for (int back = 69; back >= from; back--) {
+                if (looksAgain) flights.follow(letter(back), back);
+                assertEquals(first.get(back), flights.at(back), "back at update " + back);
+            }
+            for (int update = from + 1; update <= 70; update++) {
+                flights.follow(letter(update), update);
+                assertEquals(first.get(update), flights.at(update), "update " + update + " again, from " + from);
+            }
         }
     }
 
@@ -80,7 +86,7 @@ class TestSonic2SpecialStageFlights {
         for (int update = 0; update <= 70; update++) flights.follow(letter(update), update);
         for (int update = 30; update <= 70; update++) {
             flights.follow(update <= 35 ? letter(update) : List.of(), update);
-            assertEquals(List.of(), flights.now(), "update " + update);
+            assertEquals(List.of(), flights.at(update), "update " + update);
         }
     }
 

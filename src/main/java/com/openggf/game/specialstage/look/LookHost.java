@@ -24,13 +24,15 @@ import static com.openggf.platform.gl.GL.*;
  * Presents one display at a time. The last one stays up while another thread opens a new painter, and for that one's
  * first picture. All three resolutions share one painter. Only a game knows how to read a frame or the pictures behind it.
  */
-public abstract class LookHost<F extends LookFrame> {
+public abstract class LookHost<F extends LookFrame, M extends LookMotion<?>> {
     /**
      * Lines of a modern scene on a phone. Most screens have more, but those are too fine to make out, and every one costs time,
      * charge and heat. A hot phone runs its chip at half the speed and less.
      */
     private static final int PHONE_LINES = 720;
 
+    /** What to show between two updates of the stage. */
+    protected final M motion;
     private final float pixelAspect;
     private final List<Painter> painters = new ArrayList<>();
     private final Map<String, Display> displays = new HashMap<>();
@@ -41,13 +43,15 @@ public abstract class LookHost<F extends LookFrame> {
     private Display shown;
     private double shownAt;
     /** On the slowest devices a picture stays for two turns of the screen. This is the picture, whose it is, and since when. */
-    private final LookKit.Canvas kept = new LookKit.Canvas(false);
+    private LookKit.Canvas kept = new LookKit.Canvas(false);
     private Display keptFrom;
     private double keptAt;
     private int hiddenPictures;
     private boolean following;
 
-    protected LookHost(float pixelAspect, int lines, Supplier<StageLook<F>> plain, Supplier<StageLook<F>> modern) {
+    /** @param lines how many the ROM's own picture of the ground has */
+    protected LookHost(M motion, float pixelAspect, int lines, Supplier<StageLook<F>> plain, Supplier<StageLook<F>> modern) {
+        this.motion = motion;
         this.pixelAspect = pixelAspect;
         Painter shared = new Painter(plain), other = new Painter(modern);
         painters.addAll(List.of(shared, other));
@@ -118,6 +122,15 @@ public abstract class LookHost<F extends LookFrame> {
         clock = live ? System::nanoTime : nanoseconds;
     }
 
+    /** Hold the picture still while play is paused. */
+    public final void paused(boolean paused) {
+        motion.paused(paused);
+    }
+
+    protected final boolean paused() {
+        return motion.paused;
+    }
+
     /** Whether the player has chosen anything but the original. */
     public final boolean smooth() {
         return chosen() != null;
@@ -165,24 +178,27 @@ public abstract class LookHost<F extends LookFrame> {
     /** Draws the stage and returns true, or returns false when the original should. */
     protected final boolean draw(GraphicsManager graphics, boolean visible, int width) {
         if (!canDraw(graphics)) return false;
+        double now = now();
         if (!following && !smooth()) return false;
         Object context = GL.getCapabilities();
         if (lookContext != context) {
             painters.forEach(Painter::forget);
-            shown = null;
+            kept = new LookKit.Canvas(false);
+            shown = keptFrom = null;
         }
         lookContext = context;
         // Behind the white screen the displays take turns. Whichever is slow, the chosen one is next to be seen.
         Display judged = visible ? shown : chosen();
-        double now = now();
         if (judged != null && judged.trackLines == 0) judged.pace.picture((now - shownAt) * rate());
         shownAt = now;
+        boolean goesOn = visible && shown != null;
         Display next = next(visible), unseen = null;
         // Until the next one can draw, the one before stays.
         if (next == null || ready(graphics, next.painter, visible)) {
             if (next != null && next.painter.untried) unseen = next;
             else shown = next;
         }
+        if (!goesOn || shown == null) motion.follow(now);
         if (shown == null && unseen == null) return false;
         F frame = frame(graphics);
         graphics.flushPatternBatch();
@@ -216,6 +232,7 @@ public abstract class LookHost<F extends LookFrame> {
 
     /** Opens a look here or on another thread, or takes it over from there. */
     private void open(GraphicsManager graphics, Painter painter, boolean atOnce) {
+        boolean failed = true;
         try {
             if (painter.look == null) {
                 if (art == null) art = new LookArt(sky(graphics));
@@ -232,9 +249,12 @@ public abstract class LookHost<F extends LookFrame> {
                 painter.opening.close();
                 painter.opening = null;
             }
+            failed = false;
         } catch (IOException e) {
-            painter.forget();
             throw new UncheckedIOException("Cannot open the special stage display", e);
+        } finally {
+            // This ends the game. Whoever tidies up after it must not run into the same failure again.
+            if (failed) painter.forget();
         }
     }
 
@@ -250,7 +270,8 @@ public abstract class LookHost<F extends LookFrame> {
             int lines = display.pace.lines(Math.round((float) wide * finest / high), finest);
             guarded(graphics, () -> {
                 if (unseen) {
-                    try (LookKit.Canvas aside = new LookKit.Canvas(false).begin(wide, high)) {
+                    try (LookKit.Canvas aside = new LookKit.Canvas(false)) {
+                        aside.begin(wide, high);
                         display.painter.look.draw(frame, aside(logicalWidth, display, wide, high, lines));
                     }
                     return;
@@ -293,8 +314,8 @@ public abstract class LookHost<F extends LookFrame> {
         for (Painter painter : painters) {
             if (painter.look != null && lookContext == GL.getCapabilities()) {
                 guarded(graphics, () -> {
-                    open(graphics, painter, true);
-                    painter.look.close();
+                    // One that failed on the other thread was never open, and nobody waits for it any more.
+                    if (painter.opening == null || painter.opening.join()) painter.look.close();
                 });
             }
             painter.forget();
@@ -304,5 +325,7 @@ public abstract class LookHost<F extends LookFrame> {
         shown = keptFrom = null;
         art = null;
         hiddenPictures = 0;
+        motion.paused(false);
+        motion.reset();
     }
 }

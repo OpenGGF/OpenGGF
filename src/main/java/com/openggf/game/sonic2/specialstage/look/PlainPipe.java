@@ -5,6 +5,7 @@ import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.game.specialstage.look.StageLook;
 
 import java.io.IOException;
+import java.util.Arrays;
 
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.PIPE;
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.STRIPE;
@@ -12,20 +13,21 @@ import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.YELLOW;
 import static com.openggf.platform.gl.GL.*;
 
 /** The pipe, its markings, rails and arches as the ROM painted them: flat shades, no light. */
-final class PlainPipe implements AutoCloseable {
+final class PlainPipe extends LookKit.Keeper {
     private static final int ACROSS = 48, PER_PICTURE = 4;
     /** Pictures of track to draw, enough to reach {@link HalfpipeTrack#END}. */
     private static final int BEHIND = 1, AHEAD = 23;
     private static final int HOOPS = 8;
-    /** Marks the pipe's end wall, for {@code plain/pipe.vert}. */
+    /** Marks the pipe's end wall, for {@code halfpipe/plain-pipe.vert}. */
     private static final float LID = 1000;
 
-    private final LookKit.Program pipe = new LookKit.Program("plain/pipe.vert", "plain/pipe.frag");
-    private final LookKit.Program shapes = new LookKit.Program("plain/shape.vert", "plain/shape.frag");
-    private final TrackSpace track = new TrackSpace(BEHIND + 1, AHEAD + 4);
-    private final LookKit.Mesh pipeMesh = new LookKit.Mesh(2).vertices(grid());
-    private final LookKit.Mesh shapeMesh = new LookKit.Mesh(new int[0], new int[] {4});
-    private final float[] hoops = new float[HOOPS * 4], leans = new float[HOOPS];
+    private final LookKit.Program pipe = keep(new LookKit.Program("halfpipe/plain-pipe.vert", "halfpipe/plain-pipe.frag"));
+    private final LookKit.Program shapes = keep(new LookKit.Program("halfpipe/plain-shape.vert", "halfpipe/plain-shape.frag"));
+    private final HalfpipePath path = keep(new HalfpipePath(BEHIND + 1, AHEAD + 4));
+    private final LookKit.Mesh pipeMesh = keep(new LookKit.Mesh(2)).vertices(grid());
+    private final LookKit.Mesh shapeMesh = keep(new LookKit.Mesh(new int[0], new int[] {4}));
+    private final float[] hoops = new float[HOOPS * 4], leans = new float[HOOPS], viewProjection = new float[16];
+    private final double[] ball = new double[3];
     private float[] shapeData = new float[4 * 256];
 
     PlainPipe() throws IOException { }
@@ -57,19 +59,26 @@ final class PlainPipe implements AutoCloseable {
      * @param soft smooths the painted edges by one pixel; otherwise every pixel is exactly one of the colours
      */
     void draw(HalfpipeFrame frame, LookTarget target, boolean soft) {
-        draw(frame, target, soft, 0);
+        // Hoops grow out of the far end bit by bit. In hard dots they can't.
+        draw(frame, target, soft, 0, soft ? HalfpipeTrack.END : HalfpipeTrack.HOOPS_SHOWN, HalfpipeTrack.END, HalfpipeTrack.END);
     }
 
-    /** @param nearRing how much further on the nearest ring and its arrows are painted, in pipe radii */
-    void draw(HalfpipeFrame frame, LookTarget target, boolean soft, double nearRing) {
-        track.update(frame, target);
+    /** As far as the ROM painted it. {@code nearRing} is how much further on the nearest ring and its arrows are, in pipe radii. */
+    void original(HalfpipeFrame frame, LookTarget target, double nearRing) {
+        draw(frame, target, false, nearRing, HalfpipeTrack.HOOPS_SHOWN, HalfpipeTrack.ARROWS_SHOWN, HalfpipeTrack.ARCHES_SHOWN);
+    }
+
+    private void draw(HalfpipeFrame frame, LookTarget target, boolean soft, double nearRing, double hoopsFrom, double arrowsFrom, double archesFrom) {
         HalfpipeTrack road = frame.track;
+        // Shaders measure along the track from a row of the mesh just behind the camera.
         double base = Math.floor(frame.s * PER_PICTURE) / PER_PICTURE;
-        double end = road.along(frame.s, HalfpipeTrack.END), arrows = road.along(frame.s, HalfpipeTrack.ARROWS_SHOWN);
-        java.util.Arrays.fill(hoops, -100);
+        path.update(frame, base);
+        frame.camera.viewProjection(target.logicalWidth, viewProjection);
+        double end = road.along(frame.s, HalfpipeTrack.END);
+        Arrays.fill(hoops, -100);
         int n = 0;
-        for (double hoop : road.hoops(base - BEHIND - 2, arrows)) {
-            if (n == hoops.length) break;
+        for (int i = path.hoopFrom(base - BEHIND - 2), last = path.hoopFrom(road.along(frame.s, arrowsFrom)); i < last && n < hoops.length; i++) {
+            double hoop = path.hoops[i];
             double[] arrow = road.arrow(hoop);
             double off = Math.abs(hoop - frame.s) < 2 ? nearRing : 0;
             leans[n / 4] = (float) (road.lean(hoop) / (2 * HalfpipeTrack.HOOP_HALF_WIDTH));
@@ -79,20 +88,18 @@ final class PlainPipe implements AutoCloseable {
             hoops[n++] = (float) (road.along(hoop, off + arrow[1]) - base);
         }
         glEnable(GL_DEPTH_TEST);
-        track.apply(paint(pipe.use(), frame), 0);
-        pipe.set("uSoft", soft ? 1f : 0f).set("uBase", (float) base).set("uEnd", (float) (end - base))
-                .set("uHoopsShown", (float) (road.along(frame.s, HalfpipeTrack.HOOPS_SHOWN) - base)).array("uHoops", hoops).array("uLeans", leans)
+        begin(pipe, frame).set("uSoft", soft ? 1f : 0f).set("uEnd", (float) (end - base))
+                .set("uHoopsShown", (float) (road.along(frame.s, hoopsFrom) - base)).array("uHoops", hoops).array("uLeans", leans)
                 .set("uAhead", (float) frame.camera.forward[0], (float) frame.camera.forward[1], (float) frame.camera.forward[2]);
         pipeMesh.draw(GL_TRIANGLES);
 
-        track.apply(paint(shapes.use(), frame), 0);
-        shapes.set("uLens", (float) (HalfpipeCamera.FOCAL / (target.logicalWidth / 2)), (float) (HalfpipeCamera.FOCAL / 112))
+        begin(shapes, frame).set("uLens", (float) (HalfpipeCamera.FOCAL / (target.logicalWidth / 2)), (float) (HalfpipeCamera.FOCAL / 112))
                 .set("uRight", (float) frame.camera.right[0], (float) frame.camera.right[1], (float) frame.camera.right[2])
                 .set("uAhead", (float) frame.camera.forward[0], (float) frame.camera.forward[1], (float) frame.camera.forward[2]);
         n = 0;
-        double[] rails = road.rails(frame.s - 3, end);
+        double[] rails = path.rails;
         for (int i = 0; i < rails.length; i += 2) {
-            double from = Math.max(rails[i], frame.s - BEHIND), to = Math.min(rails[i + 1], end);
+            double from = Math.max(rails[i], frame.s - BEHIND) - base, to = Math.min(rails[i + 1], end) - base;
             for (int side = -1; side <= 1 && from < to; side += 2) {
                 n = shape(n, side, from, to, 0);
                 n = shape(n, side * HalfpipeTrack.RAIL_SIDE, from, to, 0);
@@ -105,18 +112,18 @@ final class PlainPipe implements AutoCloseable {
                 double x = side * HalfpipeTrack.RAIL_SIDE;
                 // The far end is round too. A negative radius paints it yellow.
                 if (rails[i + 1] > frame.s && rails[i + 1] < end) {
-                    n = shape(n, x, HalfpipeTrack.RAIL_UP, rails[i + 1], -HalfpipeTrack.RAIL_RADIUS);
+                    n = shape(n, x, HalfpipeTrack.RAIL_UP, rails[i + 1] - base, -HalfpipeTrack.RAIL_RADIUS);
                 }
-                if (rails[i] > frame.s) n = shape(n, x, HalfpipeTrack.RAIL_UP, rails[i], HalfpipeTrack.RAIL_BALL);
+                if (rails[i] > frame.s && rails[i] < end) n = shape(n, x, HalfpipeTrack.RAIL_UP, rails[i] - base, HalfpipeTrack.RAIL_BALL);
             }
         }
-        double[] arches = road.hoops(frame.s - 1, road.along(frame.s, HalfpipeTrack.ARCHES_SHOWN));
-        for (int h = arches.length - 1; h >= 0; h--) {
-            double foot = road.arch(arches[h]);
-            for (int i = 0; i <= 6; i++) {
-                double a = Math.toRadians(i * 30);
-                n = shape(n, Math.cos(a) * HalfpipeTrack.ARCH_HALF_WIDTH, Math.sin(a) * HalfpipeTrack.ARCH_HEIGHT,
-                        road.along(foot, Math.sin(a) * HalfpipeTrack.ARCH_LEAN), HalfpipeTrack.BALL_RADIUS);
+        // Balls grow out of the far end too. A hard dot is no larger than the smallest of them.
+        for (int h = path.hoopFrom(road.along(frame.s, archesFrom)) - 1; h >= 0 && path.hoops[h] >= frame.s - 1; h--) {
+            double left = HalfpipeTrack.END - road.units(frame.s, path.hoops[h]);
+            double grown = soft ? Math.min(1, left / (HalfpipeTrack.END - HalfpipeTrack.ARCHES_SHOWN)) : 1;
+            for (int i = 0; i < HalfpipeTrack.BALLS; i++) {
+                road.ball(path.hoops[h], i, ball);
+                n = shape(n, ball[0], ball[1], ball[2] - base, HalfpipeTrack.BALL_RADIUS * grown);
             }
         }
         shapeMesh.instances(shapeData, n).drawInstances(GL_TRIANGLE_STRIP, 4);
@@ -132,7 +139,7 @@ final class PlainPipe implements AutoCloseable {
     }
 
     private int shape(int n, double x, double y, double s, double radius) {
-        if (n + 4 > shapeData.length) shapeData = java.util.Arrays.copyOf(shapeData, n * 2);
+        if (n + 4 > shapeData.length) shapeData = Arrays.copyOf(shapeData, n * 2);
         shapeData[n++] = (float) x;
         shapeData[n++] = (float) y;
         shapeData[n++] = (float) s;
@@ -140,16 +147,10 @@ final class PlainPipe implements AutoCloseable {
         return n;
     }
 
-    private static LookKit.Program paint(LookKit.Program program, HalfpipeFrame frame) {
+    private LookKit.Program begin(LookKit.Program program, HalfpipeFrame frame) {
+        program.use().texture("uPath", 0, path.texture).matrix("uViewProjection", viewProjection).colour("uYellow", frame, YELLOW);
+        path.range(program, "uTrackRange");
         for (int i = 0; i < 3; i++) program.colour("uPipe" + i, frame, PIPE[i]).colour("uStripe" + i, frame, STRIPE[i]);
-        return program.colour("uYellow", frame, YELLOW);
-    }
-
-    @Override public void close() {
-        pipe.close();
-        shapes.close();
-        track.close();
-        pipeMesh.close();
-        shapeMesh.close();
+        return program;
     }
 }

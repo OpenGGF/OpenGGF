@@ -8,9 +8,11 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -21,7 +23,7 @@ import static com.openggf.platform.gl.GL.*;
  * meshes, an anti-aliased canvas and the ROM's sprites in one draw call.
  *
  * <p>Shader files live under {@code resources/shaders/special-stage-looks/}. They have no
- * {@code #version} line, and {@code #include "common/track.glsl"} pastes another file in. On a phone they
+ * {@code #version} line, and {@code #include "halfpipe/track.glsl"} pastes another file in. On a phone they
  * find {@code PHONE} defined.</p>
  */
 public final class LookKit {
@@ -42,12 +44,32 @@ public final class LookKit {
         return isEmbedded() && !thin ? 1 : 4;
     }
 
+    /** Something on the graphics card that has to be deleted. */
+    public interface Resource extends AutoCloseable {
+        @Override void close();
+    }
+
+    /** Deletes everything that it was given to keep. */
+    public static class Keeper implements Resource {
+        private final List<Resource> kept = new ArrayList<>();
+
+        public final <R extends Resource> R keep(R resource) {
+            kept.add(resource);
+            return resource;
+        }
+
+        @Override public void close() {
+            kept.forEach(Resource::close);
+            kept.clear();
+        }
+    }
+
     /** A linked vertex and fragment shader. */
-    public static final class Program implements AutoCloseable {
+    public static final class Program implements Resource {
         private final int id;
         private final Map<String, Integer> locations = new HashMap<>();
 
-        /** Paths are below {@code special-stage-looks/}, such as {@code "plain/pipe.vert"}. Both shaders see the given names as defined. */
+        /** Paths are below {@code special-stage-looks/}, such as {@code "halfpipe/plain-pipe.vert"}. Both shaders see the given names as defined. */
         public Program(String vertex, String fragment, String... defined) throws IOException {
             int vertexShader = compile(vertex, GL_VERTEX_SHADER, defined), fragmentShader = compile(fragment, GL_FRAGMENT_SHADER, defined);
             id = glCreateProgram();
@@ -107,6 +129,11 @@ public final class LookKit {
             return locations.computeIfAbsent(name, n -> glGetUniformLocation(id, n));
         }
 
+        /** Whether the shaders use a uniform of this name. */
+        public boolean has(String name) {
+            return at(name) >= 0;
+        }
+
         public Program set(String name, int x) {
             glUniform1i(at(name), x);
             return this;
@@ -130,6 +157,11 @@ public final class LookKit {
         public Program set(String name, float x, float y, float z, float w) {
             glUniform4f(at(name), x, y, z, w);
             return this;
+        }
+
+        /** A place or a direction. */
+        public Program vector(String name, double[] v) {
+            return set(name, (float) v[0], (float) v[1], (float) v[2]);
         }
 
         /** A {@code uniform float name[n]}. */
@@ -157,6 +189,12 @@ public final class LookKit {
             return set(name, p[entry * 3], p[entry * 3 + 1], p[entry * 3 + 2]);
         }
 
+        /** One of the colours that are on the screen now. */
+        public Program live(String name, LookFrame frame, int entry) {
+            float[] p = frame.palette;
+            return set(name, p[entry * 3], p[entry * 3 + 1], p[entry * 3 + 2]);
+        }
+
         /** For shaders that include {@code common/fade.glsl}. */
         public Program fade(LookFrame frame) {
             return set("uFade", frame.fade.ordinal(), frame.fadeProgress * 3);
@@ -171,7 +209,7 @@ public final class LookKit {
      * Vertices made of floats, at attribute locations 0, 1, 2 and so on, and optionally a second
      * set that steps once per instance and takes the locations after them.
      */
-    public static final class Mesh implements AutoCloseable {
+    public static final class Mesh implements Resource {
         private final int[] sizes, instanceSizes;
         private final int stride, instanceStride;
         private final int vertexBuffer, instanceBuffer;
@@ -263,7 +301,7 @@ public final class LookKit {
      * A vertex array: where a shader's inputs come from. It works only in the context that made it, and so for one
      * thread. Another thread that draws gets a new one, and the old one goes with its context.
      */
-    public static final class Inputs implements AutoCloseable {
+    public static final class Inputs implements Resource {
         private Thread maker;
         private int array;
 
@@ -299,7 +337,7 @@ public final class LookKit {
     }
 
     /** An off-screen picture. It can have smooth edges, and a depth buffer. */
-    public static final class Canvas implements AutoCloseable {
+    public static final class Canvas implements Resource {
         private static final int[] COLOUR = {GL_COLOR_ATTACHMENT0}, DEPTH = {GL_DEPTH_ATTACHMENT}, ALL = {GL_COLOR_ATTACHMENT0, GL_DEPTH_ATTACHMENT};
         private final boolean solid;
         private int width, height, samples;
@@ -332,6 +370,7 @@ public final class LookKit {
                 glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, picture, 0);
                 drawBuffer = pictureBuffer;
                 if (samples > 1) {
+                    check();
                     drawBuffer = glGenFramebuffers();
                     glBindFramebuffer(GL_FRAMEBUFFER, drawBuffer);
                     colourBuffer = storage(GL_RGBA8);
@@ -341,12 +380,19 @@ public final class LookKit {
                     depthBuffer = storage(GL_DEPTH_COMPONENT24);
                     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthBuffer);
                 }
-                int status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-                if (status != GL_FRAMEBUFFER_COMPLETE) throw new IllegalStateException("Canvas status " + status);
+                check();
             }
             resume();
             glInvalidateFramebuffer(GL_FRAMEBUFFER, solid ? ALL : COLOUR);
             return this;
+        }
+
+        private void check() {
+            int status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+            if (status == GL_FRAMEBUFFER_COMPLETE) return;
+            String what = "Canvas of " + width + "x" + height + " status " + status;
+            close();
+            throw new IllegalStateException(what);
         }
 
         /** Draw over what is in it. */
@@ -399,7 +445,7 @@ public final class LookKit {
     }
 
     /** Covers the current viewport with one shader. Pair with {@code common/fullscreen.vert}. */
-    public static final class Screen implements AutoCloseable {
+    public static final class Screen implements Resource {
         private final Inputs none = new Inputs();
 
         public void draw() {
@@ -422,7 +468,7 @@ public final class LookKit {
      * Draws the ROM's pictures, any number of them in one draw call, crisp at any size. They go
      * through the current palette, so they fade and cycle with the stage.
      */
-    public static final class Sprites implements AutoCloseable {
+    public static final class Sprites implements Resource {
         private static final int ATLAS = 1024, FLOATS = 20;
         private final boolean raw;
         private final Program program;
@@ -430,7 +476,9 @@ public final class LookKit {
         private final int atlas = glGenTextures(), palette = glGenTextures();
         private final Map<Integer, int[]> placed = new HashMap<>();
         private final ByteBuffer colours = ByteBuffer.allocateDirect(LookFrame.PALETTE_COLOURS * 4);
-        private ByteBuffer pixels = ByteBuffer.allocateDirect(1 << 16);
+        /** The atlas as it should be, and which of its lines the graphics card has yet to get. */
+        private final ByteBuffer pixels = ByteBuffer.allocateDirect(ATLAS * ATLAS);
+        private int newFrom = ATLAS, newTo;
         private int shelfX, shelfY, shelfHeight;
         private float[] queue = new float[64 * FLOATS];
         private int queued;
@@ -489,6 +537,18 @@ public final class LookKit {
             add(image, x, y, size, size, degrees, depth, red, green, blue, alpha, 0, 0, 0, 0);
         }
 
+        /**
+         * Queue one tile of a larger drawing that stands still, with its top left corner at {@code left + x} and {@code y}.
+         * Its edges lie on whole pixels of the screen, so that nothing shines through where it meets the next one.
+         */
+        public void tile(LookImage image, float left, float x, float y) {
+            float across = target.width / target.logicalWidth, down = target.height / 224f;
+            int first = Math.round((left + x) * across), last = Math.round((left + (x + image.width)) * across);
+            int top = Math.round(y * down), bottom = Math.round((y + image.height) * down);
+            add(image, first / across, top / down, (last - first) / across / image.width / target.pixelAspect,
+                    (bottom - top) / down / image.height, 0, -1, 1, 1, 1, 1, 0, 0, 0, 0);
+        }
+
         /** As above with separate width and height, and a colour mixed in by {@code glow} 0..1. */
         public void add(LookImage image, float x, float y, float wide, float high, float degrees, float depth,
                         float red, float green, float blue, float alpha,
@@ -529,6 +589,7 @@ public final class LookKit {
         /** Draw the batch, first added furthest back. Turns blending on. */
         public void flush() {
             if (queued == 0) return;
+            upload();
             bind();
             if (!raw) program.fade(frame);
             quads.instances(queue, queued).drawInstances(GL_TRIANGLE_STRIP, 4);
@@ -565,15 +626,26 @@ public final class LookKit {
             shelfX += image.width;
             shelfHeight = Math.max(shelfHeight, image.height);
             placed.put(image.id, rect);
-            if (pixels.capacity() < image.pixels.length) pixels = ByteBuffer.allocateDirect(image.pixels.length);
-            pixels.clear();
-            pixels.put(image.pixels).flip();
+            for (int y = 0; y < image.height; y++) {
+                pixels.clear().position((rect[1] + y) * ATLAS + rect[0]);
+                pixels.put(image.pixels, y * image.width, image.width);
+            }
+            newFrom = Math.min(newFrom, rect[1]);
+            newTo = Math.max(newTo, rect[1] + image.height);
+            return rect;
+        }
+
+        /** All that is new goes in one piece. A display's first picture needs forty, and one by one they held it up for 100 ms. */
+        private void upload() {
+            if (newTo == 0) return;
+            pixels.clear().position(newFrom * ATLAS);
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, atlas);
             glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-            glTexSubImage2D(GL_TEXTURE_2D, 0, rect[0], rect[1], image.width, image.height, GL_RED, GL_UNSIGNED_BYTE, pixels);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, newFrom, ATLAS, newTo - newFrom, GL_RED, GL_UNSIGNED_BYTE, pixels);
             glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-            return rect;
+            newFrom = ATLAS;
+            newTo = 0;
         }
 
         @Override public void close() {
@@ -608,6 +680,23 @@ public final class LookKit {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
+    }
+
+    /** Smaller copies of the bound texture, for where it is seen from far away. */
+    public static void mipmaps() {
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+
+    /** {@code a} times {@code b}, column-major. */
+    public static void multiply(float[] a, float[] b, float[] out) {
+        for (int c = 0; c < 4; c++) {
+            for (int r = 0; r < 4; r++) {
+                float sum = 0;
+                for (int k = 0; k < 4; k++) sum += a[k * 4 + r] * b[c * 4 + k];
+                out[c * 4 + r] = sum;
+            }
+        }
     }
 
     public static FloatBuffer floats(int count) {

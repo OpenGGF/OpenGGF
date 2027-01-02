@@ -43,7 +43,7 @@ import static com.openggf.game.sonic2.specialstage.Sonic2SpecialStageSlotPool.Re
  * behind the white screen that a stage loads behind. Every later switch then costs one ordinary picture and carries
  * straight on.</p>
  */
-final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
+final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame, HalfpipeMotion> {
     /** Obj5A_MapUnc_35E1E's pictures. 10 and 11 are half letters that the ROM never shows alone. */
     private static final String MESSAGE_LETTERS = "GETRINSCOL\0\0PAYMW!";
     private static final double SECONDS_PER_UPDATE = 1 / 39.0;
@@ -51,7 +51,6 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
     private static final double ROLL_OUT = 0.8;
 
     private final Sonic2SpecialStageManager stage;
-    private final HalfpipeMotion motion = new HalfpipeMotion();
     private final Sonic2SpecialStageFlights flights = new Sonic2SpecialStageFlights();
     private final LookImages images = new LookImages();
     private HalfpipeTrack track;
@@ -62,7 +61,7 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
     private boolean wide;
 
     Sonic2SpecialStageLookHost(Sonic2SpecialStageManager stage) {
-        super(LookTarget.H32_PIXEL_ASPECT, 112, PlainLook::new, ModernLook::new);
+        super(new HalfpipeMotion(), LookTarget.H32_PIXEL_ASPECT, 112, PlainLook::new, ModernLook::new);
         this.stage = stage;
         Arrays.fill(timeAt, Float.NaN);
     }
@@ -76,10 +75,6 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
         if (!canDraw(graphics)) return;
         if (following()) capture(graphics);
         else if (wideScreen()) flights.follow(stage.getNativeRenderStates(), stage.lookUpdate());
-    }
-
-    void paused(boolean paused) {
-        motion.paused(paused);
     }
 
     private boolean wideScreen() {
@@ -109,7 +104,7 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
     /** The sprites that only a wide screen shows, because the ROM deletes or hides them at its own edges. */
     List<RenderState> beyondTheEdges() {
         if (!wide) return List.of();
-        List<RenderState> states = flights.now();
+        List<RenderState> states = flights.at(stage.lookUpdate());
         states.addAll(stage.lookPassing());
         return states;
     }
@@ -117,7 +112,6 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
     @Override public void close(GraphicsManager graphics) {
         super.close(graphics);
         track = null;
-        motion.reset();
         flights.clear();
         images.clear();
         Arrays.fill(timeAt, Float.NaN);
@@ -140,7 +134,7 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
 
         List<RenderState> states = new ArrayList<>(stage.getNativeRenderStates());
         flights.follow(states, update);
-        states.addAll(flights.now());
+        states.addAll(flights.at(update));
         Map<Handle, List<Sonic2SpecialStageSpriteAssembly.Group>> drawn = assemble(states, false);
         Map<Handle, List<Sonic2SpecialStageSpriteAssembly.Group>> bodies = assemble(states, true);
 
@@ -191,7 +185,7 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
         int need = Math.max(0, stage.lookRingRequirement() - rings.totalRings());
         motion.add(new HalfpipeTick(update, time(update, last), stage.getCurrentStage(), track, s, playerList,
                 items(objectManager, objects, objectShadows, s, last), spilled, overlay, counters,
-                rings.sonicRings(), rings.tailsRings(), rings.totalRings(), need, objectManager.isRingsToGoEnabled(),
+                stage.getCheckpoint().rainbowStep(), rings.sonicRings(), rings.tailsRings(), rings.totalRings(), need, objectManager.isRingsToGoEnabled(),
                 stage.lookSkyX(), stage.lookSkyY()), now());
     }
 

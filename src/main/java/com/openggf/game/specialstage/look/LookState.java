@@ -11,6 +11,9 @@ import static com.openggf.platform.gl.GL.*;
 
 /** Brackets a special stage draw with the caller's GL bindings, viewport and render state. */
 public final class LookState implements AutoCloseable {
+    /** How many texture units a look may use. */
+    public static final int UNITS = 7;
+
     private final ArrayDeque<Runnable> pending;
 
     private LookState(GraphicsManager graphics) {
@@ -19,12 +22,13 @@ public final class LookState implements AutoCloseable {
 
     public static void guarded(GraphicsManager graphics, Runnable work) {
         try (var before = new LookState(graphics)) {
-            for (int capability : new int[] {GL_BLEND, GL_DEPTH_TEST, GL_CULL_FACE, GL_SCISSOR_TEST, GL_STENCIL_TEST, GL_DITHER}) {
+            for (int capability : new int[] {GL_BLEND, GL_DEPTH_TEST, GL_CULL_FACE, GL_SCISSOR_TEST, GL_STENCIL_TEST, GL_DITHER,
+                    GL_RASTERIZER_DISCARD}) {
                 glDisable(capability);
             }
             glColorMask(true, true, true, true);
             glDepthMask(true);
-            for (int unit = 0; unit <= 6; unit++) glBindSampler(unit, 0);
+            for (int unit = 0; unit < UNITS; unit++) glBindSampler(unit, 0);
             work.run();
         } finally {
             PatternRenderCommand.resetFrameState();
@@ -80,7 +84,7 @@ public final class LookState implements AutoCloseable {
         pending.add(() -> glBindRenderbuffer(GL_RENDERBUFFER, renderbuffer));
         int active = glGetInteger(GL_ACTIVE_TEXTURE);
         try {
-            for (int unit = 0; unit <= 6; unit++) {
+            for (int unit = 0; unit < UNITS; unit++) {
                 int textureUnit = unit;
                 glActiveTexture(GL_TEXTURE0 + unit);
                 int texture2d = glGetInteger(GL_TEXTURE_BINDING_2D);

@@ -106,6 +106,13 @@ final class S3kSpecialStageBall {
         return b * b - (1 + row * row + dx * dx) * TANGENT_SQUARED;
     }
 
+    /** How many lines there are above the horizon's highest point. */
+    static int skyLines() {
+        int line = 0;
+        while (discriminant(0, (line + 1.0 - PLAYER_SCREEN_CENTER_Y) / FOCAL) < 0) line++;
+        return line;
+    }
+
     /** Intersect the ray with the near surface and undo the turn. Zero lets the stars through. */
     int index(int x, int y) {
         // One sampling convention for all nine maps, measured at 1/16-dot intervals.

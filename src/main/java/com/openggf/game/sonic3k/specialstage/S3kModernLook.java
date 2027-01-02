@@ -1,22 +1,23 @@
 package com.openggf.game.sonic3k.specialstage;
 
 import com.openggf.game.specialstage.look.LookArt;
-import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookSprite;
 import com.openggf.game.specialstage.look.LookTarget;
-import com.openggf.game.specialstage.look.StageLook;
 import com.openggf.game.specialstage.look.modern.Actors;
+import com.openggf.game.specialstage.look.modern.Brush;
 import com.openggf.game.specialstage.look.modern.Copies;
 import com.openggf.game.specialstage.look.modern.Emerald;
 import com.openggf.game.specialstage.look.modern.Floats;
-import com.openggf.game.specialstage.look.modern.Glow;
+import com.openggf.game.specialstage.look.modern.Glints;
 import com.openggf.game.specialstage.look.modern.Jewels;
-import com.openggf.game.specialstage.look.modern.ModernScene;
+import com.openggf.game.specialstage.look.modern.ModernStage;
+import com.openggf.game.specialstage.look.modern.Rings;
 import com.openggf.game.specialstage.look.modern.Sparks;
 
 import java.io.IOException;
 import java.util.List;
 
+import static com.openggf.game.sonic3k.specialstage.S3kScene.DEPTH;
 import static com.openggf.game.sonic3k.specialstage.S3kSpecialStageBall.*;
 import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants.*;
 import static com.openggf.platform.gl.GL.*;
@@ -25,149 +26,82 @@ import static com.openggf.platform.gl.GL.*;
  * A globe of cut glass in brass, with spheres of crystal, steel and rubber on it. The grid, the camera and all the
  * centres are those of 3D.
  */
-final class S3kModernLook implements StageLook<S3kLookFrame> {
-    private static final double[] RIGHT = {1, 0, 0}, UP = {0, 1, 0};
-    // The perspective is in the frame already. Use distance from the crest for depth only.
-    private static final float DEPTH = 512;
-    private final float[] projection = new float[16];
+final class S3kModernLook extends ModernStage<S3kLookFrame, S3kScene> {
+    private static final int ROUND = 0, BRILLIANT = 1;
     private final double[] point = new double[3];
-    private final Emerald stone = new Emerald();
     private final Sparks sparks = new Sparks();
-    private final Floats lights = new Floats(), beads = new Floats(), shadows = new Floats(), gold = new Floats();
+    private final Floats lights = new Floats(), beads = new Floats(), shadows = new Floats();
 
-    private ModernScene scene;
     private S3kNight sky;
-    private Actors actors;
-    private Glow glow;
     private S3kSigns signs;
-    private LookKit.Program floor, night, sphere, shade, ring, gem, glint;
-    private Copies discs, rings, glints;
-    private LookKit.Mesh emerald, brilliant;
+    private Brush floor, night, sphere, shade;
+    private Copies discs;
+    private Rings rings;
+    private Glints glints;
+    private Emerald stone;
 
-    @Override public void open(LookArt art) throws IOException {
-        scene = new ModernScene();
+    @Override protected S3kScene newScene(LookArt art) {
+        return new S3kScene();
+    }
+
+    @Override protected void furnish(LookArt art) throws IOException {
         sky = new S3kNight(art.sky());
-        openScene();
-        actors = new Actors(scene);
+        floor = scene.brush("common/fullscreen.vert", "spheres/globe.frag");
+        night = scene.brush("modern/disc.vert", "spheres/night.frag");
+        sphere = scene.brush("spheres/bead.vert", "spheres/bead.frag");
+        shade = scene.brush("spheres/bead.vert", "spheres/shade.frag");
+        discs = scene.keep(new Copies(new int[0], new float[0], new int[] {4, 4}, 160));
+        rings = new Rings(scene, "spheres/ring.frag", 80);
+        glints = new Glints(scene, 48);
+        stone = new Emerald(scene, "spheres/gem.frag", Jewels.roundCut(), Jewels.brilliant());
         signs = new S3kSigns(scene);
+        scene.rehearse(true, floor, scene.screen::draw);
+        for (Brush each : List.of(night, shade, sphere)) scene.rehearse(false, each, () -> discs.rehearse(GL_TRIANGLE_STRIP));
     }
 
-    @Override public void rehearse() {
-        scene.rehearse();
+    @Override protected int ground() {
+        return scene.first;
     }
 
-    private void openScene() throws IOException {
-        glow = new Glow(scene);
-        floor = new LookKit.Program("common/fullscreen.vert", "spheres/globe.frag");
-        night = new LookKit.Program("spheres/disc.vert", "spheres/night.frag");
-        sphere = new LookKit.Program("spheres/bead.vert", "spheres/bead.frag");
-        shade = new LookKit.Program("spheres/bead.vert", "spheres/shade.frag");
-        ring = new LookKit.Program("modern/ring.vert", "spheres/ring.frag");
-        gem = new LookKit.Program("modern/gem.vert", "spheres/gem.frag");
-        glint = new LookKit.Program("modern/glint.vert", "modern/glint.frag");
-        discs = new Copies(new int[0], new float[0], new int[] {4, 4}, 160);
-        glints = new Copies(new int[0], new float[0], new int[] {4, 4, 4, 1}, 48);
-        rings = Jewels.rings(80);
-        emerald = Jewels.roundCut();
-        brilliant = Jewels.brilliant();
-        scene.rehearse(true, () -> { floor.use(); scene.screen.draw(); });
-        scene.rehearse(false, () -> {
-            for (var program : List.of(night, shade, sphere)) {
-                program.use();
-                discs.rehearse(GL_TRIANGLE_STRIP);
-            }
-        });
-        scene.rehearse(true, () -> { ring.use(); rings.rehearse(GL_TRIANGLE_STRIP); });
-        scene.rehearse(true, () -> { gem.use(); emerald.draw(GL_TRIANGLES); });
-        scene.rehearse(false, () -> { glint.use(); glints.rehearse(GL_TRIANGLE_STRIP); });
-    }
-
-    @Override public void draw(S3kLookFrame frame, LookTarget whole) {
-        LookTarget target = whole.scene();
-        // The copy before the exit fade has the two tile colours in their initial order.
-        int first = frame.whiteSteps > 0 ? 56 : frame.firstColour;
-        actors.begin(frame, target, whole.height, first);
-        for (var person : frame.people) actors.want(person.image, Actors.Manner.FIGURE);
-        actors.paint();
-        projection[0] = 2 / target.logicalWidth;
-        projection[5] = 2 / 224f;
-        projection[10] = -1 / DEPTH;
-        projection[14] = -1;
-        projection[15] = 1;
-        gather(frame, target);
-
-        scene.solid();
-        // Nothing here is thinner than a ring.
-        glow.begin(target, LookKit.samples(false));
+    @Override protected void paint() {
         glDisable(GL_DEPTH_TEST);
-        glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
-        tiles(frame.surface(floor.use(), target), frame, first);
+        scene.use(floor);
         scene.screen.draw();
-
         scene.clear();
-        frame.surface(night.use(), target).set("uScale", projection[0], -projection[5])
-                .set("uTime", (float) frame.time).colour("uDawn", frame, 41).colour("uBright", frame, 42);
+        scene.use(night);
         discs.of(lights).draw(GL_TRIANGLE_STRIP);
-        balls(shade, frame, target).colour("uStone", frame, 50);
+        scene.use(shade);
         discs.of(shadows).draw(GL_TRIANGLE_STRIP);
-        runners(frame, target, true);
+        runners(true);
 
         glEnable(GL_DEPTH_TEST);
         scene.solid();
-        if (!gold.empty()) {
-            // A second wire just inside the first gives an even edge through a whole turn.
-            solid(ring, frame, target).set("uFlash", 1, 1, 0, 0).set("uInset", 0f);
-            rings.of(gold).draw(GL_TRIANGLE_STRIP);
-            ring.set("uInset", 0.052f);
-            rings.draw(GL_TRIANGLE_STRIP);
-        }
+        // A second wire just inside the first gives an even edge through a whole turn.
+        rings.draw(0, 0.052);
         for (var cell : frame.cells) {
-            if (cell.type() == CELL_CHAOS_EMERALD || cell.type() == CELL_SUPER_EMERALD) {
-                solid(gem, frame, target);
-                jewel(frame, cell);
-            }
+            if (cell.type() == CELL_CHAOS_EMERALD || cell.type() == CELL_SUPER_EMERALD) jewel(cell);
         }
         // They come in order, the far ones first, so they need not hide each other.
         scene.clear();
-        tiles(balls(sphere, frame, target), frame, first);
+        scene.use(sphere);
         discs.of(beads).draw(GL_TRIANGLE_STRIP);
         glDisable(GL_DEPTH_TEST);
-        drawSparks(frame, sparks.behind);
-        runners(frame, target, false);
-        drawSparks(frame, sparks.glints);
-
-        scene.solid();
-        glow.finish(frame, target, whole);
-        signs.draw(frame, whole);
+        glints.draw(sparks.behind);
+        runners(false);
+        glints.draw(sparks.glints);
     }
 
-    private static void tiles(LookKit.Program program, S3kLookFrame frame, int first) {
-        program.colour("uTileA", frame, first).colour("uTileB", frame, first ^ 4)
-                .colour("uSky", frame, 40).colour("uDawn", frame, 41);
+    @Override protected void write(LookTarget screen) {
+        signs.draw(frame, screen);
     }
 
-    static LookKit.Program balls(LookKit.Program program, S3kLookFrame frame, LookTarget target) {
-        return frame.surface(program.use(), target).set("uScale", 2 / target.logicalWidth, -2 / 224f)
-                .set("uShell", (float) CENTRES, DEPTH)
-                .set("uClear", (float) frame.view.spread(), (float) frame.view.clear());
-    }
-
-    private LookKit.Program camera(LookKit.Program program) {
-        return program.use().matrix("uViewProjection", projection).set("uLens2", projection[0], projection[5])
-                .set("uRight", 1, 0, 0).set("uUp", 0, 1, 0).set("uForward", 0, 0, -1);
-    }
-
-    private LookKit.Program solid(LookKit.Program program, S3kLookFrame frame, LookTarget target) {
-        return frame.surface(camera(program), target).set("uPictureSize", (float) target.width, target.height)
-                .set("uOver", 2 * DEPTH);
-    }
-
-    private void gather(S3kLookFrame frame, LookTarget target) {
+    @Override protected void gather() {
+        for (var person : frame.people) actors.want(person.image, Actors.Manner.FIGURE);
         sky.place(lights.clear(), frame.view, target);
         beads.clear();
         shadows.clear();
-        gold.clear();
-        sparks.begin(RIGHT, UP, 120);
+        rings.clear();
+        sparks.begin(scene.right, scene.up, 120);
         for (var cell : frame.cells) {
             // Anything between the two is a blue sphere that turns red.
             double type = cell.type() == CELL_TOUCHED || cell.type() == CELL_RED ? CELL_BLUE - cell.change() : cell.type();
@@ -180,7 +114,7 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
             double seen = Sparks.ease(1 + z / HALF_CELL);
             if (type == CELL_RING) {
                 r *= 0.74;
-                gold.add(x, -y, z - DEPTH, r, frame.ringTurn, 0.08, 1);
+                rings.add(x, -y, z - DEPTH, r, frame.ringTurn, 0.08, 1);
             } else if (type < CELL_CHAOS_EMERALD) {
                 // A crystal needs room for its glow.
                 double reach = r * (type < CELL_BUMPER ? 2.8 : 1.12);
@@ -200,7 +134,7 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         }
     }
 
-    private void jewel(S3kLookFrame frame, S3kLookFrame.Cell cell) {
+    private void jewel(S3kLookFrame.Cell cell) {
         boolean big = cell.type() == CELL_SUPER_EMERALD;
         double r = cell.radius();
         if (r <= 0) return;
@@ -208,7 +142,7 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         point[1] = 112 - cell.y();
         point[2] = cell.facing() - RADIUS - DEPTH;
         double[] colour = stone.colour(frame, new int[] {50, 51, 52, 53});
-        gem.set("uChaos", big ? 0 : 1);
+        var program = stone.use().set("uChaos", big ? 0 : 1);
         // At the horizon the eye is level with the stone. As it comes
         // closer, the angle above the ground gives us more of the table.
         double normal = cell.facing(), height = Math.max(0, normal - CENTRES);
@@ -224,25 +158,18 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
             // light and falls back a little. Round off the change of direction.
             double tip = 2 * Math.atan(2 * s);
             double tilt = -Math.cos(tip);
-            gem.set("uTilt", (float) tilt);
+            program.set("uTilt", (float) tilt);
             c = -Math.hypot(tilt > 0 ? 0.78 * tilt : tilt, 0.1 * Math.sin(tip));
             s = Math.sqrt(1 - c * c);
             reach = Jewels.roundHeight(s, c);
         }
-        stone.orient(gem, point, r, RIGHT, new double[]{0, s / reach, -c}, new double[]{0, c / reach, s});
-        (big ? brilliant : emerald).draw(GL_TRIANGLES);
+        stone.draw(big ? BRILLIANT : ROUND, point, r, scene.right, new double[]{0, s / reach, -c}, new double[]{0, c / reach, s});
         // Bring up the light only as the stone crests the ball.
         double seen = Sparks.ease(1 + (cell.facing() - RADIUS) / HALF_CELL);
         if (seen > 0) {
             sparks.facets(frame.time, point, seen * r / 120, big ? 0.36 : 0);
             sparks.glint(Sparks.GLOW, point, 0, 0, r / 35, r / 35, 0, 0, colour, seen * (big ? 0.61 : 0.33), 0);
         }
-    }
-
-    private void drawSparks(S3kLookFrame frame, Floats group) {
-        if (group.empty()) return;
-        camera(glint).set("uTime", (float) frame.time);
-        glints.of(group).draw(GL_TRIANGLE_STRIP);
     }
 
     private static double ground(LookSprite person) {
@@ -253,7 +180,7 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         return Sparks.ease((ground - person.y - 20) / 48);
     }
 
-    private void runners(S3kLookFrame frame, LookTarget target, boolean mirrored) {
+    private void runners(boolean mirrored) {
         actors.reset();
         for (LookSprite p : frame.people) {
             if (p.image == null) continue;
@@ -263,23 +190,10 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
                 actors.opacity = (float) (0.32 * (1 - height(p, ground)));
                 actors.mirrored(p.image, x, p.y, 0, x, Math.max(ground, p.y + actors.reach(p.image, 0, 0, 1)), 0, 1);
             } else {
-                actors.lightY = -1;
-                actors.light = 0.5f;
-                actors.edge = 0.8f;
+                actors.standing(0, 1);
                 actors.add(p.image, x, p.y, 1, 1, 0);
             }
         }
         actors.flush();
-    }
-
-    @Override public void close() {
-        scene.close();
-        glow.close();
-        for (var program : List.of(floor, night, sphere, shade, ring, gem, glint)) program.close();
-        for (var shape : List.of(discs, rings, glints)) shape.close();
-        emerald.close();
-        brilliant.close();
-        actors.close();
-        signs.close();
     }
 }

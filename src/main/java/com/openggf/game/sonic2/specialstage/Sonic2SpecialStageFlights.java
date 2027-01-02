@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import static com.openggf.game.sonic2.specialstage.Sonic2SpecialStageSlotPool.Handle;
 import static com.openggf.game.sonic2.specialstage.Sonic2SpecialStageSlotPool.Kind;
@@ -19,7 +20,7 @@ import static com.openggf.game.sonic2.specialstage.Sonic2SpecialStageSlotPool.Re
  * for a little longer, so this carries each one on along its path until it is out of sight.</p>
  *
  * <p>It is only for drawing. The stage never hears of these sprites, so its slots, replays and
- * rewinds stay as they are. After a rewind each one is back where it was.</p>
+ * rewinds stay as they are. After a rewind each one is back where it was, and one that was about to leave still does.</p>
  */
 final class Sonic2SpecialStageFlights {
     /** Wider than half of any screen, so a flight certainly ends out of sight. */
@@ -41,8 +42,8 @@ final class Sonic2SpecialStageFlights {
     }
 
     private final List<Flight> flights = new ArrayList<>();
-    private Map<Handle, RenderState> newest = new HashMap<>(), before = new HashMap<>();
-    private int update = Integer.MIN_VALUE;
+    /** What was about after each update that had any of these sprites. */
+    private final TreeMap<Integer, Map<Handle, RenderState>> seen = new TreeMap<>();
 
     /** Look at the stage after an update. Every update counts, because a speed is the step between two. */
     void follow(List<RenderState> states, int now) {
@@ -55,37 +56,31 @@ final class Sonic2SpecialStageFlights {
                 default -> { }
             }
         }
-        if (now == update + 1) {
-            // Whatever a rewind left ahead of here belongs to a stage that is now being played differently.
-            flights.removeIf(flight -> flight.update >= update);
-            for (RenderState last : newest.values()) {
-                RenderState earlier = before.get(last.identity().handle());
-                if (earlier == null || flying.containsKey(last.identity().handle())) continue;
-                Flight flight = new Flight(last, update, last.x() - earlier.x(), last.y() - earlier.y());
-                RenderState next = flight.at(now);
-                if (next.x() < 0 || next.x() >= SpecialStageViewport.H32_WIDTH) flights.add(flight);
-            }
-            before = newest;
-        } else if (now != update) {
-            before = new HashMap<>();
+        // Whatever a rewind left ahead of here belongs to a stage that is now being played differently.
+        seen.tailMap(now).clear();
+        flights.removeIf(flight -> flight.update >= now - 1);
+        if (!flying.isEmpty()) seen.put(now, flying);
+        Map<Handle, RenderState> before = seen.getOrDefault(now - 2, Map.of());
+        for (RenderState last : seen.getOrDefault(now - 1, Map.of()).values()) {
+            RenderState earlier = before.get(last.identity().handle());
+            if (earlier == null || flying.containsKey(last.identity().handle())) continue;
+            Flight flight = new Flight(last, now - 1, last.x() - earlier.x(), last.y() - earlier.y());
+            RenderState next = flight.at(now);
+            if (next.x() < 0 || next.x() >= SpecialStageViewport.H32_WIDTH) flights.add(flight);
         }
-        newest = flying;
-        update = now;
     }
 
-    /** The sprites that are past the console's edges now. */
-    List<RenderState> now() {
+    /** The sprites that are past the console's edges after an update, which a rewind may have come back to. */
+    List<RenderState> at(int now) {
         List<RenderState> states = new ArrayList<>();
         for (Flight flight : flights) {
-            if (update > flight.update && update - flight.update <= flight.updates()) states.add(flight.at(update));
+            if (now > flight.update && now - flight.update <= flight.updates()) states.add(flight.at(now));
         }
         return states;
     }
 
     void clear() {
         flights.clear();
-        newest = new HashMap<>();
-        before = new HashMap<>();
-        update = Integer.MIN_VALUE;
+        seen.clear();
     }
 }

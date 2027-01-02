@@ -102,6 +102,17 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
   three 3D displays; only the number of track lines differs. `ModernLook` draws Modern.
 - **Characters and counters come from the ROM** through the frame, so Knuckles, Miles and
   a mod's characters work in every display. No Sega art ships in the engine.
+- **Nothing pops up.** The pipe ends 32 radii from the camera, but the ROM paints hoops only
+  up to 10 away, arrows up to 14 and arches up to 22. Its picture changes eight times a second,
+  so nobody sees them come. When everything moves smoothly you do. In 3D they come out of the
+  far end, where they are tiny, and 3D (H) lets them in bit by bit. Hard dots can't fade. In
+  3D (L) and (M) an arrow starts when it is a dot high, an arch when its balls can't fall
+  between the dots, and hoops where the ROM has them, which is where they are a dot wide.
+- **A checkpoint's rings hang on their arch.** The ROM puts seven ring sprites round the balls
+  of the third arch ahead and moves them once a picture, as its arches move. In 3D the arches
+  never stand still, so the displays place the rings on the balls themselves. They grow with
+  them, too. A display that is chosen while the rings are on their way finds the arch they hang
+  on from how many steps they have taken.
 - **A switch moves nothing.** Every display keeps the original's proportions and
   its places for the runners, rings, bombs and counters. A
   television showed the game's pixels a quarter wider than that.
@@ -135,6 +146,8 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
 | Movement is even | The smoothing gets pictures that begin up to 3 ms late, miss a turn or move to another screen (`TestHalfpipeLook`). The frame loop runs against screens of 120 to 240 Hz (`TestLiveFrameLoadShedding`). Skipped updates must leave no gap in the numbers (`Sonic2SpecialStageBootstrapCadenceTest`) |
 | Slow phones keep up | Made-up phones of three speeds play the displays, on GL and ES. The quick one must never be slowed down by a measurement (`TestLookHost`, `TestLookPace`) |
 | Everything lines up | Films place the original and another display side by side from one run. The shared layer was also measured against the ROM's sprite positions over all seven recorded stages (below) |
+| Nothing pops up | On a straight, no picture of the far end may differ from the last twice as much as usual (`TestHalfpipeLook`) |
+| A checkpoint's rings move with their arch | The arch of rings has to widen with every picture, around the places the ROM gives it (`TestSonic2SpecialStageDisplays`) |
 | The wide original only adds | The ROM's own columns are compared pixel by pixel at 16:9 and 32:9, and each picture's joins against the ROM's edges (`TestHalfpipeSidePictures`) |
 
 ### How closely things line up
@@ -194,13 +207,25 @@ console's 320-dot modes make of 256 columns.
 
 ## What the three stages share
 
-`game.specialstage.look` owns the GL kit, sprite pictures, palette, target and
-display clock. In the middle of a stage `LookHost` has another thread open a
-`StageLook` and keeps the previous display on screen meanwhile. Its three 3D
-resolutions share one painter. `LookMotion` follows the average rate of the last twenty
-updates on the beat of the screen. Each game supplies its own rate and tells
-the clock about resets. The half-pipe's camera, track and `TrackSpace` stay
-with the half-pipe.
+`game.specialstage.look` holds everything that isn't about one stage. A game only says
+where its things are at a moment, and draws its own ground, sky and objects.
+
+- **Switching** (`LookHost`). One display has the screen while another thread opens the
+  next. Phones that are too slow, and pauses, are looked after here too. For every picture
+  that the original draws, or that the white screen covers, the clock is put where the stage
+  is. So a display starts in the right place, also in a pause.
+- **The clock** (`LookMotion`) follows the average rate of the last twenty updates on the
+  beat of the screen. Each game supplies its own rate and says when to start again.
+- **3D** (`PlainStage`). The ROM's pictures in the colours of the moment, its stars, the order
+  in which a picture is drawn, and a ground with fewer lines than the rest, in hard dots or
+  smooth. The three resolutions share one painter.
+- **Modern** (`ModernScene`, `ModernStage`). Light and materials, rings, emeralds, glints and
+  glow, painted runners, drawings and lettering.
+- **Shaders** are in `common` for every display, in `modern` for every Modern one, and in
+  `halfpipe`, `spheres` and `cd` for one game each.
+
+Both displays of the half-pipe use its camera and its track. `HalfpipePath` works out each
+place on the track once and gives the stretch near the camera to the graphics card.
 
 ## On slow devices
 
@@ -212,6 +237,14 @@ and Modern look after themselves in all three games. `LookPace` decides and `Loo
   worth it even on a phone that is quick enough for more. At full size a Galaxy S21 Ultra
   got warm after seven minutes, cut its chip to less than half its speed, and fell to 30
   pictures a second.
+- **Colours and light are worked out in half precision, places in full.** A phone's chip
+  does two of the smaller sums at once, and no one can see what they round off. An edge in
+  half precision would jitter. `modern/light.glsl` says how to write it, for some drivers
+  take a precision statement inside a function for all the rest of the shader too. A
+  computer takes no notice of any of this.
+- **What nobody would see isn't worked out.** Engravings finer than two pixels, lamps too
+  far off to light a place, and everything beside the outline of a star or a stone are
+  left out before their sums begin. The sky's colours lie ready in a table.
 - **A device that keeps up is left alone.** Nothing is timed there, and apart from that
   limit it draws every pixel. Films never adapt either, because they tell the time by their
   own pictures.
@@ -249,7 +282,7 @@ you can't tell, and Blue Spheres has nothing that thin.
 Modern gets the same facts for each picture as the 3D displays do, and draws them with
 its own geometry, shaders and lettering in `look/modern`.
 
-- **The track** (`Track`, `Path`) is one mesh that bends along `HalfpipeTrack` in the
+- **The track** (`Track`) is one mesh that bends along `HalfpipeTrack` in the
   graphics card. It is lit, and lets the sky through a little. The hoops are set into the
   floor instead of lying on it, and stand where the original's striped rings are. They widen
   in a curve where they meet the floor's stripes and the rims. Tubes of light run along both

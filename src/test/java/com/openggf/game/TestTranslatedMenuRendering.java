@@ -133,6 +133,13 @@ class TestTranslatedMenuRendering {
                         recordBounds(draws, language.tag() + " launch prompt=" + prompt, failures);
                         export(language.tag() + "-launch-" + prompt);
                     }
+                    var report = new com.openggf.platform.PerformanceReport.ShareOffer();
+                    report.saved("report");
+                    var pause = new TouchPauseMenu(report, () -> UiMessages.text("menu.display_toast.special_stage",
+                            java.util.Map.of("display", UiMessages.text("settings.value.ORIGINAL"))));
+                    clear(); draws.clear(); pause.render(font, 320);
+                    recordBounds(draws, language.tag() + " special stage pause", failures);
+                    export(language.tag() + "-pause");
                     var mixed = com.openggf.game.launch.DonationPlan.parse(GameId.S1,
                             List.of("sonic", "sonic", "sonic", "sonic"), "s1,s2,s3k+sound=s2,scd");
                     var game = MasterTitleScreen.GameEntry.SONIC_1;

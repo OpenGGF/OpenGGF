@@ -27,7 +27,7 @@ import static com.openggf.platform.gl.GL.*;
  *
  * <p>All that is new in a frame is painted together: one upload, then two passes over it.</p>
  */
-public final class Actors implements AutoCloseable {
+public final class Actors implements LookKit.Resource {
     private static final int LARGEST = 256, SHEET = 512, SHADES = 16, WIDTH = 2048, MARGIN = 2;
     /** How far down a mirror image can be seen, in 224-high pixels. */
     private static final double DEPTH = 26;
@@ -135,7 +135,7 @@ public final class Actors implements AutoCloseable {
     /** The strength of a fine dark edge, and of a broad outline that is dark at {@link #pale} 0 and light at 1. */
     public float edge, outline, pale;
 
-    public Actors(ModernScene scene) throws IOException {
+    public Actors(ModernScene<?> scene) throws IOException {
         screen = scene.screen;
         met[metCount++] = 0;
         grain = new LookKit.Program("common/fullscreen.vert", "modern/grain.frag");
@@ -146,7 +146,7 @@ public final class Actors implements AutoCloseable {
         lines = texture(SHEET, SHEET);
         atlasHeight = Math.min(4096, glGetInteger(GL_MAX_TEXTURE_SIZE));
         atlas = texture(WIDTH, atlasHeight);
-        for (int i = 0; i < sheets.length; i++) scene.rehearsals.add(this::rehearse);
+        for (int i = 0; i < sheets.length; i++) scene.rehearse(this::rehearse);
         scene.rehearse(false, () -> {
             program.use().texture("uAtlas", 0, atlas);
             pictures.rehearse(GL_TRIANGLE_STRIP);
@@ -229,6 +229,15 @@ public final class Actors implements AutoCloseable {
     public void reset() {
         opacity = 1;
         lightX = lightY = light = edge = outline = pale = 0;
+    }
+
+    /** Somebody who stands on ground that lies towards ({@code nx}, {@code ny}): light from over their head and a fine dark edge. */
+    public void standing(double nx, double ny) {
+        double x = nx / target.pixelAspect, n = Math.hypot(x, ny);
+        lightX = (float) (-x / n);
+        lightY = (float) (-ny / n);
+        light = 0.5f;
+        edge = 0.8f;
     }
 
     private Outline outline(LookImage image) {
@@ -487,13 +496,21 @@ public final class Actors implements AutoCloseable {
                 p.x, p.shelf.y, p.width, p.height, lightX, lightY, light, edge, outline, pale);
     }
 
+    /** In front of everything. */
+    public void flush() {
+        flush(-1);
+    }
+
     /**
      * Draw what was added, first added furthest back, on top of the broad outlines of it all.
      * Expects blending with premultiplied colours.
+     *
+     * @param depth in clip space, for what a depth test should hide
      */
-    public void flush() {
+    public void flush(float depth) {
         if (queue.count == 0) return;
-        program.use().texture("uAtlas", 0, atlas).set("uPixel", (float) detail).set("uBounce", bounce[0], bounce[1], bounce[2]);
+        program.use().texture("uAtlas", 0, atlas).set("uPixel", (float) detail).set("uBounce", bounce[0], bounce[1], bounce[2])
+                .set("uDepth", depth);
         pictures.of(queue);
         for (int part = outlined ? 0 : 1; part < 2; part++) {
             program.set("uOutlines", 1f - part);

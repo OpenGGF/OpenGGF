@@ -1,6 +1,6 @@
 // A ball of amber glass with a burning crystal in it, threaded on the rod of an arch between two metal cups. Painted on a
 // disc that faces the camera.
-#include "modern/scene.glsl"
+#include "halfpipe/scene.glsl"
 #include "spheres/ball.glsl"
 #include "modern/crystal.glsl"
 uniform float uHalo;

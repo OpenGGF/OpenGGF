@@ -44,8 +44,8 @@ final class CdLookCheck {
             try (var grabber = new GlReadPixelsGrabber(WIDTH, HEIGHT)) {
                 var check = new CdLookCheck(provider, grabber);
                 int paused = 0;
-                for (int row = 1783; row <= 1785; row++) paused += check.pausedTurn(row);
-                System.out.println("First paused switch on all three waits held " + paused + " sprite pixels.");
+                for (int row = 1783; row <= 1785; row++) for (int early = 0; early <= 3; early++) paused += check.pausedTurn(row, early);
+                System.out.println("First switch in a pause and up to an update before it held " + paused + " sprite pixels.");
                 for (int number = 1; number <= 8; number++) check.stage(number);
                 check.counters(new CdSpecialStageEntry(0, CdSpecialStageFlags.TIME_ATTACK, 0));
                 System.out.printf("%d pictures. Sprite pixels beyond the piece cutoffs: left %d, right %d. "
@@ -66,8 +66,9 @@ final class CdLookCheck {
     }
 
     // During the fast turn the running stage is a whole UFO width ahead of
-    // the screen. A first switch on pause must keep the picture being aimed at.
-    private int pausedTurn(int until) throws Exception {
+    // the screen. A first switch on pause, or so soon before it that the display has yet to appear, must keep the
+    // picture being aimed at.
+    private int pausedTurn(int until, int early) throws Exception {
         var config = GameServices.configuration();
         config.setSessionOverride(provider.displaySetting(), "ORIGINAL");
         provider.begin(SpecialStagePilot.entry(2));
@@ -76,7 +77,12 @@ final class CdLookCheck {
         for (int row = 0; row <= until; row++) {
             provider.handleInput(SpecialStagePilot.pad(provider.session().stage()), 0);
             provider.update();
+            if (row >= until - early && row < until) {
+                config.setSessionOverride(provider.displaySetting(), "3D_HIGH");
+                draw(WIDTH, false, false);
+            }
         }
+        config.setSessionOverride(provider.displaySetting(), "ORIGINAL");
         provider.displayPaused(true);
         byte[] original = draw(WIDTH, false, false).clone();
         byte[] bare = draw(WIDTH, false, true).clone();
@@ -89,7 +95,7 @@ final class CdLookCheck {
             if (!Arrays.equals(still, i, i + 4, original, i, i + 4)) moved++;
         }
         if (tested == 0 || moved != 0) {
-            throw new AssertionError("Paused switch at " + until + " moved " + moved + "/" + tested + " sprite pixels");
+            throw new AssertionError("Switch " + early + " waits before the pause at " + until + " moved " + moved + "/" + tested + " sprite pixels");
         }
         provider.displayPaused(false);
         config.setSessionOverride(provider.displaySetting(), "ORIGINAL");

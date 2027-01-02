@@ -1248,7 +1248,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void openTouchPause() {
 		if (gameLoop.resolveFadeManager().isActive()) return;
 		if (!gameLoop.isUserPaused()) gameLoop.toggleUserPause();
-		touchPause = new TouchPauseMenu();
+		touchPause = new TouchPauseMenu(() -> {
+			var setting = specialStageDisplay();
+			return setting == null ? null : DisplayHotkeyToasts.format(
+					new com.openggf.graphics.DisplayHotkeyNotice.SpecialStage(configService.getString(setting)));
+		});
 		syncTouchContext();
 	}
 
@@ -1266,6 +1270,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var action = touchPause.update(inputHandler, (int) projectionWidth, preserveVisit);
 		switch (action) {
 			case NONE -> { }
+			case DISPLAY -> {
+				touchPulse();
+				specialStageDisplayController.next(specialStageDisplay());
+			}
 			case SHARE -> {
 				var host = PerformanceReport.host();
 				if (host != null) host.shareReport();

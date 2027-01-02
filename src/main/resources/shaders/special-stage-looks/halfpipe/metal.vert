@@ -1,4 +1,4 @@
-#include "modern/scene.glsl"
+#include "halfpipe/scene.glsl"
 layout(location = 0) in vec3 aPlace;   // out to the side, up and along the track, in pipe radii
 layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aWhere;   // side, s

@@ -1,14 +1,13 @@
-#include "common/track.glsl"
-layout(location = 0) in vec2 aPlace; // pictures past uBase, or 1000 for the wall at the end, and degrees around the pipe
-uniform float uBase, uEnd;
-uniform float uHoops[32]; // for each hoop, past uBase: the ring's near and far edge, the arrow's base and tip
+#include "halfpipe/track.glsl"
+layout(location = 0) in vec2 aPlace; // place along the track, or 1000 for the wall at the end, and degrees around the pipe
+uniform float uEnd;
+uniform float uHoops[32]; // for each hoop: the ring's near and far edge, the arrow's base and tip
 uniform float uLeans[8];  // how far each ring leans forward for every radius of height, in ring widths
 uniform float uHoopsShown; // rings further on than this are not painted
-uniform float uSoft;
 out vec2 vPlace;
 out vec3 vAt;
 out float vHeight;          // from -1 on the floor to 0 at the middle of the open top
-flat out vec4 vRing;        // the nearest ring: near and far edge, how far it leans for every radius of height, and how much of it shows
+flat out vec4 vRing;        // the nearest ring: near and far edge, how far it leans for every radius of height, and 1 if it shows
 flat out vec3 vArrow;       // the nearest arrow: base and tip, and its half width for every picture from the tip
 flat out float vLid;        // 1 on the end wall
 
@@ -23,7 +22,7 @@ void main()
     if (vLid > 0.5 && across.y > -0.18) across = vec2(sign(a) * 0.98367, -0.18);
     vPlace = vec2(min(aPlace.x, uEnd), aPlace.y);
     vHeight = across.y;
-    vAt = trackPoint(across, uBase + vPlace.x);
+    vAt = trackPoint(across, vPlace.x);
     gl_Position = uViewProjection * vec4(vAt, 1.0);
 
     // The markings are far apart, so a triangle can only meet the ones nearest to its middle. Its last corner decides, and
@@ -37,7 +36,7 @@ void main()
         float far = abs(0.5 * (hoop.x + hoop.y) + lean * (across.y + 0.7) - middle);
         if (far < toRing) {
             toRing = far;
-            vRing = vec4(hoop.xy, lean, uSoft > 0.5 ? 1.0 - smoothstep(uHoopsShown - 2.0, uHoopsShown, hoop.x) : step(hoop.x, uHoopsShown));
+            vRing = vec4(hoop.xy, lean, step(hoop.x, uHoopsShown));
         }
         far = abs(0.5 * (hoop.z + hoop.w) - middle);
         if (far < toArrow && hoop.w > hoop.z) {

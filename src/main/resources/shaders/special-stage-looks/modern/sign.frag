@@ -88,7 +88,7 @@ vec4 ring()
     vec3 pale = mix(vPaint.rgb, vec3(1.0), 0.52);
     // A pane of pale glass, and the band around it, round like a tube.
     vec3 pane = mix(mix(pale, vec3(1.0), 0.30), mix(pale, vPaint.rgb, 0.18), smoothstep(-17.0, 17.0, vUnit.y));
-    pane = mix(pane, vec3(1.0), 0.35 * smoothstep(0.3, -0.3, vUnit.y + 0.55 * vUnit.x + 4.0) * smoothstep(17.6, 16.4, r));
+    pane = mix(pane, vec3(1.0), 0.35 * (1.0 - smoothstep(-0.3, 0.3, vUnit.y + 0.55 * vUnit.x + 4.0)) * (1.0 - smoothstep(16.4, 17.6, r)));
     pane *= 1.0 - 0.32 * smoothstep(14.5, 18.4, length(vUnit - vec2(0.0, 1.4)));
     float across = (r - 20.6) / 2.4, lit = across * -vUnit.y / max(r, 0.001);
     vec3 band = mix(vPaint.rgb, vShade.rgb, smoothstep(0.35, 1.0, abs(across)) * 0.85);
@@ -103,8 +103,8 @@ vec4 hand()
         vec4 below = inside(vec2(0.0, -1.7) * vDown);
         return ink(max(d.r, d.b), max(below.r, below.b));
     }
-    vec3 red = mix(vPaint.rgb, vShade.rgb, smoothstep(1.6, 0.2, inside(vec2(1.0, 1.2) * vDown).b));
-    red = mix(red, mix(vPaint.rgb, vec3(1.0), 0.45), 0.8 * smoothstep(1.5, 0.4, inside(vec2(-0.9, -0.9) * vDown).b) * smoothstep(0.5, 1.2, d.b));
+    vec3 red = mix(vShade.rgb, vPaint.rgb, smoothstep(0.2, 1.6, inside(vec2(1.0, 1.2) * vDown).b));
+    red = mix(red, mix(vPaint.rgb, vec3(1.0), 0.45), 0.8 * (1.0 - smoothstep(0.4, 1.5, inside(vec2(-0.9, -0.9) * vDown).b)) * smoothstep(0.5, 1.2, d.b));
     vec4 cuff = vec4(red, 1.0) * cover(d.b);
     // White leather: blue-grey where it turns from the light, on the underside of every finger and in the palm.
     float turned = 1.0 - smoothstep(-0.6, 3.2, inside(vec2(1.3, 2.4) * vDown).r);
@@ -114,8 +114,9 @@ vec4 hand()
     c = mix(c, vec3(0.24, 0.27, 0.38), cover(d.g) * 0.92);
     c = mix(c, vec3(0.45, 0.50, 0.63), cover(d.a) * 0.75);
     float glove = cover(d.r), rim = cover(d.r + 0.9);
-    vec3 all = mix(mix(cuff.rgb, INK * cuff.a, rim), c, glove);
-    return vec4(all, max(cuff.a, glove));
+    vec4 all = vec4(mix(mix(cuff.rgb, INK * cuff.a, rim), c, glove), max(cuff.a, glove));
+    // The winged ring has covered most of its outline.
+    return all + vec4(INK, 1.0) * cover(max(d.r, d.b) + vPaint.a) * (1.0 - all.a);
 }
 
 void main()

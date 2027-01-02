@@ -1,4 +1,4 @@
-#include "modern/scene.glsl"
+#include "halfpipe/scene.glsl"
 uniform vec3 uLens;        // half the picture in tangents, and the horizon's place
 uniform vec2 uLean;        // cosine and sine of how far the camera leans
 uniform vec3 uRight, uUp, uForward;

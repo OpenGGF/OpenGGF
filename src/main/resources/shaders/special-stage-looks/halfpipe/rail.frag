@@ -1,5 +1,5 @@
 // A tube of yellow light, white hot along its middle, with a domed metal cap at each end.
-#include "modern/scene.glsl"
+#include "halfpipe/scene.glsl"
 in vec3 vNormal;
 in vec3 vAlong;
 in vec3 vAt;

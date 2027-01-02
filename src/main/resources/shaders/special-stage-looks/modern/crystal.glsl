@@ -1,5 +1,6 @@
 // A glass ball with a glowing crystal grown inside it, as the blue spheres and the lamps over the half-pipe are. Needs
 // modern/light.glsl and spheres/ball.glsl. Ten pairs of faces, none quite where a perfect crystal has them.
+precision mediump float;
 const int PAIRS = 10;
 const float SIZE = 0.74, DENSE = 1.5, GLASS = 1.5;
 // Its faces end sharply, so look at two points in each pixel, unless the pixels are too small to tell.
@@ -104,3 +105,5 @@ vec3 glazed(vec3 c, vec3 tint, vec3 m, vec3 n, vec3 mirror, vec3 seen)
     float crescent = smoothstep(0.80, 0.92, r) * (1.0 - smoothstep(0.93, 0.985, r));
     return c + mix(tint, vec3(1.0), 0.35) * 0.30 * crescent * smoothstep(0.55, 0.95, dot(n, vec3(0.7071, 0.35, -0.6133)));
 }
+
+precision highp float;

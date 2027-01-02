@@ -63,6 +63,12 @@ public final class HalfpipeTrack {
      * {@link #arch} says where those stand.
      */
     public static final double ARCH_HALF_WIDTH = 0.95, ARCH_HEIGHT = 0.88, ARCH_LEAN = 0.25, BALL_RADIUS = 0.135;
+    /**
+     * A checkpoint puts a ring round every ball of the arch this many pictures ahead of the camera, the third one, and there
+     * they stay until it has gone by (Obj5A_CheckpointRainbow, s2.asm:71820-71903). {@link #BALL_RING} is their size.
+     */
+    public static final double RINGED = 9.68, BALL_RING = 0.152;
+    public static final int BALLS = 7;
     /** Yellow arrows on the two floor stripes. {@link #arrow} says how long each one is. */
     public static final double ARROW_CENTRE = 23.4, ARROW_HALF_WIDTH = 5.2;
     /**
@@ -76,8 +82,9 @@ public final class HalfpipeTrack {
     /** The ROM paints three flat shades, changing at these distances from the camera. */
     public static final double MIDDLE_SHADE = 2.75, FAR_SHADE = 4.6;
     /**
-     * How much the ROM shows: hoops and arrows this far away, arches this far, and then the pipe ends in a
-     * wall in the far shade. Its top is {@link #END_TOP} below the rim, with a lip in the far stripe colour.
+     * How much the ROM shows: hoops, arrows and arches this far away, and then the pipe ends in a wall in the far
+     * shade. Its top is {@link #END_TOP} below the rim, with a lip in the far stripe colour. Its pictures change too
+     * seldom for anyone to see the markings come. In a display that moves smoothly they come out of the far end.
      */
     public static final double HOOPS_SHOWN = 10, ARROWS_SHOWN = 14, ARCHES_SHOWN = 22, END = 32;
     public static final double END_TOP = 0.18, END_LIP = 0.24;
@@ -304,6 +311,24 @@ public final class HalfpipeTrack {
             if (Math.abs(g.kind.hoops[i] - local) < Math.abs(g.kind.hoops[nearest] - local)) nearest = i;
         }
         return along(hoop, g.kind.arches[nearest]);
+    }
+
+    /** Ball {@code i} of the arch over a hoop, from the right: how far right and up it hangs, and its place along the track. */
+    public double[] ball(double hoop, int i, double[] out) {
+        double a = Math.PI * i / (BALLS - 1);
+        out[0] = Math.cos(a) * ARCH_HALF_WIDTH;
+        out[1] = Math.sin(a) * ARCH_HEIGHT;
+        out[2] = along(arch(hoop), Math.sin(a) * ARCH_LEAN);
+        return out;
+    }
+
+    /** The hoop nearest to {@code s}. */
+    public double hoopNear(double s) {
+        double nearest = Double.NaN;
+        for (double hoop : hoops(s - length, s + length)) {
+            if (!(Math.abs(hoop - s) >= Math.abs(nearest - s))) nearest = hoop;
+        }
+        return nearest;
     }
 
     /** The place {@code units} pipe radii further along the track than {@code s}. */

@@ -19,10 +19,10 @@ final class S3kSigns extends Lettering {
     private final LookKit.Program program;
     private final Copies boxes;
 
-    S3kSigns(ModernScene scene) throws IOException {
+    S3kSigns(ModernScene<?> scene) throws IOException {
         super(scene);
-        program = new LookKit.Program("spheres/disc.vert", "spheres/counter.frag");
-        boxes = new Copies(new int[0], new float[0], new int[] {4, 4}, 4);
+        program = scene.keep(new LookKit.Program("modern/disc.vert", "spheres/counter.frag"));
+        boxes = scene.keep(new Copies(new int[0], new float[0], new int[] {4, 4}, 4));
         scene.rehearse(false, () -> {
             program.use();
             boxes.rehearse(GL_TRIANGLE_STRIP);
@@ -75,11 +75,5 @@ final class S3kSigns extends Lettering {
 
     private void title(String text, double x, double y) {
         word(text, x, y, false, 0.61, 0.86, 1.91, WHITE, 1.46);
-    }
-
-    @Override public void close() {
-        super.close();
-        boxes.close();
-        program.close();
     }
 }

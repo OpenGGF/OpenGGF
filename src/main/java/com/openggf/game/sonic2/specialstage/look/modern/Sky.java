@@ -2,8 +2,8 @@ package com.openggf.game.sonic2.specialstage.look.modern;
 
 import com.openggf.game.sonic2.specialstage.look.HalfpipeCamera;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
-import com.openggf.game.specialstage.look.LookArt;
 import com.openggf.game.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.modern.Brush;
 
 import java.io.IOException;
 
@@ -13,7 +13,7 @@ import static com.openggf.platform.gl.GL.*;
  * The night sky. As in the ROM it stands still up and down however steep the track is, and only on hills it rolls: twice
  * round, down the screen on a rise and up on a drop, so that the bright band comes by when the track opens up.
  */
-final class Sky implements AutoCloseable {
+final class Sky {
     /**
      * How many lines the ROM has rolled its sky by, one picture of the track after the other, and where in a hill's
      * segment the first of them is on the screen (SSTrack_SetVscroll, s2.asm:9320-9443).
@@ -31,30 +31,24 @@ final class Sky implements AutoCloseable {
 
     private final Scene scene;
     private final Brush sky;
-    private final Textures.Ramp lines;
-    private final int ramp = glGenTextures(), noise = Textures.noise();
-    private final LookKit.Canvas beyond = new LookKit.Canvas(false);
+    private final LookKit.Canvas beyond;
     private double lean;
 
-    Sky(Scene scene, LookArt art) throws IOException {
+    Sky(Scene scene) throws IOException {
         this.scene = scene;
-        sky = scene.brush("sky", "sky");
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, ramp);
-        LookKit.filter(GL_LINEAR, GL_CLAMP_TO_EDGE);
-        lines = new Textures.Ramp(art.sky());
+        sky = scene.brush("halfpipe/sky.vert", "halfpipe/sky.frag");
+        beyond = scene.keep(new LookKit.Canvas(false));
         scene.rehearse(true, sky, scene.screen::draw);
     }
 
-    /** Draw the small one, for the glass, and share it with the scene. {@code newLean}: how far the camera leans, in radians. */
+    /** Draw the small one, for the glass. {@code newLean}: how far the camera leans, in radians. */
     void prepare(double newLean) {
         lean = newLean;
-        lines.mix(ramp, scene.frame.plainPalette);
-        scene.share(ramp, noise, 0);
+        scene.beyond(0);
         beyond.begin(Math.max(1, scene.target.width / COARSE), Math.max(1, scene.target.height / COARSE));
         glDisable(GL_DEPTH_TEST);
         draw(false);
-        scene.share(ramp, noise, beyond.finish());
+        scene.beyond(beyond.finish());
     }
 
     /** Behind everything that is drawn already. */
@@ -93,11 +87,5 @@ final class Sky implements AutoCloseable {
         double sum = 0;
         for (int i = 0; i < 4; i++) sum += weights[i] * table[Math.clamp(k - 1 + i, 0, table.length - 1)];
         return sum;
-    }
-
-    @Override public void close() {
-        beyond.close();
-        glDeleteTextures(ramp);
-        glDeleteTextures(noise);
     }
 }

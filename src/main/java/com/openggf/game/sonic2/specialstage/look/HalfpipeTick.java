@@ -21,6 +21,8 @@ public record HalfpipeTick(
         List<LookSprite> overlay,
         /** The ring counts and the plates over them, which the ROM draws in front of all that. */
         List<LookSprite> counters,
+        /** How many pictures closer the arch with a checkpoint's rings has come since they appeared on it, or -1 without any. */
+        int archStep,
         int sonicRings, int tailsRings, int rings, int ringsToGo, boolean ringsToGoShown,
         int skyScrollX, int skyScrollY) {
 

@@ -15,16 +15,15 @@ import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageRenderer.
 import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageRenderer.SCREEN_WIDTH;
 
 /** Reads the finished update. Only the few numbers which move need a history. */
-final class S3kLookHost extends LookHost<S3kLookFrame> {
+final class S3kLookHost extends LookHost<S3kLookFrame, S3kLookMotion> {
     private final Sonic3kSpecialStageManager stage;
-    private S3kLookMotion motion = new S3kLookMotion();
     private final LookImages images = new LookImages();
     private final LookImage[] pictures = new LookImage[16 * 16 * 3];
     private Sonic3kSpecialStageRenderer renderer;
     private Sonic3kSpecialStagePalette exitColours;
 
     S3kLookHost(Sonic3kSpecialStageManager stage) {
-        super(1, SCREEN_HEIGHT, S3kPlainLook::new, S3kModernLook::new);
+        super(new S3kLookMotion(), 1, SCREEN_HEIGHT, S3kPlainLook::new, S3kModernLook::new);
         this.stage = stage;
     }
 
@@ -35,19 +34,11 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
     boolean draw(GraphicsManager graphics, Sonic3kSpecialStageRenderer renderer) {
         if (!canDraw(graphics)) return false;
         this.renderer = renderer;
-        boolean drawn = draw(graphics, stage.isEntryPresentationReady(), stage.getSpecialStageViewport().logicalWidth());
-        // After the first switch, keep the clock in step even while Original
-        // is on screen. A later change while paused must hold this tick's view.
-        if (!drawn && motion.newest() != null) motion.show(now());
-        return drawn;
+        return draw(graphics, stage.isEntryPresentationReady(), stage.getSpecialStageViewport().logicalWidth());
     }
 
     void afterUpdate() {
         if (following() && renderer != null) sample();
-    }
-
-    void paused(boolean paused) {
-        motion.paused(paused);
     }
 
     void rewind() {
@@ -61,7 +52,7 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
         exitColours = null;
         images.clear();
         Arrays.fill(pictures, null);
-        motion = new S3kLookMotion();
+        motion.forget();
     }
 
     private void sample() {
