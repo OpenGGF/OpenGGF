@@ -3796,7 +3796,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	}
 
 	private void stopStandingChargeSound() {
-		if (chargeTimer != 0 || !borrowedTimedCharge()) {
+		// An idle native partner must not cut off another player's donated roll.
+		if (chargeTimer != 0 || (!borrowedTimedCharge() && !com.openggf.game.CrossGameFeatureProvider.isActive())) {
 			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager);
 		}
 	}

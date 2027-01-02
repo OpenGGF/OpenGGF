@@ -16,7 +16,13 @@ public interface PlayerAbilityAudio {
     static void stopRoll(AbstractPlayableSprite player) {
         if (player.controller == null || !player.controller.holdingRollSound) return;
         player.controller.holdingRollSound = false;
-        play(player, GameSound.CHARGE_STOP);
+        var audio = player.currentAudioManager();
+        if (audio.getAudioProfile() instanceof NativeAudioEffectCues.HeldRoll) {
+            // The host can have a simultaneous spring or hurt request on a different voice.
+            audio.playSecondarySfx(GameSound.CHARGE_STOP);
+        } else {
+            play(player, GameSound.CHARGE_STOP, audio);
+        }
     }
 
     static void play(AbstractPlayableSprite player, GameSound sound) {

@@ -175,7 +175,7 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
         player.setOnObject(false);
         player.setAnimationId(CdSonicAnimation.SPRING);   // move.b #$10,oAnim(a1)
         clearStoodOn();                                     // bclr #3,oFlags(a0)
-        trigger();
+        trigger(player);
     }
 
     /** ObjSpring_Main_Side .Action (Spring/Main.asm:319-342). */
@@ -197,7 +197,7 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
         player.setAngle((byte) 0);                          // clr.b oAngle(a1)
         clearPushedBy(player);                              // bclr #5,oFlags(a0)
         player.setPushing(false);
-        trigger();
+        trigger(player);
     }
 
     /** ObjSpring_Main_Down .Action (Spring/Main.asm:386-395). */
@@ -207,7 +207,7 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
         player.setAir(true);
         player.setOnObject(false);
         clearStoodOn();                                     // bclr #3,oFlags(a0)
-        trigger();
+        trigger(player);
     }
 
     /**
@@ -240,10 +240,11 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
         player.setPushing(false);
         clearStoodOn();                                     // bclr #3 / #5,oFlags(a0) (Spring/Main.asm:458-462)
         clearPushedBy(player);
-        trigger();
+        trigger(player);
     }
 
-    private void trigger() {
+    private void trigger(AbstractPlayableSprite player) {
+        com.openggf.sprites.playable.PlayerAbilityAudio.stopRoll(player);
         animating = true;
         animState[0] = -1;
         if (animator != null) animator.restart();

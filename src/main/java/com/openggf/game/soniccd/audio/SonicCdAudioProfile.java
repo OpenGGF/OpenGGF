@@ -187,7 +187,7 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
             CdFmSoundAssets bank = assets();
             if (bank == null) throw new IllegalStateException("FM priorities need the loaded disc");
             return bank.nativePriorityByte(id);
-        }, subCpu, fmDriver);
+        }, subCpu, fmDriver, id -> assets().usesFirstFmChannel(id));
     }
 
     @Override
