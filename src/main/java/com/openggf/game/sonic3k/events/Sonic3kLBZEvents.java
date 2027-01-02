@@ -46,6 +46,7 @@ import com.openggf.data.RomByteReader;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.LinkedHashMap;
 import java.util.Optional;
 
 /**
@@ -104,6 +105,10 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     /** ROM LBZ2_Resize: Death Egg terrain/art swap threshold. */
     private static final int LBZ2_DEATH_EGG_SWAP_CAMERA_X = 0x3BC0;
     private static final int LBZ2_DEATH_EGG_SWAP_CAMERA_Y = 0x0500;
+    // In LBZ2 the level pattern bank is free between the end of the star post
+    // ($5E4 + 28 tiles) and ArtTile_Player_1 ($680). Edge alone needs both
+    // sides of the Death Egg scenery swap resident here at once.
+    private static final int BOARDING_TILE_BASE = 0x600;
     private static final int LBZ2_LAUNCH_CAMERA_MAX_X = 0x4390;
     private static final int LBZ2_LAUNCH_CAMERA_MAX_Y = 0x0668;
     private static final int LBZ2_LAUNCH_PRE_DELAY = 0x3C;
@@ -164,6 +169,23 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     private long deathEggBlocksOrdinal = -1;
     private long deathEggChunksOrdinal = -1;
     private byte[] deathEggChunksPendingArt;
+    private int[] boardingBlocks; // empty ROM writes deferred until the picture passes the ledge
+    // LevelSnapshot restores the geometry by reference, but not the 8x8 art.
+    // Retain the two sets once per act, outside the per-frame snapshots.
+    @RewindTransient(reason = "derived art selected by the restored terrain swap flag")
+    private BoardingArt boardingArt, launchArt;
+
+    private record BoardingArt(int start, Pattern[] original, byte[] replacement) {
+        static BoardingArt capture(Level level, int start, byte[] replacement) {
+            Pattern[] original = new Pattern[replacement.length / Pattern.PATTERN_SIZE_IN_ROM];
+            for (int i = 0; i < original.length; i++) {
+                original[i] = new Pattern();
+                original[i].copyFrom(level.getPattern(start + i));
+            }
+            return new BoardingArt(start, original, replacement);
+        }
+    }
+
     private long deathEggTerrainArtOrdinal = -1;
     private long deathEggLaunchArtOrdinal = -1;
     private boolean restartInitChecked;
@@ -280,6 +302,8 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         act2MinYWorkerCompleted = false;
         act2MaxYWorkerCompleted = false;
         clearTransitionKosOwnership();
+        boardingBlocks = null;
+        boardingArt = launchArt = null;
         clearDeathEggTerrainKosOwnership();
         clearDeathEggLaunchArtOwnership();
     }
@@ -1068,7 +1092,21 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
 
     private void updateAct2DeathEggTerrainSwap() {
         LbzZoneRuntimeState state = S3kRuntimeStates.currentLbz(zoneRuntimeRegistry()).orElse(null);
-        if (state == null || state.isDeathEggTerrainSwapApplied()) {
+        if (state == null) return;
+        if (boardingBlocks != null && (camera().getX() & 0xFFFF) >= LBZ2_DEATH_EGG_SWAP_CAMERA_X) {
+            var level = levelManager().getCurrentLevel();
+            var context = new LayoutMutationContext(
+                    LevelMutationSurface.forLevel(level), levelManager()::applyMutationEffects);
+            zoneLayoutMutationPipeline().applyImmediately(ctx -> {
+                int[] empty = new int[LevelConstants.CHUNKS_PER_BLOCK];
+                for (int block : boardingBlocks) {
+                    ctx.surface().restoreBlockState(block, empty);
+                }
+                return MutationEffects.redrawAllTilemaps();
+            }, context);
+            boardingBlocks = null;
+        }
+        if (state.isDeathEggTerrainSwapApplied()) {
             return;
         }
         if (!state.isDeathEggTerrainSwapQueued()) {
@@ -1090,9 +1128,8 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         }
         rebindDeathEggTerrainKosAfterRewind();
         // loc_1CA52 (sonic3k.asm:39541-39559) writes the collision map to RAM
-        // independently of the pattern modules. Empty chunks remove the boarding
-        // ledge immediately. Keep the other definitions with their patterns so
-        // a redraw cannot interpret new graphics using the old tiles.
+        // independently of the pattern modules. In Edge the outgoing building
+        // may still be visible when the tower on the right needs its new art.
         LayoutMutationContext context = new LayoutMutationContext(
                 LevelMutationSurface.forLevel(level), levelManager()::applyMutationEffects);
         if (deathEggChunksPendingArt == null) {
@@ -1213,11 +1250,71 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         }
     }
 
+    private static BitSet visibleBoardingBlocks(Level level, Camera camera) {
+        BitSet blocks = new BitSet();
+        int size = LevelConstants.BLOCK_WIDTH;
+        for (int x = camera.getX() / size; x <= LBZ2_DEATH_EGG_SWAP_CAMERA_X / size; x++) {
+            for (int y = camera.getY() / size; y <= (camera.getY() + camera.getHeight() - 1) / size; y++) {
+                int block = level.getMap().getValue(0, x, y) & 0xFF;
+                if (block != 0) blocks.set(block);
+            }
+        }
+        return blocks;
+    }
+
+    // The Death Egg replaces the same 16x16 and 8x8 definitions as the ledge.
+    // Give just the outgoing foreground its own copies, retaining collision and
+    // flips. Nothing else references these copies once the empty blocks land.
+    private MutationEffects retainBoardingArt(LayoutMutationContext context, int firstFreeChunk) {
+        Level level = levelManager().getCurrentLevel();
+        var chunks = new LinkedHashMap<Integer, Integer>();
+        var tiles = new LinkedHashMap<Integer, Integer>();
+        MutationEffects effects = MutationEffects.NONE;
+        for (int block : boardingBlocks) {
+            int[] words = level.getBlock(block).saveState();
+            for (int i = 0; i < words.length; i++) {
+                int chunk = words[i] & 0x3FF;
+                if (chunk == 0) continue;
+                int copy = chunks.computeIfAbsent(chunk, key -> firstFreeChunk + chunks.size());
+                words[i] = (words[i] & ~0x3FF) | copy;
+            }
+            effects = mergeEffects(effects, context.surface().restoreBlockState(block, words));
+        }
+        if (firstFreeChunk + chunks.size() > 0x400) {
+            throw new IllegalStateException("LBZ2 boarding ledge exceeds the 10-bit chunk table");
+        }
+        ensureChunkCapacity(level, firstFreeChunk + chunks.size());
+        for (var entry : chunks.entrySet()) {
+            int[] words = level.getChunk(entry.getKey()).saveState();
+            for (int i = 0; i < Chunk.PATTERNS_PER_CHUNK; i++) {
+                int tile = words[i] & 0x7FF;
+                if (tile == 0) continue;
+                int copy = tiles.computeIfAbsent(tile, key -> BOARDING_TILE_BASE + tiles.size());
+                words[i] = (words[i] & ~0x7FF) | copy;
+            }
+            effects = mergeEffects(effects, context.surface().restoreChunkState(entry.getValue(), words));
+        }
+        if (BOARDING_TILE_BASE + tiles.size() > Sonic3kConstants.ART_TILE_SONIC) {
+            throw new IllegalStateException("LBZ2 boarding ledge would overwrite player art");
+        }
+        for (var entry : tiles.entrySet()) {
+            effects = mergeEffects(effects, context.surface().setPattern(entry.getValue(), level.getPattern(entry.getKey())));
+        }
+        return effects;
+    }
+
     private MutationEffects applyDeathEggTerrainResources(LayoutMutationContext context,
                                                           byte[] blocks16x16,
                                                           byte[] chunks128x128,
                                                           byte[] terrainArt) {
         MutationEffects effects = MutationEffects.NONE;
+        if (boardingBlocks != null) {
+            if (boardingArt == null) {
+                boardingArt = BoardingArt.capture(levelManager().getCurrentLevel(),
+                        Sonic3kConstants.LBZ2_8X8_DEATH_EGG_DEST_TILE, terrainArt);
+            }
+            effects = retainBoardingArt(context, blocks16x16.length / Chunk.CHUNK_SIZE_IN_ROM);
+        }
         effects = mergeEffects(effects, copyDeathEgg16x16Blocks(context, blocks16x16));
         effects = mergeEffects(effects, copyDeathEgg128x128Chunks(context, chunks128x128, false));
         effects = mergeEffects(effects, copyArtToPatternTile(
@@ -1267,6 +1364,9 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
                                                     boolean clearOnly) {
         LevelMutationSurface surface = context.surface();
         MutationEffects effects = MutationEffects.NONE;
+        BitSet visible = clearOnly && LevelFrameRuntimeAccess.usesWideEventWindow(camera())
+                && (camera().getX() & 0xFFFF) < LBZ2_DEATH_EGG_SWAP_CAMERA_X
+                ? visibleBoardingBlocks(levelManager().getCurrentLevel(), camera()) : null;
         int startBlockIndex = Sonic3kConstants.LBZ2_128X128_DEATH_EGG_DEST_CHUNK;
         int blockCount = chunks128x128.length / LevelConstants.BLOCK_SIZE_IN_ROM;
         int chunksPerBlock = LevelConstants.BLOCK_SIZE_IN_ROM / 2;
@@ -1280,9 +1380,14 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
                 empty &= state[chunk] == 0;
             }
             if (empty != clearOnly) {
+                if (visible != null) visible.clear(blockIndex);
                 continue;
             }
+            if (visible != null && visible.get(blockIndex)) continue;
             effects = mergeEffects(effects, surface.restoreBlockState(blockIndex, state));
+        }
+        if (visible != null && !visible.isEmpty()) {
+            boardingBlocks = visible.stream().filter(id -> id < startBlockIndex + blockCount).toArray();
         }
         return effects;
     }
@@ -1455,6 +1560,9 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         byte[] art = deathEggLaunchArtQueue.claim(deathEggLaunchArtHandle);
         validateResourceSize("ArtKosM_LBZ2DeathEgg2_8x8",
                 art, Sonic3kConstants.ART_KOSM_LBZ2_DEATH_EGG_2_8X8_OUTPUT_SIZE);
+        if (boardingArt != null && launchArt == null) {
+            launchArt = BoardingArt.capture(level, Sonic3kConstants.ART_TILE_LBZ2_DEATH_EGG_2, art);
+        }
         LayoutMutationContext context = new LayoutMutationContext(
                 LevelMutationSurface.forLevel(level),
                 levelManager()::applyMutationEffects);
@@ -1990,11 +2098,20 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         int length = b.getInt();
         var p = new Sonic3kLBZEvents();
         int fixedLength = ZoneEventSchemaSidecar.capture(p).length;
-        if (length > b.remaining() - 20 || (length != fixedLength
-                && length != fixedLength + Sonic3kConstants.LBZ2_128X128_DEATH_EGG_OUTPUT_SIZE)) return false;
+        int chunkBytes = Sonic3kConstants.LBZ2_128X128_DEATH_EGG_OUTPUT_SIZE;
+        int blockCount = chunkBytes / LevelConstants.BLOCK_SIZE_IN_ROM;
+        if (length < fixedLength || length > b.remaining() - 20
+                || length > fixedLength + chunkBytes + blockCount * Integer.BYTES) return false;
         byte[] scalars = new byte[length]; b.get(scalars);
         if (!ZoneEventSchemaSidecar.hasValidVariableLengthPayload(Sonic3kLBZEvents.class, scalars)) return false;
         ZoneEventSchemaSidecar.restoreVariableLength(p, scalars);
+        if (p.boardingBlocks != null) {
+            int previous = 0;
+            for (int block : p.boardingBlocks) {
+                if (block <= previous || block >= blockCount) return false;
+                previous = block;
+            }
+        }
         if (p.deathEggChunksPendingArt != null && (p.deathEggChunksOrdinal >= 0
                 || p.deathEggTerrainArtOrdinal < 0 || p.deathEggBlocksOrdinal < 0
                 || p.deathEggChunksPendingArt.length != Sonic3kConstants.LBZ2_128X128_DEATH_EGG_OUTPUT_SIZE)) return false;
@@ -2039,6 +2156,8 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
 
     public void restoreLbzState(byte[] bytes) {
         if (!hasCompatibleLbzState(bytes)) throw new IllegalArgumentException("Invalid LBZ publication payload or bound identity");
+        boolean hadTower = runtimePublication != null && runtimePublication.isDeathEggTerrainSwapApplied();
+        boolean hadLaunchArt = hadTower && deathEggLaunchArtOrdinal < 0;
         var b = java.nio.ByteBuffer.wrap(bytes); b.position(8);
         byte[] scalars = new byte[b.getInt()]; b.get(scalars);
         ZoneEventSchemaSidecar.restoreVariableLength(this, scalars);
@@ -2062,7 +2181,27 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
             if (runtimePublication == null || runtimePublication.actIndex() != act
                     || runtimePublication.playerCharacter() != player) new LbzZoneRuntimeState(act, player, this);
             runtimePublication.restoreRuntimePublication(runtime);
+            boolean tower = runtimePublication.isDeathEggTerrainSwapApplied();
+            boolean launched = tower && deathEggLaunchArtOrdinal < 0;
+            if (boardingArt != null && hadTower != tower) restoreBoardingArt(boardingArt, tower);
+            if (launchArt != null && hadLaunchArt != launched) {
+                restoreBoardingArt(launchArt, launched);
+                refreshLbzKnuxPillarSheet(levelManager().getCurrentLevel());
+            }
         }
+    }
+
+    private void restoreBoardingArt(BoardingArt art, boolean replaced) {
+        var context = new LayoutMutationContext(
+                LevelMutationSurface.forLevel(levelManager().getCurrentLevel()), levelManager()::applyMutationEffects);
+        zoneLayoutMutationPipeline().applyImmediately(ctx -> {
+            if (replaced) return copyArtToPatternTile(ctx, art.replacement(), art.start());
+            MutationEffects effects = MutationEffects.NONE;
+            for (int i = 0; i < art.original().length; i++) {
+                effects = mergeEffects(effects, ctx.surface().setPattern(art.start() + i, art.original()[i]));
+            }
+            return effects;
+        }, context);
     }
 
 }

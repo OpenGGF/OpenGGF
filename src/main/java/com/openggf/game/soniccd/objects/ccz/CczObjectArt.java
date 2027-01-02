@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.ccz;
 
+import com.openggf.camera.Camera;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
@@ -8,6 +9,7 @@ import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.SpriteMappingFrame;
@@ -105,6 +107,16 @@ public final class CczObjectArt {
     public static String key(CdObjectArtProvider art, String kind, int tileWord) {
         CczObjectArt state = art == null ? null : art.zoneArt(CczObjectArt.class);
         return state == null ? null : state.sheets.get(index(kind, tileWord, art.section()));
+    }
+
+    // R31A reuses $31E for ordinary spikes. Both kinds can be in a wide picture
+    // at once, so let only the opening barrier follow the left edge.
+    static String introSpikesKey(CdObjectArtProvider art, int tileWord, Camera camera) {
+        if (art.payload() != CdStagePayload.R31A || !LevelFrameRuntimeAccess.usesWideEventWindow(camera)) {
+            return key(art, INTRO_SPIKES, tileWord);
+        }
+        CczObjectArt state = art.zoneArt(CczObjectArt.class);
+        return state == null ? null : state.sheets.get(index(INTRO_SPIKES, tileWord, state.section(camera.getX())));
     }
 
     /** An animator over one of the Collision Chaos script tables, or {@code null} where the stage has none. */

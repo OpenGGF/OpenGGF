@@ -26,6 +26,8 @@ under the matching area heading; see the
   has the right colours and Sonic stops at the start of **Ice Cap 2** when
   you walk left. Water levels, scenery and camera limits also change on
   time in stages including **Labyrinth**, **Wing Fortress** and **Tidal Tempest**.
+  In **Launch Base 2**, the tower comes into view as the building Sonic
+  leaves scrolls off the other side of the screen.
 
 - **Boss Rush:** you can no longer walk back into the level before a fight starts, on your first
   try or after losing a life. If you drop into the cave before Angel Island 1, through the

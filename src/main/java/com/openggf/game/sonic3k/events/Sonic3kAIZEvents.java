@@ -968,7 +968,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             int limitX = LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF;
             resizeMaxYFromX(limitX);
             applyResizeMinYFromX(limitX);
-            applyResizePaletteMutation(limitX);
+            applyResizePaletteMutation(limitX, frameEndCameraX);
             applyAct1FireMinXResize(frameEndCameraX);
         }
 
@@ -1182,7 +1182,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
      * </ul>
      * Skipped when the fire transition is active (fire palette takes precedence).
      */
-    private void applyResizePaletteMutation(int cameraX) {
+    private void applyResizePaletteMutation(int cameraX, int pictureLeft) {
         if (isFireTransitionActive()) {
             return;
         }
@@ -1197,7 +1197,8 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         Palette pal2 = level.getPalette(2);
 
         int segaColor = PALETTE_MUT_COLOR_RED;
-        if (cameraX >= PALETTE_MUT_THRESHOLD_FIRE) {
+        // The hollow tree still uses this colour until its trailing edge scrolls away.
+        if (pictureLeft >= PALETTE_MUT_THRESHOLD_FIRE) {
             segaColor = PALETTE_MUT_COLOR_FIRE;
         } else if (cameraX >= PALETTE_MUT_THRESHOLD_DARK) {
             segaColor = PALETTE_MUT_COLOR_DARK;

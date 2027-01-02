@@ -204,7 +204,7 @@ public final class CczIntroSpikes extends CczObject implements BreakableSpikes, 
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, CczObjectArt.INTRO_SPIKES, tileWord);
+        String key = CczObjectArt.introSpikesKey(provider, tileWord, services().camera());
         if (key != null) drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 }
