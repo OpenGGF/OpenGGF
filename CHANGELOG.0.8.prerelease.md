@@ -15,6 +15,8 @@ under the matching area heading; see the
 - In **Sonic 3 & Knuckles**, Sonic borrowed from **Sonic 1**, **Sonic 2** or
   **Sonic CD** now hangs from Tails’ hands instead of walking in mid-air.
   Thanks to SuperSpongy for spotting this!
+- In **Heroes mode**, you can change character again as soon as a **Sonic 2** boss
+  or Spring Yard’s boss in **Sonic 1** is beaten. Thanks to SYM for reporting this!
 - In native widescreen, the game uses less temporary memory at the start of a
   level when it prepares objects at the sides of the screen. Thanks to Ralsei
   peluche for testing on the Galaxy Tab A7 Lite!
