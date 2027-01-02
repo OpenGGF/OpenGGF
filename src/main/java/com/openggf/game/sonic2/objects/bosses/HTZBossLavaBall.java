@@ -187,10 +187,11 @@ public class HTZBossLavaBall extends AbstractBossChild
             // ROM: tst.w x_vel(a1) / bpl.s / neg.w d0
             int spreadDir = (xVel >= 0) ? 1 : -1;
 
-            // Spawn ground fire at impact point with 3-deep spread chain
-            // ROM: objoff_36(a0) = 3
+            // The launch bank matters even when the pod has already switched sides.
+            int spread = parent instanceof Sonic2HTZBossInstance htz
+                    ? htz.groundFireSpread(currentX, fromLeftSide == (spreadDir > 0)) : 3;
             spawnFreeChild(() -> new HtzGroundFireObjectInstance(
-                    currentX, floorY, spreadDir, 3));
+                    currentX, floorY, spreadDir, spread));
 
             setDestroyed(true);
             return;

@@ -49,6 +49,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * Ice Cap Zone Act 2 end boss (object 0xBD).
  *
@@ -102,6 +104,9 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private static final int DESCEND_TIME = 0xCF;
     private static final int SWING_WAIT_TIME = 0x3F;
     private static final int HORIZONTAL_TRAVEL_TIME = 0x17F;
+    // Hard crosses the same 192-pixel deck in 351 steps at $8C instead
+    // of 384 at $80. The return trip cancels the fractional remainder.
+    private static final int HARD_TRAVEL_TIME = 350;
     private static final int DEFEAT_RISE_TIME = 0x7F;
     private static final int DEFEAT_SHELL_RELEASE_WAIT = 0x3F;
     private static final int DEFEAT_CAPSULE_HANDOFF_WAIT = (2 * 60) - 1;
@@ -242,6 +247,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private boolean damagedTopSteamTimerJustArmed;
     private boolean damagedFinalPhase;
     private boolean damagedFinalPhasePending;
+    private boolean hard;
+    private boolean finalVent;
     private boolean defeatStarted;
     private boolean defeatShellReleased;
     private boolean defeatHandoffComplete;
@@ -292,7 +299,9 @@ public final class IczEndBossInstance extends AbstractBossInstance
         SET_SIDE_TOGGLE,
         START_HORIZONTAL_TRAVEL,
         EMIT_FROST_PUFF,
-        CLEAR_FROST_PUFF
+        CLEAR_FROST_PUFF,
+        VENT_NOZZLE_SIDE,
+        RESUME_SWING
     }
 
     private enum EffectAnchor {
@@ -504,6 +513,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
 
     private void initializeArenaGate() {
         arenaGateInitialized = true;
+        hard = hardBosses(services());
+        if (hard) state.hitCount = 10;
         if (services().gameState() != null) {
             services().gameState().setCurrentBossId(Sonic3kObjectIds.ICZ_END_BOSS);
         }
@@ -568,11 +579,15 @@ public final class IczEndBossInstance extends AbstractBossInstance
     }
 
     private void updateSwingLoop(PlayableEntity player) {
+        if (waitCallback == WaitCallback.VENT_NOZZLE_SIDE || waitCallback == WaitCallback.RESUME_SWING) {
+            tickWait();
+            return;
+        }
         applySwingMotion();
         if (--swingTimer < 0) {
             state.xVel = -state.xVel;
             state.renderFlags ^= 1;
-            swingTimer = HORIZONTAL_TRAVEL_TIME;
+            swingTimer = hard ? HARD_TRAVEL_TIME : HORIZONTAL_TRAVEL_TIME;
         }
         moveWithVelocity();
         // loc_71C84 seeds $46. In loc_71CC6 only a Knuckles lead cycles the
@@ -618,13 +633,27 @@ public final class IczEndBossInstance extends AbstractBossInstance
             }
             case START_HORIZONTAL_TRAVEL -> {
                 routineTimer = SWING_WAIT_TIME;
-                state.xVel = -0x80;
-                swingTimer = HORIZONTAL_TRAVEL_TIME;
+                state.xVel = hard ? -0x8C : -0x80;
+                swingTimer = hard ? HARD_TRAVEL_TIME : HORIZONTAL_TRAVEL_TIME;
                 waitCallback = WaitCallback.EMIT_FROST_PUFF;
             }
             case EMIT_FROST_PUFF -> emitFrostPuff();
             case CLEAR_FROST_PUFF -> {
                 parentFlags &= ~PARENT_FLAG_FROST_PUFF;
+                routineTimer = hard && !damagedFinalPhase
+                        ? SWING_WAIT_TIME - ((frostPatternIndex & 1) == 0 ? 6 : 12)
+                        : SWING_WAIT_TIME;
+                waitCallback = WaitCallback.EMIT_FROST_PUFF;
+            }
+            case VENT_NOZZLE_SIDE -> {
+                // The platform has already detached at two hits. Emit from
+                // the craft itself on the side marked by the top steam.
+                services().playSfx(Sonic3kSfx.FROST_PUFF.id);
+                createFrostPuffsForSelector((state.renderFlags & 1) == 0 ? 4 : 0, EffectAnchor.PARENT);
+                routineTimer = 47;
+                waitCallback = WaitCallback.RESUME_SWING;
+            }
+            case RESUME_SWING -> {
                 routineTimer = SWING_WAIT_TIME;
                 waitCallback = WaitCallback.EMIT_FROST_PUFF;
             }
@@ -815,6 +844,15 @@ public final class IczEndBossInstance extends AbstractBossInstance
         damagedTopSteamEmissionCount++;
         createFrostPuffsForSelector(6, EffectAnchor.TOP_CHILD);
         damagedTopSteamTimer = DAMAGED_TOP_STEAM_REPEAT_TIME;
+        // Hard waits for the full damaged descent and an empty downward
+        // jet before marking a side. Hold low, leaving the other side open.
+        if (hard && state.hitCount == 1 && !finalVent && state.routine == ROUTINE_SWING
+                && state.xVel != 0 && waitCallback == WaitCallback.EMIT_FROST_PUFF && routineTimer < 24) {
+            finalVent = true;
+            services().playSfx(Sonic3kSfx.FROST_PUFF.id);
+            routineTimer = 23;
+            waitCallback = WaitCallback.VENT_NOZZLE_SIDE;
+        }
     }
 
     private void updateEffectChildren(PlayableEntity player) {

@@ -10,6 +10,8 @@ import com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState;
 import com.openggf.level.objects.*;
 import com.openggf.physics.TrigLookupTable;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /** loc_807BC: charging sprite, foreground laser publication and mouth release. */
 final class DezFinalBeam extends DezFinalBossSprite implements RewindRecreatable {
     private DezFinalBossSprite parent;
@@ -38,7 +40,12 @@ final class DezFinalBeam extends DezFinalBossSprite implements RewindRecreatable
             case 1 -> { particles(vIntRunCount); animate(0x8135A); track(); visible=true; }
             case 2 -> {
                 timer=(short)(timer-1);
-                if(timer<0) {
+                if (timer == 0x28 && parent instanceof DezFinalBossController root && root.takeChargeFeint()) {
+                    // Hard interrupts the particle stream once at its normal
+                    // cut-off. No damage, no jaw closure, no lost core hit.
+                    routine=5; timer=11; frame=0x1A; track(); visible=true;
+                    services().playSfx(Sonic3kSfx.BOSS_LASER.id);
+                } else if(timer<0) {
                     routine=3; offsetX+=0x34; offsetY+=4; animationCursor=animationTimer=0;
                     services().playSfx(Sonic3kSfx.MISSILE_EXPLODE.id); laser(vIntRunCount);
                 } else {
@@ -51,6 +58,13 @@ final class DezFinalBeam extends DezFinalBossSprite implements RewindRecreatable
             }
             case 3 -> laser(vIntRunCount);
             case 4 -> releaseWait();
+            case 5 -> {
+                track();
+                if (--timer < 0) {
+                    routine=2; timer=0x3F;
+                    services().playSfx(Sonic3kSfx.CHARGING.id);
+                }
+            }
             default -> throw new IllegalStateException("DEZ beam routine "+routine);
         }
         if(!isDestroyed() && (parent.status&0x80)!=0) {
@@ -82,7 +96,8 @@ final class DezFinalBeam extends DezFinalBossSprite implements RewindRecreatable
         if(next==0xF4) {
             animationTimer=animationCursor=0;
             if(routine==1) { routine=2; timer=120; }
-            else { routine=4; timer=0x5F; releaseWait(); }
+            // Shorten only the spent beam's wait, keeping the charge cue intact.
+            else { routine=4; timer=hardBosses(services()) ? 0x55 : 0x5F; releaseWait(); }
         } else { frame=next; animationTimer=romByte(script+animationCursor+1); }
         return true; // callback also returns nonzero d2 ($FFFFFFFF).
     }

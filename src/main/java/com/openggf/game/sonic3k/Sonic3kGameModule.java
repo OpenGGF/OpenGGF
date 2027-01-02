@@ -744,6 +744,10 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
         if (type == com.openggf.game.internal.LeftwardAirCeilingPolicy.class)
             return type.cast(LEFTWARD_AIR_CEILING);
+        if (type == com.openggf.game.internal.FlightRingFuel.class) {
+            return type.cast((com.openggf.game.internal.FlightRingFuel) (zone, act) ->
+                    zone == com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_DDZ && act == 0);
+        }
         if (type == com.openggf.game.internal.VerticalRingPlacement.class) {
             // loc_E8BE (sonic3k.asm:18268-18273) selects the vertical ring window for zone $14.
             return type.cast(VERTICAL_RINGS);

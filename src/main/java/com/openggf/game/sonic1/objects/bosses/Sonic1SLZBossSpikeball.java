@@ -877,7 +877,7 @@ public class Sonic1SLZBossSpikeball extends AbstractObjectInstance
         }
         int screenX = (xPos >> 16) - camera.getX();
         int screenY = (yPos >> 16) - camera.getY();
-        return screenX >= -64 && screenX <= 384 && screenY >= -64 && screenY <= 288;
+        return screenX >= -64 && screenX <= camera.getWidth() + 64 && screenY >= -64 && screenY <= 288;
     }
 
     // ---- TouchResponseProvider ----

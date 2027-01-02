@@ -12,14 +12,29 @@ public final class LevelMutatorPolicyAccess {
         var source = WorldSessionPolicyAccess.getService(world, LevelMutatorPolicySource.class);
         return source == null ? LevelMutatorPolicy.STOCK : source.policy();
     }
+    /** Both newly created and rebound objects read the policy of their own run. */
+    public static boolean hardBosses(ObjectServices services) {
+        var run = services == null ? null : services.runPolicy();
+        return run != null && run.hardBosses();
+    }
     public static RingAcquisitionDomain domain(ObjectServices services) {
+        if (hardBosses(services)) {
+            var module = services.gameModule();
+            var fuel = module == null ? null : module.getGameService(com.openggf.game.internal.FlightRingFuel.class);
+            return fuel != null && fuel.required(services.currentZone(), services.currentAct())
+                    ? RingAcquisitionDomain.FLIGHT_FUEL : RingAcquisitionDomain.NO_PICKUPS;
+        }
         var provider = services == null ? null : services.bonusStageProviderOrNull();
         var type = provider == null ? null : provider.getActiveType();
         return type != null && type != com.openggf.game.BonusStageType.NONE
                 ? RingAcquisitionDomain.STAGE_INTERIOR : RingAcquisitionDomain.MAIN_LEVEL;
     }
     public static boolean ringsAllowed(WorldSession world, RingAcquisitionDomain domain) {
-        return domain == RingAcquisitionDomain.STAGE_INTERIOR || !policy(world).noRings();
+        return switch (domain) {
+            case NO_PICKUPS -> false;
+            case FLIGHT_FUEL, STAGE_INTERIOR -> true;
+            case MAIN_LEVEL -> !policy(world).noRings();
+        };
     }
     public static boolean ringsAllowed(ObjectServices services) {
         return services == null || ringsAllowed(services.worldSession(), domain(services));
@@ -29,6 +44,9 @@ public final class LevelMutatorPolicyAccess {
                 || ringsAllowed(manager.getObjectManager().getObjectServices());
     }
     public static int mainLevelRingRestore(ObjectServices services, int count) {
+        // The host supplies flight fuel explicitly. A main-level restore must never
+        // turn an old balance into a second grant or a free hit in another arena.
+        if (hardBosses(services)) return 0;
         return services == null || ringsAllowed(services.worldSession(), RingAcquisitionDomain.MAIN_LEVEL) ? count : 0;
     }
     public static int mainLevelRingRestore(LevelManager manager, int count) {

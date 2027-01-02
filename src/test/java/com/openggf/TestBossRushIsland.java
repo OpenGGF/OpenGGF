@@ -3,6 +3,8 @@ package com.openggf;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
+import com.openggf.game.mutators.LevelMutatorPolicyAccess;
+import com.openggf.game.mutators.RingAcquisitionDomain;
 import com.openggf.game.LevelRingDisplay;
 import com.openggf.game.ShieldType;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
@@ -51,6 +53,7 @@ import openggf.bossrush.BossRushTestDriver;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
@@ -65,6 +68,7 @@ import static org.lwjgl.glfw.GLFW.*;
 class TestBossRushIsland extends BossRushClassicRoute {
     private List<String> installed = List.of("s3k");
     private boolean fromSetup;
+    private boolean hard;
     private String segment;
     private RgbaImage deathEggSky;
     private boolean captured;
@@ -1058,6 +1062,12 @@ class TestBossRushIsland extends BossRushClassicRoute {
         });
     }
 
+    @Test
+    void wideFlyingBatteryApproachKeepsTheRotatingPlatformsOutOfTheRunway() throws Exception {
+        withViewport(800, HEIGHT, () -> play("sonic",
+                BossRushTestDriver.cartridges("sonic", "LBZ2", "BEAM", "FBZ1").withPitStops("OFF")));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"sonic", "tails", "knuckles"})
     void uninterrupted(String character) throws Exception {
@@ -1185,10 +1195,10 @@ class TestBossRushIsland extends BossRushClassicRoute {
         boolean render = PresentationOffscreenTestContext.requested();
         withGame(render, () -> {
             openSetup(BossRushTestDriver.menu(installed));
-            // Wrap from Start through Games and Rings to Lives, then return to Start.
-            for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            // Wrap past Games, Character, Difficulty and Rings to Lives, then return to Start.
+            for (int i = 0; i < 5; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
             for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
-            for (int i = 0; i < 3; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+            for (int i = 0; i < 5; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
             startMenuRun();
             assertEquals(game, driver.ready.spec().gameId());
             String first = driver.encounterIds().getFirst();
@@ -1225,9 +1235,10 @@ class TestBossRushIsland extends BossRushClassicRoute {
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Custom
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Sonic 3 & Knuckles alone
-        for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+        pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Character
         pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT); // Knuckles
-        for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+        pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP); // Games
+        pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP); // Start
         startMenuRun();
         assertEquals("s3k", driver.ready.spec().gameId());
         assertEquals("knuckles", driver.ready.spec().character());
@@ -1414,9 +1425,10 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private void dieAfterCrossing(boolean restart) throws Exception {
         openSetup(BossRushTestDriver.menu(installed));
         if (restart) {
-            for (int i = 0; i < 5; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+            // From Start go past carry, supplies and pit stops to Life loss.
+            for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
             pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Life loss
-            for (int i = 0; i < 5; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
         }
         captureMenu("setup");
         startMenuRun();
@@ -1479,6 +1491,30 @@ class TestBossRushIsland extends BossRushClassicRoute {
         exercise("tails", menu, false);
     }
 
+    static java.util.stream.Stream<String> hardRoutes() {
+        // The three longest runs cover every legal runner/encounter combination. Use the
+        // shorter presets as well when checking different first and last encounters.
+        var routes = java.util.stream.Stream.of("sonic:s1,s2,s3k", "tails:s2,s3k", "knuckles:s3k");
+        if (!Boolean.getBoolean("openggf.test.allBossRushRoutes")) return routes;
+        return java.util.stream.Stream.concat(routes, java.util.stream.Stream.of(
+                "sonic:s1,s2", "sonic:s1,s3k", "sonic:s2,s3k", "sonic:s1", "sonic:s2", "sonic:s3k",
+                "tails:s2", "tails:s3k"));
+    }
+
+    /** Route integration with the same assisted hits as Normal. This does not certify player difficulty. */
+    @ParameterizedTest
+    @MethodSource("hardRoutes")
+    void hardThroughResults(String preset) throws Exception {
+        var parts = preset.split(":");
+        installed = List.of(parts[1].split(","));
+        hard = fromSetup = true;
+        prefix = "hard-" + parts[0] + "-" + String.join("-", installed) + "-";
+        var menu = BossRushTestDriver.menu(installed, parts[0]);
+        var expected = menu.encounterIds();
+        exercise(parts[0], menu, false);
+        assertEquals(expected, driver.splitIds());
+    }
+
     @FunctionalInterface
     private interface RouteCheck { void play() throws Exception; }
 
@@ -1524,17 +1560,27 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private void play(String character, BossRushTestDriver run) throws Exception {
         if (fromSetup) {
             openSetup(run);
-            if (character.equals("tails")) {
-                for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
-                pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
-                for (int i = 0; i < 4; i++) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            if (!character.equals("sonic") || hard) {
+                pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Games
+                pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Character
+                if (character.equals("tails")) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
+                if (character.equals("knuckles")) pressPad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
+                if (hard) {
+                    pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Difficulty
+                    pressPad(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
+                    pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Start
+                } else {
+                    pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+                    pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+                }
             }
             captureMenu("setup");
             pressPad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
             captureMenu("games");
             pressPad(GLFW_GAMEPAD_BUTTON_DPAD_UP);
             startMenuRun();
-            assertEquals("EVERY_3RD", driver.pitStops());
+            assertEquals(hard ? "OFF" : "EVERY_3RD", driver.pitStops());
+            assertEquals(hard, driver.ready.spec().policy().hardBosses());
             assertEquals(character, driver.ready.spec().character());
         } else {
             open(run);
@@ -1550,6 +1596,15 @@ class TestBossRushIsland extends BossRushClassicRoute {
             String id = route.get(index);
             segment = prefix + character + "-" + id;
             flight = id.equals("DDZ");
+            if (hard) {
+                assertTrue(GameServices.level().runPolicy().hardBosses(), segment);
+                var objects = GameServices.level().getObjectManager().getObjectServices();
+                assertEquals(flight ? RingAcquisitionDomain.FLIGHT_FUEL : RingAcquisitionDomain.NO_PICKUPS,
+                        LevelMutatorPolicyAccess.domain(objects), segment);
+                assertFalse(driver.restStopVisible(), segment);
+                assertNull(driver.handle.playerShield(), segment);
+                assertEquals(flight ? 50 : 0, driver.handle.playerRings(), segment);
+            }
             if (!run.encounterGame(index).equals("s3k")) {
                 approach(id);
                 resolve(id);
@@ -1564,9 +1619,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 // agree with the shader while both show the wrong colours.
                 var map = GameServices.level().getCurrentLevel();
                 int height = PlaneRasterizer.BackgroundWrap.layout(map).height();
-                deathEggSky = new RgbaImage(512, height, PlaneRasterizer.rasterize(map,
+                // SwScrlLrz3 reserves one extra 16-pixel column past a full wide view.
+                int period = Math.max(512, (GameServices.camera().getWidth() + 31) & ~15);
+                deathEggSky = new RgbaImage(period, height, PlaneRasterizer.rasterize(map,
                         (layer, tile, x) -> map.getPattern(tile), PlaneRasterizer.BACKGROUND,
-                        0, 0, 512, height, PlaneRasterizer.argb(map.getBackdropColor())));
+                        0, 0, period, height, PlaneRasterizer.argb(map.getBackdropColor())));
             }
             approachIsland(id);
             if (noFinalCarry) {
@@ -1710,6 +1767,23 @@ class TestBossRushIsland extends BossRushClassicRoute {
         input.handleKeyEvent(config.getInt(SonicConfiguration.DOWN), (mask & INPUT_DOWN) != 0 ? GLFW_PRESS : GLFW_RELEASE);
     }
 
+    private void climbPlunger(FbzMinibossInstance cage) {
+        // Jump from the approach and brake over the centre on the way down.
+        // Holding Right can carry the runner over the far side of the button.
+        var runner = player();
+        int dx = cage.getX() - runner.getCentreX();
+        if (dx > 0x70) {
+            buttons(INPUT_RIGHT);
+            return;
+        }
+        int velocity = Math.clamp(dx * 24, -920, 920);
+        int steer = runner.getXSpeed() > velocity ? INPUT_LEFT : INPUT_RIGHT;
+        // Landing on the cover sets the standing bit too. Jump again if the
+        // plunger is still ahead, and let go on the way down to rearm the jump.
+        boolean jump = runner.getAir() ? runner.getYSpeed() < 0 : Math.abs(dx) > 12 || !runner.isOnObject();
+        buttons(steer | (jump ? INPUT_JUMP : 0));
+    }
+
     private void resolve(String id, int expected) throws Exception {
         captured = false;
         pursuing = false;
@@ -1769,7 +1843,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
                     steerFlight(robot, i);
                     break;
                 } else if (object instanceof MhzEndBossWeatherMachineChild machine
-                        && machine.getCollisionFlags() != 0 && machine.getX() < GameServices.camera().getX() + WIDTH) {
+                        && machine.getCollisionFlags() != 0 && machine.getX() < NativeViewportFraming.nativeX(GameServices.camera()) + WIDTH) {
                     duringObjectPass(() -> machine.onPlayerAttack(player(), null));
                     break;
                 }
@@ -1779,8 +1853,8 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 }
                 if (object instanceof SozEndBossInstance machine
                         && !machine.isDestroyed() && machine.getCollisionFlags() == 0 && i > 90
-                        && machine.getX() > GameServices.camera().getX() + 30
-                        && machine.getX() < GameServices.camera().getX() + WIDTH - 10) {
+                        && machine.getX() > NativeViewportFraming.nativeX(GameServices.camera()) + 30
+                        && machine.getX() < NativeViewportFraming.nativeX(GameServices.camera()) + WIDTH - 10) {
                     duringObjectPass(() -> LateIslandContacts.open(machine, player()));
                 }
                 if (object instanceof CutsceneKnucklesHpzInstance opponent) {
@@ -1801,10 +1875,12 @@ class TestBossRushIsland extends BossRushClassicRoute {
                     // loc_6F010 (sonic3k.asm:146969-146987) checks P1's
                     // standing bit, independently of the camera lock. Keep
                     // the jump held until the player clears the plunger.
-                    boolean climbing = player().getCentreX() >= 0x2E90
-                            && (cage.phaseName().equals("CAMERA_APPROACH") || cage.phaseName().equals("WAIT_PLUNGER"));
-                    input.handleKeyEvent(jump, climbing ? GLFW_PRESS : GLFW_RELEASE);
-                    if (!cage.isDefeated()) duringObjectPass(() -> FlyingBatteryTestContacts.driveCage(cage));
+                    if (cage.phaseName().equals("CAMERA_APPROACH") || cage.phaseName().equals("WAIT_PLUNGER")) {
+                        climbPlunger(cage);
+                    } else {
+                        buttons(INPUT_RIGHT);
+                        if (!cage.isDefeated()) duringObjectPass(() -> FlyingBatteryTestContacts.driveCage(cage));
+                    }
                 } else if (object instanceof InstagibBossTarget target && object instanceof TouchResponseProvider touch
                         && object instanceof TouchResponseAttackable hit && touch.getCollisionFlags() != 0
                         && (touch.getCollisionFlags() & 0xC0) != 0x80 && touch.getCollisionProperty() > 0
@@ -1906,17 +1982,29 @@ class TestBossRushIsland extends BossRushClassicRoute {
         crossJoin(source, stopped, launchesFlight);
     }
 
-    private void passDirectRunway(String id, LevelManager source, int stopped, boolean linked, boolean delay) throws Exception {
-        if (segment.endsWith("-SOZ2") && GameServices.camera().getWidth() > WIDTH) {
-            var camera = GameServices.camera();
-            for (int i = 0; i < 32; i++) {
-                int previous = camera.getX();
-                stepProtected();
-                assertFalse(driver.restStopVisible(), () -> status("unexpected pit stop"));
-                assertTrue(Math.abs(camera.getX() - previous) <= camera.getFastScrollCap());
-            }
-            assertArenaFramed("SOZ2 defeat");
+    // loc_78230 (sonic3k.asm:159941-159955) closes the rear wall on the hit.
+    // A still camera eases two pixels per tick. At 800 the new centre can be
+    // 238 pixels away. Check progress on every step before the escape opens.
+    private void checkSandopolisTurn(boolean direct) throws Exception {
+        var camera = GameServices.camera();
+        if (!segment.endsWith("-SOZ2") || camera.getWidth() <= WIDTH) return;
+        int target = NativeViewportFraming.visibleLeft(NativeViewportFraming.centeredNativeLeft(
+                camera.getMinX(), camera.getMaxX()), camera.getWidth());
+        int distance = Math.abs(target - camera.getX());
+        int frames = Math.max(32, Math.ceilDiv(distance, 2));
+        for (int i = 0; i < frames; i++) {
+            int previous = camera.getX();
+            stepProtected();
+            if (direct) assertFalse(driver.restStopVisible(), () -> status("unexpected pit stop"));
+            assertTrue(Math.abs(camera.getX() - previous) <= camera.getFastScrollCap());
+            assertTrue(Math.abs(target - camera.getX()) <= Math.max(0, distance - 2 * (i + 1)),
+                    () -> status("Sandopolis lock fell behind the moving boundary"));
         }
+        assertArenaFramed("SOZ2 defeat");
+    }
+
+    private void passDirectRunway(String id, LevelManager source, int stopped, boolean linked, boolean delay) throws Exception {
+        checkSandopolisTurn(true);
         for (int t = 0; t <= 1200; t++) {
             assertFalse(driver.restStopVisible(), () -> status("unexpected pit stop after " + id));
             assertNull(driver.stopView(), () -> status("unexpected stop view after " + id));
@@ -1950,18 +2038,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
     }
 
     private void visitStop(LevelManager source, int stopped, boolean linked, boolean delay) throws Exception {
-        // loc_78230 (sonic3k.asm:159941-159955) closes the rear wall on
-        // the hit, then waits $3F frames. Let the view settle while the
-        // explosions are still running, checking each step of the turn.
-        if (segment.endsWith("-SOZ2") && GameServices.camera().getWidth() > WIDTH) {
-            var camera = GameServices.camera();
-            for (int i = 0; i < 32; i++) {
-                int previous = camera.getX();
-                stepProtected();
-                assertTrue(Math.abs(camera.getX() - previous) <= camera.getFastScrollCap());
-            }
-            assertArenaFramed("SOZ2 defeat");
-        }
+        checkSandopolisTurn(false);
         for (int t = 0; t <= 1200 && !driver.restStopVisible(); t++) stepProtected();
         assertTrue(driver.restStopVisible(), () -> status("no rest"));
         if (!linked && !segment.endsWith("CHASE")) assertFalse(player().isOnObject(), () -> status("retired mount"));
@@ -2218,6 +2295,9 @@ class TestBossRushIsland extends BossRushClassicRoute {
         int[] outgoingPalette = null;
         RgbaImage previous = null;
         for (int i = 0; i < 1400; i++) {
+            // Jump out of Tails's rescue grip once the repeated floor is ready.
+            if (segment.endsWith("-MGZ2") && player().isObjectControlled() && i == 0) buttons(INPUT_RIGHT | INPUT_JUMP);
+            if (segment.endsWith("-MGZ2") && i == 4) buttons(INPUT_RIGHT);
             stepProtected();
             if (output != null && GameServices.level() == source) {
                 if (i == 35) RunwayBackgroundProbe.verifyRunwayFloor(belowHud(), segment);

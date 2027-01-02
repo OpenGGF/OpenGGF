@@ -239,7 +239,10 @@ final class FbzMinibossChainLink extends AbstractObjectInstance
             return;
         }
         int target = side == 0 ? -0x60 : 0x60;
-        int step = side == 0 ? 2 : -2;
+        // Hard reels in by eleven angle units per five updates. Keep the
+        // native target clamp and the terminal's readiness handshake.
+        int speed = boss.hardFight() && ++timer % 5 == 0 ? 3 : 2;
+        int step = side == 0 ? speed : -speed;
         angle = FbzMinibossArmChild.signedByte(angle + step);
         // sub_6F8C8 clamps every link; only the terminal publishes readiness.
         if (side == 0 ? (angle & 0xFF) >= 0xA0 : (angle & 0xFF) <= 0x60) {
@@ -274,6 +277,12 @@ final class FbzMinibossChainLink extends AbstractObjectInstance
     }
 
     private void updateLunge(boolean returning) {
+        // Consume the same 32 return movements in 29 updates. The outward
+        // stroke, captured target and final fixed-point position are unchanged.
+        if (returning && boss.hardFight() && timer > 0 && timer % 10 == 0) {
+            if (isTerminal()) move24_8();
+            timer--;
+        }
         if (isTerminal()) move24_8();
         else interpolateBetweenArmAndTerminal();
         if (!waitExpired()) return;

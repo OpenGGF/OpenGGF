@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.events.S3kCnzEventWriteSupport;
@@ -27,6 +28,8 @@ import com.openggf.physics.TerrainCheckResult;
 
 import java.util.Arrays;
 import java.util.List;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * CNZ Act 1 miniboss top piece — the bouncing-ball projectile the player
@@ -153,6 +156,9 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
 
     // ---- Arena collision seam preserved from Task 7 scaffold ----
     private boolean pendingDelete;
+    private boolean hard;
+    private boolean turnUsed;
+    private int turnWait;
     private boolean arenaCollisionPending;
     private int pendingChunkWorldX;
     private int pendingChunkWorldY;
@@ -311,6 +317,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
      * relying on the external dispatch loop to advance it.
      */
     private void updateInit() {
+        hard = hardBosses(services());
         routine = ROUTINE_WAIT;
     }
 
@@ -390,8 +397,8 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
     private void onTopGo() {
         diagnosticLastMainBranch = "top_go";
         routine = ROUTINE_MAIN;
-        motion.xVel = Sonic3kConstants.CNZ_MINIBOSS_TOP_INIT_X_VEL;
-        motion.yVel = Sonic3kConstants.CNZ_MINIBOSS_TOP_INIT_Y_VEL;
+        motion.xVel = hard ? 0x21A : Sonic3kConstants.CNZ_MINIBOSS_TOP_INIT_X_VEL;
+        motion.yVel = hard ? 0x21A : Sonic3kConstants.CNZ_MINIBOSS_TOP_INIT_Y_VEL;
         startMainAnimation();
     }
 
@@ -441,7 +448,9 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
             rawAnimFrameTimer = delay;
             if (delay == 0) {
                 wait2RawLoopCounter = (wait2RawLoopCounter + 1) & 0xFF;
-                if (wait2RawLoopCounter >= TOP_SPINUP_TERMINAL_LOOPS) {
+                // Ricochets have no dwell. Take twelve ticks off spin-up
+                // instead of shortening the four real coil openings.
+                if (wait2RawLoopCounter >= (hard ? 4 : TOP_SPINUP_TERMINAL_LOOPS)) {
                     wait2RawActive = false;
                     wait2RawLoopCounter = 0;
                     // ROM clears status bit 5 and $2F before jsr $34(a0).
@@ -558,6 +567,22 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
     private void updateMain(PlayableEntity player) {
         if (boss != null && boss.isDefeatedForChild()) {
             destroyAfterParentDefeat();
+            return;
+        }
+        if (hard && !turnUsed && boss != null && boss.getRemainingHits() == 1
+                && Math.abs(motion.x - boss.getCentreX()) >= 48
+                && motion.x >= Sonic3kConstants.CNZ_MINIBOSS_TOP_ARENA_LEFT + 32
+                && motion.x <= Sonic3kConstants.CNZ_MINIBOSS_TOP_ARENA_RIGHT - 32) {
+            // Let the top clear the base before braking. Slow the spin in
+            // place, still supporting riders, then reverse exactly once.
+            turnUsed = true;
+            turnWait = 24;
+            services().playSfx(Sonic3kSfx.ALARM.id);
+        }
+        if (turnWait > 0) {
+            checkpointAll();
+            mappingFrame = TOP_MAIN_FRAMES[(--turnWait / 4) % TOP_MAIN_FRAMES.length];
+            if (turnWait == 0) motion.xVel = -motion.xVel;
             return;
         }
         updateMainRom(player);
@@ -811,6 +836,9 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
      * not directly move or arm the parent.
      */
     private void publishArenaChunkImpact(int worldX, int worldY) {
+        // Retain the lower two $20 rows across the full room. Bounce as
+        // usual, suppressing both the destruction art and its collision edit.
+        if (hard && worldY >= Sonic3kConstants.CNZ_MINIBOSS_TOP_ARENA_BOTTOM - 0x40) return;
         diagnosticArenaImpactThisFrame = true;
         diagnosticArenaImpactX = worldX;
         diagnosticArenaImpactY = worldY;
@@ -863,7 +891,7 @@ public final class CnzMinibossTopInstance extends AbstractObjectInstance
 
     @Override
     public int getCollisionFlags() {
-        return pendingDelete || isDestroyed() ? 0 : TOP_COLLISION_FLAGS;
+        return pendingDelete || isDestroyed() || turnWait > 0 ? 0 : TOP_COLLISION_FLAGS;
     }
 
     @Override

@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.game.PlayableEntity;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
@@ -26,7 +27,7 @@ final class FbzMinibossArmChild extends AbstractObjectInstance
     private enum State {
         INIT, WAIT_ACTIVATION, ACTIVATION_WAIT, FAN_OUT, FAN_OUT_PAUSE,
         PATROL, NORMAL_SWING, NORMAL_HOLD, WAIT_CHAIN_RETURN,
-        OUTWARD_ARMED, OUTWARD_DELAY
+        OUTWARD_ARMED, OUTWARD_DELAY, FINAL_FEINT
     }
     private static final State[] STATES = State.values();
 
@@ -103,6 +104,16 @@ final class FbzMinibossArmChild extends AbstractObjectInstance
                 if (waitExpired()) beginPatrol();
             }
             case PATROL -> updatePatrol(player);
+            case FINAL_FEINT -> {
+                // One false lock. The player can step off during the eye
+                // flash without changing the already chosen plunger target.
+                if (waitExpired()) {
+                    setControlBit(ARM_NORMAL_ATTACK);
+                    boss.requestAttackPalette();
+                    services().playSfx(Sonic3kSfx.MECHA_SPARK.id);
+                    stateOrdinal = State.NORMAL_SWING.ordinal();
+                }
+            }
             case NORMAL_SWING -> updateNormalSwing();
             case NORMAL_HOLD -> {
                 // Routine $E dispatches Obj_Wait only; loc_6F360 releases
@@ -160,7 +171,7 @@ final class FbzMinibossArmChild extends AbstractObjectInstance
         boss.releaseNormalAttack();
         boss.releaseOutwardAttack();
         boss.clearRootBit(FbzMinibossInstance.ROOT_ARM_RETURNED);
-        timer = 2 * 60;
+        timer = boss.hardFight() ? 108 : 2 * 60;
         angle = side == 0 ? -0x60 : 0x60;
         angleStep = side == 0 ? 2 : -2;
     }
@@ -168,10 +179,15 @@ final class FbzMinibossArmChild extends AbstractObjectInstance
     private void updatePatrol(PlayableEntity player) {
         updatePatrolAngle();
         if (!waitExpired()) return;
-        timer = 0xF0;
+        timer = boss.hardFight() ? 216 : 0xF0;
         if (boss.rootBit(FbzMinibossInstance.ROOT_FIGHT_STARTED)) {
             if (boss.claimNormalAttack(this)) {
-                stateOrdinal = State.NORMAL_SWING.ordinal();
+                if (controlBit(ARM_NORMAL_ATTACK)) {
+                    stateOrdinal = State.NORMAL_SWING.ordinal();
+                } else {
+                    stateOrdinal = State.FINAL_FEINT.ordinal();
+                    timer = 41; // Let the six-run eye flash finish before the real lock.
+                }
                 clearControlBit(ARM_PATROL_READY);
             }
             return;

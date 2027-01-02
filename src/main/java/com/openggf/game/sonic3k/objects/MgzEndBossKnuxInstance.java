@@ -79,6 +79,9 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
     private boolean capsuleSpawned;
     private boolean completionReady;
     private boolean fatalHitPending;
+    private boolean lowReturnUsed;
+    private boolean lowReturn;
+    private int lowHoldTicks;
     private boolean defeatLocEntered;
     private boolean postResultsContinuation;
     private int postResultsInputTimer;
@@ -188,11 +191,20 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
                     enter(ROUTINE_FIRST_WAIT, FIRST_WAIT_TIMER);
                 }
             }
-            case ROUTINE_FIRST_WAIT -> waitThen(ROUTINE_FIRST_DROP, FIRST_DROP_TIMER);
-            case ROUTINE_FIRST_DROP -> moveAndWait(0x28, ROUTINE_SECOND_WAIT,
-                    counterCadence && state.hitCount <= 4 ? 0x1F : SECOND_WAIT_TIMER);
-            case ROUTINE_SECOND_WAIT -> waitThen(ROUTINE_SECOND_DROP, SECOND_DROP_TIMER);
-            case ROUTINE_SECOND_DROP -> moveAndWait(0x48, ROUTINE_RESET, RESET_TIMER);
+            // The drill child retains the full trail warning. Shorten only
+            // the vehicle's passes and turn, moving the collapse cues with it.
+            case ROUTINE_FIRST_WAIT -> waitThen(ROUTINE_FIRST_DROP, hardEndBoss ? 123 : FIRST_DROP_TIMER);
+            case ROUTINE_FIRST_DROP -> moveAndWait(hardEndBoss ? 37 : 0x28, ROUTINE_SECOND_WAIT,
+                    hardEndBoss ? 55 : counterCadence && state.hitCount <= 4 ? 0x1F : SECOND_WAIT_TIMER);
+            case ROUTINE_SECOND_WAIT -> waitThen(ROUTINE_SECOND_DROP, hardEndBoss ? 145 : SECOND_DROP_TIMER);
+            case ROUTINE_SECOND_DROP -> {
+                if (lowReturn && state.y <= services().camera().getY() + 0x90) {
+                    lowReturn = false;
+                    lowHoldTicks = 36;
+                }
+                if (lowHoldTicks > 0) lowHoldTicks--;
+                else moveAndWait(hardEndBoss ? 66 : 0x48, ROUTINE_RESET, RESET_TIMER);
+            }
             case ROUTINE_RESET -> {
                 if (--nativeTimer < 0) {
                     state.x = RESET_X;
@@ -218,6 +230,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             }
             return;
         }
+        admitEndBossDifficulty();
         var module = services().gameModule();
         // Fresh intake at native admission, never construction/rewind. A new
         // provider abort propagates to frame discard and host teardown.
@@ -288,6 +301,13 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
         nativeRoutine = routine;
         state.routine = routine;
         nativeTimer = timer;
+        if (routine == ROUTINE_SECOND_WAIT && lowReturn && pendingSecondMotionSeed != null) {
+            // Mark the same vertical return the tip and trail already previewed.
+            int x = pendingSecondMotionSeed.baseX();
+            int y = services().camera().getY() + 0xC8;
+            services().playSfx(Sonic3kSfx.ALARM.id);
+            spawnChild(() -> new MgzEndBossKnuxCollapseEmitter(x, y, true));
+        }
         MotionSeed queuedSeed = routine == ROUTINE_FIRST_DROP ? pendingFirstMotionSeed
                 : routine == ROUTINE_SECOND_DROP ? pendingSecondMotionSeed : null;
         if (queuedSeed != null) {
@@ -304,6 +324,10 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             state.xVel = FULL_VELOCITIES[velocityIndex][0] >> 1;
             state.yVel = FULL_VELOCITIES[velocityIndex][1] >> 1;
             if (flip) state.xVel = -state.xVel;
+            if (hardEndBoss) {
+                state.xVel += state.xVel / 10;
+                state.yVel += state.yVel / 10;
+            }
             // loc_6D576 also allocates a fresh emitter on entry to each
             // drop. These are separate from both mid-drop collapse cues.
             services().playSfx(Sonic3kSfx.COLLAPSE.id);
@@ -361,6 +385,14 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
         selector += delta;
         int[] angles = {4, 2, 4, 2, 0x0C, 0x0A, 0x0C, 0x0A};
         int cameraX = NativeViewportFraming.nativeX(services().camera()) & 0xFFFF;
+        if (hardEndBoss && state.hitCount == 1 && !lowReturnUsed) {
+            // Commit before the tip moves. Use a vertical drill in an inner
+            // lane so the stationary low opening is clear of both walls.
+            lowReturnUsed = true;
+            lowReturn = true;
+            selector = displacement < 0 ? 6 : 4;
+            displacement = displacement < 0 ? -56 : 56;
+        }
         return new MotionSeed(selector << 1, angles[selector],
                 cameraX + 0xA8 + displacement, 0x00F8);
     }

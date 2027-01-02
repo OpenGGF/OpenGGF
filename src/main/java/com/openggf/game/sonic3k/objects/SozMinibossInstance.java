@@ -14,6 +14,8 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.io.IOException;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * Obj_SOZMiniboss ($76A0E): Egg Golem's head knocks its body toward the sand pit.
  * No HP counter exists: sub_772F6 defeats the golem only at y_pos >= $A10.
@@ -42,6 +44,10 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
     private boolean vulnerable;
     private boolean collapsing;
     private boolean pendingCollapse;
+    private boolean hard;
+    private boolean lipHopUsed;
+    // sub_770EA changes cover priority as the golem enters the sand.
+    private static final int SAND_LIP_X = 0x4200;
     private int attackerSlot;
     private static final int NATIVE_ARENA_MIN_X=0x4180;
     private int savedMinX;
@@ -93,7 +99,7 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
             }
             case 16 -> {if(animateRaw()){vulnerable=true;enterObserve();}}
             case 18 -> {
-                if(--timer<0){routine=22;script=0x77482;callback=0x76DE6;xVel=0;yVel=0;}
+                if(--timer<0)prepareLeap();
                 else {
                     PlayableEntity target=nearest(player);
                     if(target!=null && (target.getCentreX()>=x)!=flip){routine=20;script=0x77452;callback=0x76DA8;}
@@ -106,6 +112,15 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
             case 22 -> {
                 move(0);int result=animateMulti(false);
                 if(result<0)runCallback();else if(result>0){pose=frame;if(frame==7)yVel=-0x700;frame=bodyFrame;applyPoseOffset();}
+            }
+            case 24 -> {
+                // One short hop in place. Seventeen gravity steps bring
+                // the feet back to the same floor, including the fraction.
+                move(0x60);
+                if (--timer == 0) {
+                    services().playSfx(Sonic3kSfx.THUMP_BOSS.id);
+                    beginLeap();
+                }
             }
             default -> throw new IllegalStateException("Egg Golem routine "+routine);
         }
@@ -124,6 +139,7 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
         if (!tryEnqueueArt()) {
             return;
         }
+        hard = hardBosses(services());
         phase=1;timer=120;
         // loc_76A42 (sonic3k.asm:157892-157899).
         if (services().gameState() != null) services().gameState().setHostedBossArena(true);
@@ -151,7 +167,11 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
             case 0x76CF0 -> {routine=16;script=0x7747D;callback=0x76D0E;}
             case 0x76D14 -> enterObserve();
             case 0x76DA8 -> routine=18;
-            case 0x76DE6 -> {routine=12;callback=0x76C92;xVel=flip?0x180:-0x180;}
+            case 0x76DE6 -> {
+                routine=12;callback=0x76C92;
+                int speed = hard ? 0x1A6 : 0x180;
+                xVel = flip ? speed : -speed;
+            }
             case 0x76CA2 -> {
                 routine=4;radius=0x3B;xVel=0;yVel=0;runtime().requestMinibossShake(8);
                 services().playSfx(Sonic3kSfx.CRASH.id);spawnDust(true);
@@ -159,7 +179,24 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
             default -> throw new IllegalStateException("Egg Golem callback "+Integer.toHexString(callback));
         }
     }
-    private void enterObserve(){routine=18;bodyFrame=1;timer=0x60;}
+    private void enterObserve(){routine=18;bodyFrame=1;timer=hard ? 0x56 : 0x60;}
+    private void prepareLeap() {
+        // Hard adds one false takeoff within a leap of the lip. Face and
+        // knockback still come from the player, and only depth can defeat it.
+        if (hard && !lipHopUsed && !flip && x < SAND_LIP_X + 0x50) {
+            lipHopUsed = true;
+            routine = 24;
+            timer = 17;
+            xVel = 0;
+            yVel = -0x300;
+            services().playSfx(Sonic3kSfx.BOSS_ACTIVATE.id);
+            return;
+        }
+        beginLeap();
+    }
+    private void beginLeap() {
+        routine=22;script=0x77482;callback=0x76DE6;xVel=0;yVel=0;
+    }
     private void landDust(){script=0x7746A;runtime().requestMinibossShake(0x14);services().playSfx(Sonic3kSfx.BOSS_HIT_FLOOR.id);spawnDust(false);}
     private void spawnDust(boolean collapse){
         for(int i=0;i<6;i++){int role=i;if(!allocated(spawnChild(() -> new SozMinibossChild(getSpawn(),this,collapse?SozMinibossChild.COLLAPSE_DUST:SozMinibossChild.DUST,role))))break;}

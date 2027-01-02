@@ -88,6 +88,13 @@ and are part of this branch too. Add entries under the matching area heading; se
   manual checks. Thanks to MILES and Wave3prime15_YT for
   [suggesting this](https://github.com/OpenGGF/OpenGGF/issues/1539). <!-- update:feature -->
 
+- Choose **Hard** in **Extras > Boss Rush** for tougher fights on any
+  preset or custom route. Watch for changes near the last hit, including
+  a feint from the Emerald Hill drill car. You have three lives, no supply
+  stops and no rings or shields to absorb a hit. Sonic starts The Doomsday
+  with 50 fuel rings. Hard keeps its own times for each runner and route. <!-- update:feature -->
+- On ultrawide screens, a rotating platform could block the run into
+  Flying Battery. The path now stays clear on both difficulties. <!-- update:fix -->
 - In **Sonic & Knuckles** on its own, ordinary giant rings now take Sonic and
   Knuckles to the cartridge’s own Special Stages to earn Chaos Emeralds. <!-- update:feature -->
 - Both players can bind **X, Y and Z** in **Settings > Controls**. Mods can use

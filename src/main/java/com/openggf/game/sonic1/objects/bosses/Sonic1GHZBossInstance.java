@@ -2,12 +2,16 @@ package com.openggf.game.sonic1.objects.bosses;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic1.audio.Sonic1Music;
+import com.openggf.game.sonic1.audio.Sonic1Sfx;
 
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * Object 0x3D — Green Hill Zone Boss (Eggman with swinging ball on chain).
@@ -63,8 +67,30 @@ public class Sonic1GHZBossInstance extends AbstractS1EggmanBossInstance implemen
     // Wrecking ball child
     private GHZBossWreckingBall wreckingBall;
 
+    // Hard keeps the chain's extension, length and pendulum acceleration. The
+    // quicker sweeps turn at the same ledges, independent of fractional speed.
+    private static final int HARD_SWEEP_SPEED = 0x11A;
+    private static final int HARD_TURN_WAIT = 48;
+    private static final int APEX_PAUSE = 16;
+    private static final int LOW_PASS_TIME = 60;
+    private static final int LOW_PASS_DEPTH = 12;
+    private boolean hard;
+    private boolean reversalPending;
+    private int finalPassTimer;
+
     public Sonic1GHZBossInstance(ObjectSpawn spawn) {
         super(spawn, "GHZ Boss");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        // The zone event constructs the ship before admission. Rebinding a
+        // damaged or restored ship must never replenish its hit counter.
+        if (!hard && hardBosses(services) && state.hitCount == getInitialHitCount()) {
+            hard = true;
+            state.hitCount = 10;
+        }
     }
 
     @Override
@@ -115,6 +141,7 @@ public class Sonic1GHZBossInstance extends AbstractS1EggmanBossInstance implemen
         // ROM: sfx_HitBoss is played by BossHitHandler
         // Face shows hit animation
         faceAnim = Sonic1BossAnimations.ANIM_FACE_HIT;
+        if (hard && remainingHits == 1) reversalPending = true;
     }
 
     @Override
@@ -129,8 +156,11 @@ public class Sonic1GHZBossInstance extends AbstractS1EggmanBossInstance implemen
         switch (state.routineSecondary) {
             case STATE_DESCENT -> updateDescent();
             case STATE_APPROACH -> updateApproach();
-            case STATE_HOLD -> updateHold();
-            case STATE_SWEEP -> updateSweep();
+            case STATE_HOLD, STATE_SWEEP -> {
+                if (hard) updateHardCombat();
+                else if (state.routineSecondary == STATE_HOLD) updateHold();
+                else updateSweep();
+            }
             case STATE_DEFEAT_WAIT -> {
                 // BGHZ_Explode (224-243) leaves obX, obY and the sine phase
                 // untouched, including the pass that selects BGHZ_Recover.
@@ -220,6 +250,50 @@ public class Sonic1GHZBossInstance extends AbstractS1EggmanBossInstance implemen
             state.xVel = 0;
         } else {
             bossMove();
+        }
+    }
+
+    private void updateHardCombat() {
+        // The anchor owns the arc. Hold it at zero angular velocity, then
+        // reverse the moving ship (a stopped ship already faces back in).
+        // If allocation failed, use the next stationary turn as the cue.
+        if (reversalPending && !state.defeated && (wreckingBall == null
+                ? state.routineSecondary == STATE_HOLD : wreckingBall.holdAtApex(APEX_PAUSE))) {
+            reversalPending = false;
+            if (state.routineSecondary == STATE_SWEEP) state.renderFlags ^= 1;
+            state.routineSecondary = STATE_HOLD;
+            state.xVel = 0;
+            timer = APEX_PAUSE;
+            finalPassTimer = APEX_PAUSE + LOW_PASS_TIME;
+            services().playSfx(Sonic1Sfx.CHAIN_RISE.id);
+        }
+        if (finalPassTimer > 0) {
+            if (finalPassTimer <= LOW_PASS_TIME) {
+                if (finalPassTimer > LOW_PASS_TIME - LOW_PASS_DEPTH) state.yFixed += 1 << 16;
+                else if (finalPassTimer <= LOW_PASS_DEPTH) state.yFixed -= 1 << 16;
+            }
+            finalPassTimer--;
+        }
+        if (state.routineSecondary == STATE_HOLD) {
+            if (--timer < 0) {
+                state.routineSecondary = STATE_SWEEP;
+                int speed = state.xFixed == (APPROACH_TARGET_X << 16) && finalPassTimer == 0
+                        ? HARD_SWEEP_SPEED / 4 : HARD_SWEEP_SPEED;
+                state.xVel = (state.renderFlags & 1) == 0 ? -speed : speed;
+            }
+            return;
+        }
+        bossMove();
+        int direction = Integer.signum(state.xVel);
+        int edge = (APPROACH_TARGET_X + direction * 0x20) << 16;
+        if (direction * (state.xFixed - edge) >= 0) {
+            state.xFixed = edge;
+            state.xVel = 0;
+            state.renderFlags ^= 1;
+            state.routineSecondary = STATE_HOLD;
+            // An apex can arrive a pixel after a turn. Keep moving through
+            // that nearby edge so the low pass cannot become a stationary dip.
+            timer = finalPassTimer > 0 ? 0 : HARD_TURN_WAIT - 1;
         }
     }
 

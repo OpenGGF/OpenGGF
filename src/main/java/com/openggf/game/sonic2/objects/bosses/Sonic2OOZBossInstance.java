@@ -22,6 +22,8 @@ import com.openggf.physics.TrigLookupTable;
 
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * Sonic 2 Oil Ocean Zone boss (Obj55).
  *
@@ -51,6 +53,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
     private static final int SHOOTER_CHOOSE_TARGET = 0x04;
     private static final int SHOOTER_AIM = 0x06;
     private static final int SHOOTER_LOWER = 0x08;
+    private static final int SHOOTER_MARKED = 0x0A;
 
     private static final int LASER_MAIN = 0x02;
     private static final int WAVE_MAIN = 0x04;
@@ -72,6 +75,8 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
     private static final int LASER_RIGHT_DELETE_X = 0x2A10;
     private static final int LASER_GROUND_Y = 0x0250;
     private static final int[] LASER_TARGETS = {0x238, 0x230, 0x240, 0x25F};
+    private static final int GROUND_SHOT = 3;
+    private static final int FEINT_TURN = 0x70;
     private static final int MAX_CHILD_SPRITES = 8;
     // Obj55 priority word ($18, s2.constants.asm:23) as DisplaySprite reads it: bucket = (word >> 8) & 7
     // (docs/s2disasm/s2.asm:30360-30362). Obj55_Init writes #3 (s2.asm:68382) inside `if ~~fixBugs`;
@@ -115,8 +120,24 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
     @RewindTransient(reason = "pending Obj55 laser init can reconstruct parent position/flip from its spawn fallback")
     private Sonic2OOZBossInstance laserParent;
 
+    private boolean hard;
+    private boolean finalSalvoUsed;
+    private boolean finalSalvo;
+    private boolean reversingChain;
+
     public Sonic2OOZBossInstance(ObjectSpawn spawn) {
         super(spawn, "OOZ Boss");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        if (!hard && hardBosses(services)) {
+            hard = true;
+            if (bossSubtype != SUB_LASER) {
+                state.hitCount = 10;
+            }
+        }
     }
 
     @Override
@@ -251,7 +272,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         if ((state.yFixed >> 16) < MAIN_SURFACE_Y) {
             setBossYHighWord(MAIN_SURFACE_Y);
             state.routineSecondary = MAIN_WAIT;
-            bossCountdown = MAIN_WAIT_TIME;
+            bossCountdown = hard ? 152 : MAIN_WAIT_TIME;
             if ((status & STATUS_HIT) == 0) mainFrame = 8;
         }
     }
@@ -293,7 +314,11 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         }
         setBossYHighWord(MAIN_START_Y);
         state.routineSecondary = MAIN_INIT;
-        bossSubtype = (status & STATUS_HIT) != 0 ? SUB_SPIKE_CHAIN : SUB_LASER_SHOOTER;
+        // Hard always alternates the two weapons. Commit only after the last
+        // hittable dive pass, leaving a killing touch to handleMainHits().
+        finalSalvo = hard && state.hitCount == 1 && !finalSalvoUsed;
+        finalSalvoUsed |= finalSalvo;
+        bossSubtype = hard || (status & STATUS_HIT) != 0 ? SUB_SPIKE_CHAIN : SUB_LASER_SHOOTER;
     }
 
     private void updateMainDefeated(int vIntRunCount) {
@@ -345,6 +370,14 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
             initializeLaserShooter(isPlayerRightOfArena(player));
             return;
         }
+        if (state.routineSecondary == SHOOTER_MARKED) {
+            // Freeze the muzzle and its facing together. The beam leaves from
+            // the marked position even if the runner changes platforms.
+            if (--bossCountdown == 0) {
+                fireAimedLaser();
+            }
+            return;
+        }
         switch (state.routineSecondary) {
             case SHOOTER_RISE -> updateShooterRise();
             case SHOOTER_CHOOSE_TARGET -> updateShooterChooseTarget();
@@ -391,8 +424,8 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         setBossYHighWord(SHOOTER_TOP_Y);
         state.yVel = 0;
         state.routineSecondary = SHOOTER_CHOOSE_TARGET;
-        bossCountdown = 0x80;
-        shotCount = 3;
+        bossCountdown = hard ? 112 : 0x80;
+        shotCount = finalSalvo ? 1 : 3;
     }
 
     private void updateShooterChooseTarget() {
@@ -424,11 +457,22 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
             return;
         }
         state.yVel = 0;
+        if (finalSalvo) {
+            mainFrame = 6;
+            services().playSfx(Sonic2Sfx.BEEP.id);
+            state.routineSecondary = SHOOTER_MARKED;
+            bossCountdown = 40;
+            return;
+        }
+        fireAimedLaser();
+    }
+
+    private void fireAimedLaser() {
         animFrameDuration = 8;
         mainFrame = 6;
         spawnLaser();
         state.routineSecondary = SHOOTER_CHOOSE_TARGET;
-        bossCountdown = 0x28;
+        bossCountdown = hard ? 36 : 0x28;
         state.yVel = -0x80;
     }
 
@@ -442,6 +486,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         state.yVel = 0;
         state.routineSecondary = MAIN_INIT;
         bossSubtype = SUB_MAIN;
+        finalSalvo = false;
     }
 
     private void updateSpikeChain(PlayableEntity player) {
@@ -450,9 +495,16 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
             return;
         }
         updateSpikeChainMove();
-        if (state.sineCounter >= 0xFE) {
+        if (finalSalvo && state.sineCounter == FEINT_TURN) {
+            // Reverse just above the platform, then withdraw all the way
+            // into the oil before the gun can rise.
+            reversingChain = true;
+            services().playSfx(Sonic2Sfx.SPIKES_MOVE.id);
+        }
+        if (state.sineCounter >= 0xFE || (reversingChain && state.sineCounter == 0)) {
             state.routineSecondary = MAIN_INIT;
             bossSubtype = SUB_LASER_SHOOTER;
+            reversingChain = false;
             return;
         }
         updateSpikeFrame();
@@ -703,7 +755,10 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
             childFrames[i] = CHAIN_CHILD_FRAME;
         }
         syncPriorityWordFromSub3Y(); // Obj55_SpikeChain_Move chain loop, s2.asm:68915-68934
-        state.sineCounter = (state.sineCounter + 1) & 0xFF;
+        // Keep the outbound strike unchanged. Skip one angle in eight once
+        // the chain is receding, or trace the feint's outgoing arc backwards.
+        int step = hard && state.sineCounter >= 0xA0 && (state.sineCounter & 7) == 6 ? 2 : 1;
+        state.sineCounter = (state.sineCounter + (reversingChain ? -2 : step)) & 0xFF;
     }
 
     private void alignMainVehicleChild() {
@@ -759,6 +814,11 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
     }
 
     private int nextLaserTargetIndex() {
+        // One ground wave, always last. A jump over it is never chased by
+        // another shot. The final marked salvo consists of this shot alone.
+        if (hard && shotCount == 0) {
+            return GROUND_SHOT;
+        }
         int seed = 0;
         ObjectServices services = tryServices();
         if (services != null && services.rng() != null) {
@@ -767,7 +827,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         int candidate = seed & 0x03;
         for (int i = 0; i < 4; i++) {
             candidate = (candidate + 1) & 0x03;
-            if ((laserPosMask & (1 << candidate)) == 0) {
+            if ((!hard || candidate != GROUND_SHOT) && (laserPosMask & (1 << candidate)) == 0) {
                 return candidate;
             }
         }
@@ -808,7 +868,12 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         ObjectSpawn waveSpawn = new ObjectSpawn(
                 state.x + offset, state.y, Sonic2ObjectIds.OOZ_BOSS, SUB_LASER,
                 state.xVel >= 0 ? 1 : 0, false, WAVE_MAIN);
-        spawnChild(() -> new Sonic2OOZBossInstance(waveSpawn));
+        Sonic2OOZBossInstance next = spawnChild(() -> new Sonic2OOZBossInstance(waveSpawn));
+        if (hard) {
+            // Every hard volley ends in a wave. Carry the remaining span so
+            // it ends at the far edge of the platform even in wider views.
+            next.waveCount = waveCount;
+        }
         ObjectServices services = tryServices();
         if (services != null) {
             services.playSfx(Sonic2Sfx.LASER_FLOOR.id);

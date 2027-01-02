@@ -29,6 +29,7 @@ public class EHZBossWheel extends AbstractBossChild implements RewindRecreatable
     private static final int VEHICLE_FRAME_OFFSET = 7;
 
     private int subtype;
+    private int axleOffset;
     private final ObjectAnimationState animationState;
     private int routineSecondary;
     private int timer;
@@ -41,6 +42,7 @@ public class EHZBossWheel extends AbstractBossChild implements RewindRecreatable
     public EHZBossWheel(Sonic2EHZBossInstance parent, int subtype, int xOffset, int priority) {
         super(parent, "EHZ Boss Wheel", priority, Sonic2ObjectIds.EHZ_BOSS);
         this.subtype = subtype;
+        this.axleOffset = xOffset;
         this.routineSecondary = 0;
         this.timer = 0x0A;
         this.xVel = 0;
@@ -150,7 +152,13 @@ public class EHZBossWheel extends AbstractBossChild implements RewindRecreatable
             routineSecondary = 6;
         }
 
-        if (currentX <= BOUNDARY_LEFT || currentX >= BOUNDARY_RIGHT) {
+        if (ehzParent.usesHardDrive()) {
+            // The stock independent two-pixel wheel passes would drift away
+            // from the faster car. Keep their original ejection speed on defeat.
+            xVel = ehzParent.getState().defeated
+                    ? ((renderFlags & 1) == 0 ? -0x200 : 0x200)
+                    : (ehzParent.hardWheelX(axleOffset) - currentX) << 8;
+        } else if (currentX <= BOUNDARY_LEFT || currentX >= BOUNDARY_RIGHT) {
             renderFlags ^= 1;
             xVel = -xVel;
         }

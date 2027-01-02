@@ -76,7 +76,7 @@ final class Fbz2SubbossLaserChild extends AbstractFbz2SubbossChild
         }
         if (!acceleratingOwned) {
             acceleratingOwned = true;
-            acceleratingDelay = 0x0B;
+            acceleratingDelay = root != null && root.quickerRecharge() ? 0x0A : 0x0B;
             acceleratingLoops = 0;
         }
         if (--animTimer >= 0) return;
@@ -99,12 +99,16 @@ final class Fbz2SubbossLaserChild extends AbstractFbz2SubbossChild
 
         if (result > 0 && acceleratingDelay == 4 && tryServices() != null)
             services().playSfx(Sonic3kSfx.CHARGING.id);
+        // The last Hard pass pauses, then sweeps for 32 updates before the
+        // ordinary lock. The beam still gives the full 64-update warning.
+        if (result < 0 && acceleratingLoops == 0x0A && root != null)
+            root.signalFinalAim();
         if (result < 0 && acceleratingLoops == 0x20 && root != null)
             root.setControlBit(Fbz2SubbossInstance.CONTROL_LASER_READY);
         if (result < 0 && acceleratingLoops >= 0x40) startBeamSamePass();
     }
 
-    /** {@code loc_701EE}, invoked within the 271st charging call. */
+    /** {@code loc_701EE}, invoked within the 271st stock charging call. */
     private void startBeamSamePass() {
         acceleratingOwned = false;
         acceleratingLoops = 0;

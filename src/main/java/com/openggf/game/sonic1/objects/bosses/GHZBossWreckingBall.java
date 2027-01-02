@@ -33,6 +33,7 @@ public class GHZBossWreckingBall extends AbstractBossChild implements RewindRecr
     private int angle = 0x4080;
     private int swingParam = -0x200;
     private boolean swingForward;
+    private int apexPause;
     private int anchorX;
     private int anchorY;
     private int anchorFrame;
@@ -128,7 +129,8 @@ public class GHZBossWreckingBall extends AbstractBossChild implements RewindRecr
             return;
         }
         if (chainFullyExtended) {
-            updateSwing();
+            if (apexPause > 0) apexPause--;
+            else updateSwing();
         } else {
             // GBall_Base tests the last distance AFTER increment. Routine 4
             // dispatches next pass, and requires ship routine EXACTLY 6.
@@ -152,6 +154,13 @@ public class GHZBossWreckingBall extends AbstractBossChild implements RewindRecr
         parentDefeated = (parent.getState().renderFlags & 0x80) != 0;
         calculateChainPositions();
         updateDynamicSpawn();
+    }
+
+    /** Hard's final turn pauses only the pendulum. Links still follow the ship. */
+    boolean holdAtApex(int frames) {
+        if (!chainFullyExtended || swingParam != 0) return false;
+        apexPause = frames;
+        return true;
     }
 
     private void updateSwing() {

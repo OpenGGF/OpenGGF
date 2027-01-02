@@ -1,13 +1,15 @@
 package com.openggf.game.sonic1.objects.bosses;
 
-import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic1.audio.Sonic1Music;
-
+import com.openggf.game.sonic1.objects.Sonic1GargoyleObjectInstance;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * Object 0x77 — Labyrinth Zone Boss (Eggman rising water chase).
@@ -65,6 +67,10 @@ public class Sonic1LZBossInstance extends AbstractS1EggmanBossInstance implement
     // State 6: Sine chase Y limit
     private static final int SINE_CHASE_Y_LIMIT = BOSS_LZ_Y + 0x40; // $100
 
+    // LZ3's upper Obj62 placements alternate sides every 128px. Trigger
+    // each as Sonic climbs into view instead of synchronising their timers.
+    private static final int[] UPPER_GARGOYLE_Y = {0x2D0, 0x250, 0x1D0};
+
     // State 8: Third waypoint targets
     private static final int WP3_TARGET_X = BOSS_LZ_X + 0x16C; // $1F4C
     private static final int WP3_TARGET_Y = BOSS_LZ_Y;          // $C0
@@ -75,6 +81,10 @@ public class Sonic1LZBossInstance extends AbstractS1EggmanBossInstance implement
 
     // Cooldown timer value
     private static final int COOLDOWN_TIMER = 0x32; // 50 frames
+
+    private boolean hardChase;
+    private int nextGargoyle;
+    private boolean burstSpent;
 
     // Sine counter for state 6
     private int sineCounter; // objoff_3F
@@ -95,6 +105,16 @@ public class Sonic1LZBossInstance extends AbstractS1EggmanBossInstance implement
 
     public Sonic1LZBossInstance(ObjectSpawn spawn) {
         super(spawn, "LZ Boss");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        // DLE_LZ3 constructs the ship before admission. Never refill on rebind.
+        if (!hardChase && hardBosses(services) && state.hitCount == getInitialHitCount()) {
+            hardChase = true;
+            state.hitCount = 9;
+        }
     }
 
     @Override
@@ -178,6 +198,35 @@ public class Sonic1LZBossInstance extends AbstractS1EggmanBossInstance implement
 
     }
 
+    private int chaseVelocity(int velocity) {
+        // Hard adds five percent to the climb, retaining the distance-based
+        // slowdown and stop. Water, air and the post-summit escape are separate.
+        return hardChase ? velocity + velocity / 20 : velocity;
+    }
+
+    private void cueUpperGargoyle(AbstractPlayableSprite player) {
+        if (state.defeated || player == null || nextGargoyle == UPPER_GARGOYLE_Y.length) return;
+        int headY = UPPER_GARGOYLE_Y[nextGargoyle];
+        int distance = player.getCentreY() - headY;
+        if (distance > 64) return;
+        if (distance < 0) {
+            // Already past this ledge. Never shoot from behind a fast climber.
+            nextGargoyle++;
+            return;
+        }
+        // Spend the double shot at the first safe mouth after the penultimate
+        // hit, or the last ledge if Sonic never attacks. Nothing gates the exit.
+        boolean burst = !burstSpent && (state.hitCount == 1 || nextGargoyle == UPPER_GARGOYLE_Y.length - 1);
+        for (var head : services().objectQuery().activeObjectsOfType(Sonic1GargoyleObjectInstance.class)) {
+            if (head.getY() == headY && head.getX() >= BOSS_LZ_X && head.getX() < WP3_TARGET_X
+                    && head.cueChaseVolley(burst)) {
+                burstSpent |= burst;
+                nextGargoyle++;
+                return;
+            }
+        }
+    }
+
     // ========================================================================
     // State 0: ENTRY — Wait for player to approach, then start escaping
     // ROM: loc_17F1E
@@ -187,8 +236,8 @@ public class Sonic1LZBossInstance extends AbstractS1EggmanBossInstance implement
             int playerX = player.getCentreX() & 0xFFFF;
             // ROM: cmpi.w #boss_lz_x-$40,d0
             if (playerX >= ENTRY_TRIGGER_X) {
-                state.yVel = -0x180;
-                state.xVel = 0x60;
+                state.yVel = chaseVelocity(-0x180);
+                state.xVel = chaseVelocity(0x60);
                 state.routineSecondary = STATE_WAYPOINT_1;
             }
         }
@@ -227,8 +276,8 @@ public class Sonic1LZBossInstance extends AbstractS1EggmanBossInstance implement
 
         // ROM: bne.s loc_17FDC — if d0 != 0, both targets not reached
         if (d0 == 0) {
-            state.xVel = 0x140;
-            state.yVel = -0x200;
+            state.xVel = chaseVelocity(0x140);
+            state.yVel = chaseVelocity(-0x200);
             state.routineSecondary = STATE_WAYPOINT_2;
         }
 
@@ -259,7 +308,7 @@ public class Sonic1LZBossInstance extends AbstractS1EggmanBossInstance implement
         }
 
         if (d0 == 0) {
-            state.yVel = -0x180;
+            state.yVel = chaseVelocity(-0x180);
             state.routineSecondary = STATE_SINE_CHASE;
             sineCounter = 0; // ROM: clr.b objoff_3F(a0)
         }
@@ -277,12 +326,13 @@ public class Sonic1LZBossInstance extends AbstractS1EggmanBossInstance implement
     // with a sine wave while vertically tracking the player's Y position.
     // ========================================================================
     private void updateSineChase(AbstractPlayableSprite player) {
+        if (hardChase) cueUpperGargoyle(player);
         // ROM: loc_1801E — check if Y has reached the limit
         if ((state.yFixed >> 16) <= SINE_CHASE_Y_LIMIT) {
             // Clamp Y and transition to waypoint 3
             state.yFixed = SINE_CHASE_Y_LIMIT << 16;
-            state.xVel = 0x140;
-            state.yVel = -0x80;
+            state.xVel = chaseVelocity(0x140);
+            state.yVel = chaseVelocity(-0x80);
 
             // ROM: tst.b objoff_3D(a0) / beq.s loc_18046
             // If defeated, double both velocities

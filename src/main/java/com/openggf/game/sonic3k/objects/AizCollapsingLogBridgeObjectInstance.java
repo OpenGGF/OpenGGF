@@ -384,22 +384,14 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
         return null;
     }
 
-    /**
-     * Delete_Sprite_If_Not_In_Range and Sprite_OnScreen_Test share this window: the
-     * object's X with the low 7 bits cleared, minus Camera_X_pos_coarse_back, compared
-     * unsigned against $280 (sonic3k.asm:37342-37348).
-     */
-    private static boolean outsideCoarseWindow(int cameraX, int objectX) {
-        int cameraXPosCoarseBack = ((cameraX & 0xFFFF) - 0x80) & 0xFF80;
-        int objectXCoarse = objectX & 0xFF80;
-        return ((objectXCoarse - cameraXPosCoarseBack) & 0xFFFF) > 0x280;
-    }
-
     private void deleteSpriteIfNotInRange(PlayableEntity updatePlayer) {
         if (isDestroyed()) {
             return;
         }
-        if (outsideCoarseWindow(services().camera().getX(), x)) {
+        // AIZCollapsingLogBridge_FireSolid (sonic3k.asm:59386-59394) and the
+        // display child share the coarse window. Keep the native $280 at 320
+        // and match wider placement, so an on-screen bridge survives its first pass.
+        if (!isInRangeAt(x)) {
             // loc_2AE98/loc_2AF06/loc_2AF70 all tail-call
             // Delete_Sprite_If_Not_In_Range, which clears the respawn bit
             // before deleting so the layout entry can reload on camera return.
@@ -639,7 +631,7 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
             if (isDestroyed()) {
                 return;
             }
-            if (outsideCoarseWindow(services().camera().getX(), spawn.x())) {
+            if (!isInRangeAt(spawn.x())) {
                 setDestroyed(true);
             }
         }

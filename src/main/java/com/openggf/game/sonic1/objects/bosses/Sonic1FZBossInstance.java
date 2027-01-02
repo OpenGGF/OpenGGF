@@ -2,6 +2,7 @@ package com.openggf.game.sonic1.objects.bosses;
 
 import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.camera.NativeViewportFraming;
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -21,6 +22,7 @@ import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.NativeLevelExitInternalAccess;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -131,6 +133,7 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
     private FZCylinder[] cylinders;
     private FZPlasmaLauncher plasmaLauncher;
     private boolean childComponentsSpawned;
+    private boolean hardMachinery;
 
     // Camera X as of the previous frame's scroll. The FZ boss runs in ExecuteObjects
     // (before DeformLayers/ScrollHoriz), so its wait-exit camera read sees the
@@ -168,6 +171,17 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
 
     public Sonic1FZBossInstance(ObjectSpawn spawn) {
         super(spawn, "FZ Boss");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        // Bind before the first pair and never refill on re-admission, even
+        // when two successful hits have brought the count back to eight.
+        if (!hardMachinery && hardBosses(services) && state.hitCount == getInitialHitCount()) {
+            hardMachinery = true;
+            state.hitCount = 10;
+        }
     }
 
     @Override
@@ -241,6 +255,10 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
         childComponentsSpawned = true;
         // BossFinal_LoadBoss explicitly seeds bit7 on a0, not on each visual child.
         renderedLastPass = true;
+    }
+
+    boolean usesHardMachinery() {
+        return hardMachinery;
     }
 
     void adoptCylinderForRewind(FZCylinder cylinder) {

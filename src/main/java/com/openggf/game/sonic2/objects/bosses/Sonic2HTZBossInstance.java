@@ -9,6 +9,7 @@ import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.resources.Sonic2PlcRequests;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -18,6 +19,8 @@ import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * HTZ Act 2 Boss (Object 0x52) - Lava flamethrower boss.
@@ -74,6 +77,10 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
     private static final int RISE_VELOCITY = -0xE0;
     /** Downward velocity when descending (ROM: move.w #$E0,(Boss_Y_vel).w) */
     private static final int LOWER_VELOCITY = 0xE0;
+    private static final int HARD_SURFACE_SPEED = 0xF6;
+    private static final int HARD_LAVA_STAGGER = 24;
+    private static final int FEINT_LENGTH = 10;
+    private static final int FEINT_PAUSE = 16;
 
     // Timing constants
     /** Flamethrower phase duration (ROM: move.b #60,objoff_3E(a0)) */
@@ -113,6 +120,10 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
     private int sineCounter;
     private int currentVIntRunCount;
     private boolean defeatFleeStarted;
+    private boolean hard;
+    private boolean feintPending;
+    private boolean feinting;
+    private int inwardBallDelay;
 
     // Child sprite state for eye animation (ROM: sub2_* fields, Boss_AnimationArray)
     private int eyeAnimTimer;
@@ -130,6 +141,17 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
     @Override
     public Sonic2HTZBossInstance recreateForRewind(RewindRecreateContext ctx) {
         return new Sonic2HTZBossInstance(ctx.spawn());
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        // Touch can precede the first update. Rebinding a live owner must preserve damage.
+        if (!hard && hardBosses(services)) {
+            hard = true;
+            state.hitCount = 10;
+            state.yVel = -HARD_SURFACE_SPEED;
+        }
     }
 
     @Override
@@ -256,12 +278,25 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
         // ROM: AnimateBoss processes chained Ani_obj52 animations 1→2→3→4
         // which progressively render frames 4-11 (flame growing from nozzle)
         if (!flameActive) {
+            feinting = feintPending;
+            feintPending = false;
+            if (hard) services().playSfx(Sonic2Sfx.FLAMETHROWER.id);
             flameActive = true;
             flameAnimIndex = 0;
             flameAnimTimer = FLAME_DURATIONS[0];
         }
 
         updateFlameAnimation();
+
+        if (feinting && actionTimer == -FEINT_LENGTH) {
+            // Only the first few nozzle frames. The real burst restarts
+            // from frame 4 and keeps its full warning and surface opening.
+            flameActive = false;
+            feinting = false;
+            actionTimer = FEINT_PAUSE;
+            updateHover();
+            return;
+        }
 
         // ROM: cmpi.b #-$18,objoff_3E(a0) - spawn flamethrower at -24
         if (actionTimer == FLAMETHROWER_SPAWN_TIME) {
@@ -303,7 +338,7 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
         flameActive = false;
 
         // ROM: move.w #$E0,(Boss_Y_vel).w
-        state.yVel = LOWER_VELOCITY;
+        state.yVel = hard ? HARD_SURFACE_SPEED : LOWER_VELOCITY;
 
         // ROM: addq.b #2,boss_routine(a0)
         state.routineSecondary = SUB6_LOWERING;
@@ -326,7 +361,17 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
             // Spawn lava balls if not already done this cycle
             if (getCustomFlag(OBJOFF_LAVA_SPAWNED) == 0) {
                 setCustomFlag(OBJOFF_LAVA_SPAWNED, 1);
-                spawnLavaBalls();
+                if (hard) {
+                    // Heat the outer bank first. Both arcs leave from the
+                    // same surface, even as the pod continues to sink.
+                    launchLavaBall(lowerThreshold, sideFlag == 0);
+                    inwardBallDelay = HARD_LAVA_STAGGER;
+                } else {
+                    spawnLavaBalls();
+                }
+                services().playSfx(Sonic2Sfx.ARROW_FIRING.id);
+            } else if (inwardBallDelay > 0 && --inwardBallDelay == 0) {
+                launchLavaBall(lowerThreshold, sideFlag != 0);
                 services().playSfx(Sonic2Sfx.ARROW_FIRING.id);
             }
         }
@@ -338,7 +383,7 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
 
             // Reset for next cycle
             // ROM: move.w #-$E0,(Boss_Y_vel).w
-            state.yVel = RISE_VELOCITY;
+            state.yVel = hard ? -HARD_SURFACE_SPEED : RISE_VELOCITY;
 
             // ROM: move.b #0,boss_routine(a0)
             state.routineSecondary = SUB0_RISING;
@@ -483,16 +528,13 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
 
         // ROM: move.w (MainCharacter+x_pos).w,d0
         // subi.w #$2FC0,d0
-        int playerX = player.getCentreX();
-        int threshold = PLAYER_X_THRESHOLD;
-
-        if (playerX >= threshold) {
-            // Player on right - boss appears on right
+        // Hard alternates the banks so the previous landing can cool.
+        boolean right = hard ? getCustomFlag(OBJOFF_SIDE_FLAG) == 0 : player.getCentreX() >= PLAYER_X_THRESHOLD;
+        if (right) {
             state.x = RIGHT_X;
             state.y = INITIAL_Y;
             setCustomFlag(OBJOFF_SIDE_FLAG, 1);
         } else {
-            // Player on left - boss appears on left
             state.x = LEFT_X;
             state.y = LEFT_BOTTOM_Y;
             setCustomFlag(OBJOFF_SIDE_FLAG, 0);
@@ -540,6 +582,20 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
         childComponents.add(firstBall);
     }
 
+    private void launchLavaBall(int surfaceY, boolean left) {
+        if (services().objectManager() == null) return;
+        HTZBossLavaBall ball = spawnFreeChild(() ->
+                new HTZBossLavaBall(this, state.x, surfaceY, left, state.x == LEFT_X));
+        childComponents.add(ball);
+    }
+
+    int groundFireSpread(int impactX, boolean inward) {
+        if (!hard || !inward) return 3;
+        // Obj20 clones every 14 pixels. Leave the middle jump clear without
+        // changing the ground-fire lifetime, impact or outward chain.
+        return Math.clamp((Math.abs(impactX - PLAYER_X_THRESHOLD) - 32) / 14, 0, 3);
+    }
+
     /**
      * Spawn defeat smoke particle.
      * ROM: Obj52_CreateSmoke (s2.asm:64116-64135)
@@ -573,7 +629,7 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
 
     @Override
     protected void onHitTaken(int remainingHits) {
-        // No special action on hit for HTZ boss
+        feintPending = hard && remainingHits == 1;
     }
 
     @Override

@@ -35,6 +35,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.List;
 import java.util.logging.Logger;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * Sonic 1 Monitor (item box) object.
  * <p>
@@ -132,6 +134,10 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        if (omittedForChallenge()) {
+            ObjectLifetimeOps.deleteNoRespawn(this);
+            return;
+        }
         ensureInitialized();
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         // ROM Mon_BreakOpen runs in the monitor's own SST slot (this update),
@@ -177,7 +183,7 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
     @Override
     public void onTouchResponse(PlayableEntity playerEntity, TouchResponseResult result, int frameCounter) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        if (broken || player == null) {
+        if (broken || player == null || omittedForChallenge()) {
             return;
         }
 
@@ -321,6 +327,7 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (omittedForChallenge()) return;
         ObjectRenderManager renderManager = services().renderManager();
         if (renderManager == null) {
             appendFallbackBox(commands);
@@ -373,7 +380,13 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
     // Sonic3kMonitorObjectInstance.java:502); this brings S1 to parity.
     @Override
     public int getCollisionFlags() {
-        return broken ? 0 : 0x46;
+        return broken || omittedForChallenge() ? 0 : 0x46;
+    }
+
+    // A placed box can already be touched or used as a platform before its first update.
+    private boolean omittedForChallenge() {
+        var services = tryServices();
+        return hardBosses(services);
     }
 
     @Override
@@ -442,7 +455,7 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
         // When ob2ndRout=4 (falling after hit from below), Mon_Solid runs ObjectFall
         // + ObjFloorDist but does NOT call Mon_SolidSides — no solid collision.
         // When broken, the monitor is in routine 6/8 which never calls solid checks.
-        return !broken && !falling;
+        return !broken && !falling && !omittedForChallenge();
     }
 
     @Override
@@ -522,6 +535,7 @@ public class Sonic1MonitorObjectInstance extends AbstractMonitorObjectInstance
     }
     /** Homing: an intact monitor; the native roll contact breaks it. */
     @Override public com.openggf.level.objects.homing.HomingTarget homingTarget(com.openggf.game.PlayableEntity player) {
-        return broken ? null : com.openggf.level.objects.HomingTargets.at(this, com.openggf.level.objects.homing.HomingTargetKind.BREAKABLE);
+        return broken || omittedForChallenge() ? null
+                : com.openggf.level.objects.HomingTargets.at(this, com.openggf.level.objects.homing.HomingTargetKind.BREAKABLE);
     }
 }

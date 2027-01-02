@@ -93,6 +93,11 @@ public final class LevelFrameRuntimeAccess {
         return level != null && level.runway != null && level.runway.onStrip();
     }
 
+    /** Only a free-running strip defines its right edge from the entire scrolling view. */
+    public static boolean usesRunwayMovementBounds(LevelManager level) {
+        return onRunwayStrip(level) && level.runway.stop == null;
+    }
+
     /** Height changes follow the original 320px window. Only EDGE shifts the
      * simulation camera left. A wall clamping the visible edge still uses getX(). */
     public static short levelLimitX(Camera camera) {

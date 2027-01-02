@@ -9,6 +9,8 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /** loc_7F398: released enemy, its gravity/roll response and three-shot death burst. */
 final class DezEndBossEnemy extends DezEndBossSprite
         implements RewindRecreatable, TouchResponseProvider, TouchResponseListener, PoweredScreenAttackSpecial, ObjectVisualFacing.PoseOwned,
@@ -99,7 +101,7 @@ final class DezEndBossEnemy extends DezEndBossSprite
         if(distance<0) {
             writeY(getY()+(ceiling?-distance:distance)); onCeiling=ceiling;
             routine=ceiling?0:2; state=5; timer=599;
-            xVelocity=(byte)services().rng().nextRaw()<0?-0x80:0x80; yVelocity=0;
+            xVelocity=rollVelocity((byte)services().rng().nextRaw()<0); yVelocity=0;
         }
         // FixBugs=0: loc_7F43E loads the parent but tests status(a0), NOT status(a1).
         if((status&0x80)!=0) retire(false);
@@ -121,7 +123,7 @@ final class DezEndBossEnemy extends DezEndBossSprite
             case 4 -> { gravityMove(); skipTail=airborne(vIntRunCount); }
             case 6 -> {
                 if(--flipTimer==0) flipY=!flipY;
-                gravityMove(); reverseAtWalls(); savedXVelocity=xVelocity<0?-0x80:0x80;
+                gravityMove(); reverseAtWalls(); savedXVelocity=rollVelocity(xVelocity<0);
                 skipTail=airborne(vIntRunCount);
             }
             case 8 -> { if(--timer<0) { retire(true); return; } }
@@ -132,6 +134,11 @@ final class DezEndBossEnemy extends DezEndBossSprite
         var contact=((Owner)parent).enemyContact(getX(),getY(),flipY,yVelocity);
         if(contact!=DezEndBossDamageState.Contact.NONE) { retire(true); return; }
         visible=touchPublished=true; updateDynamicSpawn(getX(),getY());
+    }
+    /** Hard speeds only the roll, preserving the kick and the gravity switch trajectory. */
+    private int rollVelocity(boolean left) {
+        int speed = hardBosses(services()) ? 0x86 : 0x80;
+        return left ? -speed : speed;
     }
     private void releaseForGravity() {
         if(onCeiling==services().gameState().isReverseGravityActive()) return;

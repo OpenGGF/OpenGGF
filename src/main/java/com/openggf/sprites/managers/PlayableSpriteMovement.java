@@ -4660,7 +4660,11 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		var boundaryRules = movementRules != null ? movementRules.levelBoundary() : null;
 		int rightInset = boundaryRules != null ? boundaryRules.rightEdgeInset() : SONIC_WIDTH;
 		int rightExtension = boundaryRules != null ? boundaryRules.rightEdgeExtension() : RIGHT_EXTRA;
-		int rightBoundary = RightBoundary.compute(maxX, LEVEL_DESIGN_WIDTH, rightInset, rightExtension, strict) & 0xFFFF;
+		// A repeated strip sets max X to the end of the bank minus the viewport.
+		// A native wall there can stop a wide-screen runner before the camera wraps.
+		int wallWidth = com.openggf.level.LevelFrameRuntimeAccess.usesRunwayMovementBounds(levelManager())
+				? camera.getWidth() : LEVEL_DESIGN_WIDTH;
+		int rightBoundary = RightBoundary.compute(maxX, wallWidth, rightInset, rightExtension, strict) & 0xFFFF;
 
 		// ROM comparison: left is always bhi.s (<). S1/S2 right uses bls.s
 		// (>=), while S3K uses blo.s (>), gated by PlayerMovementRules.

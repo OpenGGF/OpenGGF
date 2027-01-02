@@ -31,6 +31,8 @@ import java.util.Objects;
  *                          team member during the run (the {@code characters.heroesMode} setting
  *                          still decides whether it is on); timed, competitive and recorded
  *                          runs leave it off so an attempt cannot depend on it
+ * @param hardBosses        opt into the harder fights in an isolated act. This also suppresses
+ *                          monitors and ordinary ring pickups. Flight fuel is still available.
  * @param zoneIntros        whether an act opens with its shipped intro cutscene (S3K Angel
  *                          Island 1's plane intro); false starts where the intro would hand
  *                          the player control, as the engine's skip-intros start does
@@ -45,7 +47,17 @@ public record GameplayRunPolicy(boolean specialStageEntry,
                                 boolean livesCounter,
                                 boolean zoneIntros, com.openggf.game.arena.MonitorRule monitors,
                                 boolean swapEnabled,
-                                boolean teamSwitch) {
+                                boolean teamSwitch,
+                                boolean hardBosses) {
+    /** Compatibility construction: hosts built before the challenge option get stock encounters. */
+    public GameplayRunPolicy(boolean specialStageEntry, boolean bonusStageEntry, ActCompletion actCompletion,
+                             boolean liveRewind, boolean editorEntry, DeathRestart deathRestart,
+                             boolean livesCounter, boolean zoneIntros, com.openggf.game.arena.MonitorRule monitors,
+                             boolean swapEnabled, boolean teamSwitch) {
+        this(specialStageEntry, bonusStageEntry, actCompletion, liveRewind, editorEntry, deathRestart,
+                livesCounter, zoneIntros, monitors, swapEnabled, teamSwitch, false);
+    }
+
     /** Compatibility construction: a run built without the Heroes-mode flag never switches leader. */
     public GameplayRunPolicy(boolean specialStageEntry, boolean bonusStageEntry, ActCompletion actCompletion, boolean liveRewind, boolean editorEntry, DeathRestart deathRestart, boolean livesCounter, boolean zoneIntros, com.openggf.game.arena.MonitorRule monitors, boolean swapEnabled) {
         this(specialStageEntry, bonusStageEntry, actCompletion, liveRewind, editorEntry, deathRestart, livesCounter, zoneIntros, monitors, swapEnabled, false);
@@ -99,6 +111,11 @@ public record GameplayRunPolicy(boolean specialStageEntry,
         Objects.requireNonNull(monitors, "monitors");
         Objects.requireNonNull(actCompletion, "actCompletion");
         Objects.requireNonNull(deathRestart, "deathRestart");
+        if (hardBosses && (actCompletion != ActCompletion.RETURN_TO_HOST || specialStageEntry || bonusStageEntry
+                || liveRewind || editorEntry || swapEnabled || teamSwitch || deathRestart == DeathRestart.FAST_FROM_CHECKPOINT)) {
+            throw new IllegalArgumentException("Hard bosses require an isolated, non-competitive act");
+        }
+        if (hardBosses) monitors = com.openggf.game.arena.MonitorRule.OFF;
     }
 
     /** The campaign: everything the shipped game allows. */
@@ -122,7 +139,7 @@ public record GameplayRunPolicy(boolean specialStageEntry,
      */
     public GameplayRunPolicy withFastRestarts() {
         return new GameplayRunPolicy(specialStageEntry, bonusStageEntry, actCompletion, liveRewind,
-                editorEntry, DeathRestart.FAST_FROM_START, false, zoneIntros, monitors, swapEnabled, teamSwitch);
+                editorEntry, DeathRestart.FAST_FROM_START, false, zoneIntros, monitors, swapEnabled, teamSwitch, hardBosses);
     }
 
     /**
@@ -131,7 +148,19 @@ public record GameplayRunPolicy(boolean specialStageEntry,
      */
     public GameplayRunPolicy withoutZoneIntros() {
         return new GameplayRunPolicy(specialStageEntry, bonusStageEntry, actCompletion, liveRewind,
-                editorEntry, deathRestart, livesCounter, false, monitors, swapEnabled, teamSwitch);
+                editorEntry, deathRestart, livesCounter, false, monitors, swapEnabled, teamSwitch, hardBosses);
+    }
+
+    /**
+     * Request harder encounters without ordinary ring pickups or monitors. Hosts choose the
+     * entry loadout and keep these attempts separate from their ordinary records.
+     *
+     * @return a policy for isolated challenges
+     * @throws IllegalArgumentException if the policy permits campaign or competitive play
+     */
+    public GameplayRunPolicy withHardBosses() {
+        return new GameplayRunPolicy(specialStageEntry, bonusStageEntry, actCompletion, liveRewind,
+                editorEntry, deathRestart, livesCounter, zoneIntros, monitors, swapEnabled, teamSwitch, true);
     }
 
     /** True when a death reloads the act at once instead of following the shipped game. */

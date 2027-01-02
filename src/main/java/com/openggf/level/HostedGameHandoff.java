@@ -635,9 +635,8 @@ public final class HostedGameHandoff {
             sampled.installMap().run();
             level.audioManager.setSpeedShoes(false);
             level.audioManager.playMusic(arrival.musicId());
-            LevelPreparedLoads.publishHostedEntry(level);
             var approach = sampled.approach();
-            approach.transferAfterTargetInit();
+            LevelPreparedLoads.publishHostedEntry(level, approach);
             carry.apply(level, approach, landing);
             if (actor != null) {
                 actor.rebase(level.camera.getFocusedSprite());

@@ -2,12 +2,16 @@ package com.openggf.game.sonic1.objects.bosses;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic1.audio.Sonic1Music;
+import com.openggf.game.sonic1.audio.Sonic1Sfx;
 
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnConstructionContextRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * Object 0x75 — Spring Yard Zone Boss (Eggman with spike, grabs blocks).
@@ -91,6 +95,19 @@ public class Sonic1SYZBossInstance extends AbstractS1EggmanBossInstance
     private static final int DROP_SUB_RISE = 4;
     private static final int DROP_SUB_SETTLE = 6;
 
+    // Hard's last dive marks two adjacent columns using the real spike. Only
+    // the second mark can lead into a dive, and it cannot follow a late dodge.
+    static final int DROP_SUB_FALSE_COLUMN = 8;
+    static final int DROP_SUB_SHIFT = 10;
+    static final int DROP_SUB_LOCK = 12;
+    private static final int HARD_PATROL_SPEED = 0x160;
+    private static final int COLUMN_WARNING = 16;
+    private static final int SHIFT_SPEED = 0x200;
+    private static final int HARD_EMPTY_HOLD = 32;
+    private boolean hard;
+    private boolean falseColumnPending;
+    private int lockedColumn;
+
     // Private state fields
     private int sineAngle;      // objoff_3F — sine counter for Y oscillation
     private int timer;          // objoff_3C — multi-purpose timer
@@ -104,6 +121,15 @@ public class Sonic1SYZBossInstance extends AbstractS1EggmanBossInstance
 
     public Sonic1SYZBossInstance(ObjectSpawn spawn) {
         super(spawn, "SYZ Boss");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        if (!hard && hardBosses(services) && state.hitCount == getInitialHitCount()) {
+            hard = true;
+            state.hitCount = 9;
+        }
     }
 
     @Override
@@ -176,6 +202,7 @@ public class Sonic1SYZBossInstance extends AbstractS1EggmanBossInstance
     @Override
     protected void onHitTaken(int remainingHits) {
         faceAnim = Sonic1BossAnimations.ANIM_FACE_HIT;
+        if (hard && remainingHits == 1) falseColumnPending = true;
     }
 
     @Override
@@ -230,7 +257,7 @@ public class Sonic1SYZBossInstance extends AbstractS1EggmanBossInstance
         int posX = state.xFixed >> 16;
 
         // ROM: Horizontal movement
-        state.xVel = PATROL_X_VEL; // $140
+        state.xVel = hard ? HARD_PATROL_SPEED : PATROL_X_VEL;
         if ((state.renderFlags & 1) == 0) {
             state.xVel = -state.xVel; // negate if facing left
         }
@@ -259,13 +286,19 @@ public class Sonic1SYZBossInstance extends AbstractS1EggmanBossInstance
         }
         d0 -= 1;
 
-        if (d0 <= 0 && justReturnedFlag == 0 && player != null) {
+        // The earlier Hard lock works from either direction, still snapping
+        // to the real 32-pixel column and preserving the full descent.
+        int center = BOSS_SYZ_X + 0x10 + (columnIndex << 5);
+        boolean aligned = hard ? Math.abs(posX - center) <= 4 : d0 <= 0;
+        if (aligned && justReturnedFlag == 0 && player != null) {
             // Check if player is in the same column
             int playerColumn = (player.getCentreX() - BOSS_SYZ_X) >> 5;
-            if (playerColumn == columnIndex) {
+            if (falseColumnPending && Math.abs(playerColumn - columnIndex) <= 1) {
+                beginFalseColumn(center, playerColumn);
+                return;
+            } else if (playerColumn == columnIndex) {
                 // ROM: Snap X to column center and start block drop
-                int snappedX = (columnIndex << 5) + BOSS_SYZ_X + 0x10;
-                state.xFixed = snappedX << 16;
+                state.xFixed = center << 16;
 
                 findAndTargetBlock();
 
@@ -292,6 +325,48 @@ public class Sonic1SYZBossInstance extends AbstractS1EggmanBossInstance
             case DROP_SUB_HOLD -> updateDropHold();
             case DROP_SUB_RISE -> updateDropRise();
             case DROP_SUB_SETTLE -> updateDropSettle();
+            case DROP_SUB_FALSE_COLUMN -> {
+                if (--timer == 0) {
+                    dropSubPhase = DROP_SUB_SHIFT;
+                    state.xVel = lockedColumn < columnIndex ? -SHIFT_SPEED : SHIFT_SPEED;
+                }
+            }
+            case DROP_SUB_SHIFT -> updateColumnShift();
+            case DROP_SUB_LOCK -> {
+                if (--timer == 0) dropSubPhase = DROP_SUB_DESCEND;
+            }
+        }
+    }
+
+    private void beginFalseColumn(int center, int playerColumn) {
+        falseColumnPending = false;
+        // If already over Sonic, mark this column first and move to its inward
+        // neighbour. At either wall both marks must stay inside the arena.
+        lockedColumn = playerColumn;
+        if (lockedColumn == columnIndex || lockedColumn < 0 || lockedColumn > 9) {
+            lockedColumn = columnIndex < 5 ? columnIndex + 1 : columnIndex - 1;
+        }
+        state.xFixed = center << 16;
+        state.xVel = 0;
+        state.yVel = 0;
+        copyFixedToDisplay();
+        state.routineSecondary = STATE_BLOCK_DROP;
+        dropSubPhase = DROP_SUB_FALSE_COLUMN;
+        timer = COLUMN_WARNING;
+        services().playSfx(Sonic1Sfx.WARNING.id);
+    }
+
+    private void updateColumnShift() {
+        // Two pixels per update divides one whole block exactly.
+        bossMove();
+        copyFixedToDisplay();
+        updateColumnIndex();
+        if (state.x == BOSS_SYZ_X + 0x10 + (lockedColumn << 5)) {
+            state.xVel = 0;
+            findAndTargetBlock();
+            dropSubPhase = DROP_SUB_LOCK;
+            timer = COLUMN_WARNING;
+            services().playSfx(Sonic1Sfx.SPIKES_MOVE.id);
         }
     }
 
@@ -306,7 +381,8 @@ public class Sonic1SYZBossInstance extends AbstractS1EggmanBossInstance
         if (posY >= DROP_TARGET_Y) {
             // Reached bottom — clamp position
             state.yFixed = DROP_TARGET_Y << 16;
-            timer = 0;
+            // A protected or already empty column still offers a side hit.
+            timer = hard ? HARD_EMPTY_HOLD : 0;
 
             // Try to grab the targeted block
             if (grabbedBlock != null && !grabbedBlock.isDestroyed()) {
@@ -565,6 +641,10 @@ public class Sonic1SYZBossInstance extends AbstractS1EggmanBossInstance
      */
     private void findAndTargetBlock() {
         grabbedBlock = null;
+        // Hard needs nine hits on a ten-block floor. Keep every other block,
+        // including the exit (column 9), solid even after repeated misses.
+        // The spike still attacks this column but cannot remove the footing.
+        if (hard && (columnIndex & 1) != 0) return;
         if (services().objectManager() == null) {
             return;
         }
@@ -659,6 +739,8 @@ public class Sonic1SYZBossInstance extends AbstractS1EggmanBossInstance
         if (state.routineSecondary == STATE_ESCAPE) {
             // ROM: cmpi.b #$A,ob2ndRout → heavy escape flame
             flameAnim = Sonic1BossAnimations.ANIM_ESCAPE_FLAME;
+        } else if (state.routineSecondary == STATE_BLOCK_DROP && dropSubPhase == DROP_SUB_FALSE_COLUMN) {
+            flameAnim = (timer & 4) != 0 ? Sonic1BossAnimations.ANIM_FLAME_1 : Sonic1BossAnimations.ANIM_BLANK;
         } else if (state.xVel != 0) {
             // ROM: tst.w obVelX → active flame
             flameAnim = Sonic1BossAnimations.ANIM_FLAME_1;

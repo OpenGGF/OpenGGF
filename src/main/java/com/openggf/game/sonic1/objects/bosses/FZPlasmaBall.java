@@ -22,7 +22,7 @@ import java.util.List;
 
 /**
  * FZ Plasma Ball — energy ball projectile fired by the plasma launcher.
- * ROM: _incObj/86 FZ Plasma Ball Launcher.asm (routine 8, BossPlasma_Index2)
+ * ROM: BossPlasma_Index2 (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma Balls.asm:1127-1130)
  *
  * 3-phase movement via ob2ndRout:
  *   Phase 0 (Launch): Calculate xvel from distance to target X, set lifetime $B4
@@ -36,6 +36,7 @@ import java.util.List;
 public class FZPlasmaBall extends AbstractObjectInstance implements TouchResponseProvider, RewindRecreatable {
 
     private static final int BOSS_FZ_Y = Sonic1Constants.BOSS_FZ_Y;
+    static final int NORMAL_CHARGE = 0xB4;
     private static final SpriteAnimationSet PLASMA_ANIMATIONS = Sonic1BossAnimations.getPlasmaAnimations();
     private final FZPlasmaLauncher launcher;
 
@@ -44,6 +45,7 @@ public class FZPlasmaBall extends AbstractObjectInstance implements TouchRespons
     private int xVel;        // obVelX
     private int yVel;        // obVelY
     private int targetX;     // objoff_30 — target X position
+    private int chargeFrames;
     private int lifetime;    // obSubtype — countdown timer
 
     // Position — 32-bit fixed-point (16.16) to match ROM's SpeedToPos
@@ -63,6 +65,10 @@ public class FZPlasmaBall extends AbstractObjectInstance implements TouchRespons
 
     public FZPlasmaBall(FZPlasmaLauncher launcher,
                         int startX, int startY, int targetX) {
+        this(launcher, startX, startY, targetX, NORMAL_CHARGE, 0);
+    }
+
+    FZPlasmaBall(FZPlasmaLauncher launcher, int startX, int startY, int targetX, int chargeFrames, int delay) {
         super(new ObjectSpawn(startX, startY, Sonic1ObjectIds.BOSS_PLASMA, 0, 0, false, 0),
                 "FZ Plasma Ball");
         
@@ -72,10 +78,11 @@ public class FZPlasmaBall extends AbstractObjectInstance implements TouchRespons
         this.posXFixed = startX << 16;
         this.posYFixed = startY << 16;
         this.targetX = targetX;
+        this.chargeFrames = chargeFrames;
         this.phase = 0;
         this.xVel = 0;
         this.yVel = 0;
-        this.lifetime = 0;
+        this.lifetime = delay;
         this.animId = Sonic1BossAnimations.ANIM_PLASMA_FULL;
         this.animPrevId = -1;
         this.animScriptFrame = 0;
@@ -130,9 +137,15 @@ public class FZPlasmaBall extends AbstractObjectInstance implements TouchRespons
      * ROM: xvel = (targetX - currentX) << 4, lifetime = $B4
      */
     private void updateLaunch() {
+        // In a split volley the outer pair visibly waits at the generator
+        // before spreading. Both pairs still get the full charge after launch.
+        if (lifetime > 0) {
+            lifetime--;
+            return;
+        }
         int dist = targetX - posX;
         xVel = dist << 4;
-        lifetime = 0xB4; // ROM: move.w #$B4,obSubtype
+        lifetime = chargeFrames; // Only the ceiling wait changes. The chase retains its own $B4.
         phase = 2;
     }
 
@@ -182,7 +195,8 @@ public class FZPlasmaBall extends AbstractObjectInstance implements TouchRespons
 
         // ROM: Calculate chase velocity
         if (player != null) {
-            int dist = (player.getCentreX() & 0xFFFF) - posX;
+            int playerX = player.getCentreX() & 0xFFFF;
+            int dist = (launcher == null ? playerX : launcher.aimAt(playerX)) - posX;
             xVel = dist; // ROM: move.w d0,obVelX
         } else {
             xVel = 0;
@@ -213,6 +227,14 @@ public class FZPlasmaBall extends AbstractObjectInstance implements TouchRespons
         if (lifetime <= 0) {
             destroyBall();
         }
+    }
+
+    @Override
+    public boolean isPersistent() {
+        // BossPlasma_Move (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma Balls.asm:1184-1201)
+        // retires the ball at the floor or timeout and decrements the launcher count.
+        // An ordinary placement unload at wide aspect would strand the entire volley.
+        return launcher != null && !launcher.isDestroyed();
     }
 
     private void destroyBall() {

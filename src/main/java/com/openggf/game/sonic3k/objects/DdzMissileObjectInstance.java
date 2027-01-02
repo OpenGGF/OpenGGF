@@ -18,6 +18,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.List;
 import java.util.Objects;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * ROM {@code Obj_DDZMissile} ($B8, sonic3k.asm:174131-174250) and its hit logic {@code sub_82B06}.
  *
@@ -184,7 +186,9 @@ public final class DdzMissileObjectInstance extends AbstractDdzObjectInstance im
         state = STATE_RIDE_LAUNCHER;
         yPos += LAUNCH_Y_OFFSETS[index] << 16;
         // add.w d0,d0 (word index) then lsl.w #3: sixteen frames per index.
-        timer = index << 4;
+        // Hard closes the spacing of the three launcher missiles without
+        // changing their steering, hit checks or spent-volley accounting.
+        timer = index * (hardBosses(services()) ? 14 : 16);
         // Native loc_82014's third ride seed is $20. TAIL_ECHO adds one
         // $10 beat there alone; loc_82060's signed decrement and every
         // post-release state, velocity and hit/retirement rule stay native.

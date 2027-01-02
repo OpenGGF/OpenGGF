@@ -13,6 +13,7 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectRenderManager;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -27,6 +28,8 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * WFZ Laser Platform Boss (Object 0xC5).
@@ -90,6 +93,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     private static final int ROUTINE_CLOSE_ANIM = 0x1A;
     private static final int ROUTINE_LOOP = 0x1C;
     private static final int ROUTINE_DEFEAT = 0x1E;
+    private static final int ROUTINE_REAIM = 0x20;
 
     // Position and boundary constants
     /** Camera max Y during boss fight (ROM: move.w #$442,(Camera_Max_Y_pos).w) */
@@ -112,6 +116,8 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     private static final int BOUNCE_SPEED = 0x100;
     /** Laser bounce speed (ROM: move.w #$80,x_vel(a0)) or -$80 */
     private static final int LASER_BOUNCE_SPEED = 0x80;
+    private static final int HARD_SLIDE_SPEED = 0x10D;
+    private static final int HARD_LASER_SPEED = 0x86;
 
     // Timing constants
     /** Pre-boss-music timer (ROM: move.b #$5A,objoff_2A) */
@@ -182,8 +188,21 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     private WFZLaser laser;
     private WFZRobotnik robotnik;
 
+    private boolean hard;
+    private boolean finalAimUsed;
+    private boolean finalAim;
+
     public Sonic2WFZBossInstance(ObjectSpawn spawn) {
         super(spawn, "WFZ Boss");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        if (!hard && hardBosses(services)) {
+            hard = true;
+            state.hitCount = 9;
+        }
     }
 
     @Override
@@ -227,6 +246,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             case ROUTINE_SIGNAL_SHOOTER -> updateSignalShooter();
             case ROUTINE_LOWER_SHOOTER -> updateLowerShooter();
             case ROUTINE_ENABLE_COLLISION -> updateEnableCollision();
+            case ROUTINE_REAIM -> applyVelocity = updateFinalAim();
             case ROUTINE_SPAWN_LASER -> updateSpawnLaser(player);
             case ROUTINE_BOUNCE_WITH_LASER -> applyVelocity = updateBounceWithLaser();
             case ROUTINE_RETRACT_SHOOTER -> updateRetractShooter();
@@ -234,16 +254,20 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             case ROUTINE_DEFEAT -> updateDefeat(vIntRunCount);
         }
 
-        // Apply velocity only for phases that call ObjectMove in the ROM.
-        // ROM phases with ObjectMove: $06 (CaseDown), $0A (CaseBoundaryChk),
-        // $16 (CaseBoundaryLaserChk). NOT $04 (CaseWaitDown - just waits).
         if (pendingDefeatInstall) {
             // ROM: bra.w ObjC5_HandleHits, after the case jsr returned.
             installDefeat();
         }
 
+        // Only the descent, closed slide, laser pass and Hard re-aim move.
         if (applyVelocity) {
             state.applyVelocity();
+            if (hard && (state.x < leftBound || state.x > rightBound)) {
+                // A fractional slide can overshoot even on its last pass.
+                // Keep the case, lens and beam inside the native limits.
+                state.x = Math.clamp(state.x, leftBound, rightBound);
+                state.xFixed = state.x << 16;
+            }
         }
     }
 
@@ -358,7 +382,8 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             // ObjC5_CaseXSpeed (s2.asm:81472-81483) negates d1 when
             // Obj_GetOrientationToPlayer returns zero, including equal X.
             facingLeft = (short) (state.x - nearest.getCentreX()) >= 0;
-            state.xVel = facingLeft ? -BOUNCE_SPEED : BOUNCE_SPEED;
+            int speed = hard ? HARD_SLIDE_SPEED : BOUNCE_SPEED;
+            state.xVel = facingLeft ? -speed : speed;
         }
 
         // Signal platform releaser to start spawning
@@ -366,7 +391,9 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             platformReleaser.signalStart();
         }
 
-        actionTimer = BOUNCE_TIMER;
+        // Shorten the closed slide only. Keep the platform arcs, open
+        // collision window, lens flash and firing warning at full length.
+        actionTimer = hard ? 100 : BOUNCE_TIMER;
         state.routine = ROUTINE_BOUNCE;
     }
 
@@ -392,7 +419,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     }
 
     private void bounceAtBounds() {
-        if (state.xVel < 0 && state.x < leftBound) {
+        if (state.xVel < 0 && (state.x < leftBound || hard && state.x == leftBound)) {
             state.xVel = Math.abs(state.xVel);
             facingLeft = false;
         } else if (state.xVel >= 0 && state.x >= rightBound) {
@@ -412,7 +439,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             state.x = rightBound;
             state.xFixed = state.x << 16;
             state.xVel = 0;
-        } else if (state.xVel < 0 && state.x < leftBound) {
+        } else if (state.xVel < 0 && (state.x < leftBound || hard && state.x == leftBound)) {
             state.xVel = 0;
         }
     }
@@ -479,8 +506,30 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         // ROM: ObjC5_CaseWaitLoadLaser - subq.w #1,objoff_2A / bmi
         actionTimer--;
         if (actionTimer < 0) {
-            state.routine = ROUTINE_SPAWN_LASER;
+            finalAim = hard && state.hitCount == 1 && !finalAimUsed;
+            if (finalAim) {
+                // The lowered lens was the false aim. Travel to the farther
+                // wall before charging, leaving the original landing clear.
+                finalAimUsed = true;
+                services().playSfx(Sonic2Sfx.BEEP.id);
+                facingLeft = state.x >= spawnX;
+                state.xVel = facingLeft ? -HARD_SLIDE_SPEED : HARD_SLIDE_SPEED;
+                state.routine = ROUTINE_REAIM;
+            } else {
+                state.routine = ROUTINE_SPAWN_LASER;
+            }
         }
+    }
+
+    private boolean updateFinalAim() {
+        if (facingLeft ? state.x > leftBound : state.x < rightBound) {
+            return true;
+        }
+        state.x = facingLeft ? leftBound : rightBound;
+        state.xFixed = state.x << 16;
+        state.xVel = 0;
+        state.routine = ROUTINE_SPAWN_LASER;
+        return false;
     }
 
     // ========================================================================
@@ -508,12 +557,9 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         // ROM: ObjC5_CaseLaserSpeed - set velocity and timer
         state.routine = ROUTINE_BOUNCE_WITH_LASER;
         actionTimer = LASER_BOUNCE_TIMER; // $80
-        if (player != null) {
-            if (player.getCentreX() <= state.x) {
-                state.xVel = -LASER_BOUNCE_SPEED;
-            } else {
-                state.xVel = LASER_BOUNCE_SPEED;
-            }
+        if (player != null && !finalAim) {
+            int speed = hard ? HARD_LASER_SPEED : LASER_BOUNCE_SPEED;
+            state.xVel = player.getCentreX() <= state.x ? -speed : speed;
         }
     }
 

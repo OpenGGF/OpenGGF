@@ -42,6 +42,44 @@ class TestBossRushCustomRoute {
     @TempDir Path saveRoot;
 
     @Test
+    void everySelectableHardUnitHasAnEncounterTestAndLaunchesAtItsFirstFight() {
+        // Each row belongs to the matching TestBossRushHardS* suite. Extending the
+        // catalogue requires an explicit choice of mechanics, tests and retry unit.
+        var covered = java.util.Set.of(
+                "GHZ", "MZ", "SYZ", "SLZ",
+                "LZ", "SBZ", "FZ",
+                "EHZ", "CPZ", "ARZ", "CNZ", "HTZ", "MCZ",
+                "OOZ", "MTZ", "WFZ", "DEZ1+DEZ2",
+                "AIZ1", "AIZ1K", "AIZ2", "AIZ2K", "HCZ1", "HCZ2", "HCZ2K",
+                "MGZ1", "MGZ2", "MGZ2K", "CNZ1", "CNZ2",
+                "ICZ1", "ICZ1K", "ICZ2", "LBZ1", "LBZ1K", "LBZ2+BEAM", "LBZ2K+BIGARM", "MHZ1", "MHZ2",
+                "FBZ1", "FBZ2+HANG", "SOZ1", "SOZ2", "LRZ1", "LRZ3", "HPZ",
+                "SSZK+SUPER", "SSZG", "SSZM", "SSZE", "SKDEZ1", "SKDEZ2", "GIANT+CHASE", "DDZ");
+        var offered = new java.util.HashSet<String>();
+        for (var runner : BossRushSettings.Character.values()) {
+            var catalog = BossRushCustomRoute.catalog(List.of("s1", "s2", "s3k"), runner);
+            for (var unit : catalog) {
+                var group = unit.encounters();
+                String name = String.join("+", group.stream().map(BossRushEncounter::id).toList());
+                offered.add(name);
+                var first = group.getFirst();
+                assertTrue(first.spec(runner, true).policy().hardBosses(), name);
+                assertFalse(first.spec(runner).policy().hardBosses(), name);
+                var exit = group.getLast().departure();
+                if (exit != null) {
+                    var strip = exit.forView(new RunHandle.Viewport(0, 0, 800, 224));
+                    assertTrue(strip.wrapCameraX() - strip.left() >= exit.repeatWidth(), name);
+                    assertTrue(strip.right() - strip.wrapCameraX() >= 800, name);
+                }
+                for (var linked : group.subList(1, group.size())) {
+                    assertThrows(IllegalStateException.class, () -> linked.spec(runner, true), name);
+                }
+            }
+        }
+        assertEquals(covered, offered);
+    }
+
+    @Test
     void catalogAndRouteEditingPreserveNativeInvariants() {
         assertTrue(NameFont.covers('\u2192'), "detail arrow glyph must be covered by NameFont");
         var allInstalled = List.of("s1", "s2", "s3k");
@@ -220,9 +258,9 @@ class TestBossRushCustomRoute {
 
             // Exit picker back to Setup, switch Character to Knuckles, build AIZ1K -> SSZK, then switch back to Sonic.
             tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_A);          // Back to setup
-            for (int i = 0; i < 4; i++) tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Character
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_DOWN); // Character
             tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_LEFT);  // Knuckles
-            for (int i = 0; i < 4; i++) tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_UP);   // Games: Custom
+            tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_UP);   // Games: Custom
             tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);          // Open Knuckles picker
             tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_X);          // Add AIZ1K (index 0)
             tapPad(host, input, padHolder, GLFW_GAMEPAD_BUTTON_DPAD_UP);    // Wrap to SSZK+SUPER (last)

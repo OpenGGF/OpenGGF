@@ -185,6 +185,22 @@ exercise the escape with Right held through the last visible ship
 frame, centred Green Hill, Emerald Hill and Angel Island arenas,
 the final Angel Island destruction, three cartridge-specific underside
 contacts and the delayed reward on running and held approaches.
+
+The [Hard route matrix](../architecture/designs/2026-12-12-boss-rush-cartridges.md#hard-boss-rush)
+adds separate expectations for the hosted variants. Check arena entry,
+attacks and recovery, exits, linked retries, flight fuel and record isolation.
+`TestBossRushIsland.hardThroughResults` covers route continuity with
+assisted hits. `TestBossRushHardInputs` replays recorded button presses
+from a cold launch through results, including both halves of each linked
+fight. Run all legal choices with `-Dopenggf.test.allBossRushInputs=true`.
+At 800 pixels, the Hill Top exit can keep part of the native hillside
+in view after the first wrap. Check those columns against the original
+map and the repeated floor against its donor bank. The Normal regression
+`TestBossRushIsland.wideFlyingBatteryApproachKeepsTheRotatingPlatformsOutOfTheRunway`
+crosses from Launch Base to the cage fight at the same width.
+These runs leave stock cartridge coverage and hands-on balance checks
+as separate obligations.
+
 The [Hydrocity](../architecture/validation/levels/s3k-hcz2.md#rewind-during-arena-entry)
 and [IceCap](../architecture/validation/levels/s3k-icz-act2.md#rewind-during-arena-entry)
 boss tests now also cover a rewind partway through the camera lock.
