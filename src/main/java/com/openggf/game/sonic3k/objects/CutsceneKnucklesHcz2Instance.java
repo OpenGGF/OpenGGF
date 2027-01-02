@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayerCharacter;
@@ -188,7 +189,9 @@ public class CutsceneKnucklesHcz2Instance extends AbstractObjectInstance
         // absent during the earlier spindash while still allowing the activated
         // Knuckles walk/button sequence to finish.
         Camera camera = services().camera();
-        int cameraX = Short.toUnsignedInt(camera.getX());
+        // word_62150 (sonic3k.asm:128991-128992) must be entered before the
+        // platform stops the player and the camera drops below the rectangle.
+        int cameraX = Short.toUnsignedInt(LevelFrameRuntimeAccess.eventTriggerX(camera));
         int cameraY = Short.toUnsignedInt(camera.getY());
         if (!initialized && (cameraX < CAM_RANGE_X_MIN || cameraX > CAM_RANGE_X_MAX
                 || cameraY < CAM_RANGE_Y_MIN || cameraY > CAM_RANGE_Y_MAX)) {
