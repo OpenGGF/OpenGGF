@@ -230,6 +230,42 @@
   "@editor.creation.attack4": {
     "description": "Sprite Studio behaviour card or setting for drawn sprites."
   },
+  "editor.creation.attack5": "Swoop and fire",
+  "@editor.creation.attack5": {
+    "description": "Flying boss attack that crosses the arena and fires a volley from each side."
+  },
+  "editor.creation.left_volley": "From the left",
+  "@editor.creation.left_volley": {
+    "description": "Projectile path when the boss fires from the left side."
+  },
+  "editor.creation.right_volley": "From the right",
+  "@editor.creation.right_volley": {
+    "description": "Projectile path when the boss fires from the right side."
+  },
+  "editor.creation.dive_leap": "Dive and leap",
+  "@editor.creation.dive_leap": {
+    "description": "Projectile dips below the floor and jumps out."
+  },
+  "editor.creation.fly_across": "Fly across",
+  "@editor.creation.fly_across": {
+    "description": "Projectile crosses the arena through the air."
+  },
+  "editor.creation.reversed_pose": "Last pose faces left",
+  "@editor.creation.reversed_pose": {
+    "description": "Toggle for artwork whose last idle pose faces left and first pose faces right."
+  },
+  "editor.creation.miniature": "Mini copy",
+  "@editor.creation.miniature": {
+    "description": "Small copy of the boss thrown as a projectile."
+  },
+  "editor.creation.left_drop": "Lower left side",
+  "@editor.creation.left_drop": {
+    "description": "Pixels lower than the placement for the left side of a flying boss attack."
+  },
+  "editor.creation.right_drop": "Lower right side",
+  "@editor.creation.right_drop": {
+    "description": "Pixels lower than the placement for the right side of a flying boss attack."
+  },
   "editor.creation.faster": "Faster at half health",
   "@editor.creation.faster": {
     "description": "Sprite Studio behaviour card or setting for drawn sprites."

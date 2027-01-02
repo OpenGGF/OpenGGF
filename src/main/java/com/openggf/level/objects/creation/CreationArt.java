@@ -7,6 +7,7 @@ import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.level.render.PatternSpriteRendererInternalAccess;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
 import java.util.ArrayList;
@@ -29,14 +30,15 @@ public final class CreationArt {
     private ObjectVisualGraphicsAccess.ArtBank art;
     private PatternSpriteRenderer renderer;
     private final int bankCount;
-    private final boolean marked;
+    private final boolean usesEffects;
     private final int balls, marks;
     private final int[] bases = new int[3];
 
     public CreationArt(CreationLibrary library) {
         bankCount = (library.palettes().size() + 3) / 4;
-        marked = library.creations().stream().map(sprite -> sprite.behaviour().actions())
-                .anyMatch(actions -> actions.get(CreationBehaviour.Option.DEVICE) == 1 || actions.has(CreationBehaviour.Option.GATE));
+        usesEffects = library.creations().stream().map(sprite -> sprite.behaviour().actions())
+                .anyMatch(actions -> actions.get(CreationBehaviour.Option.DEVICE) == 1 || actions.has(CreationBehaviour.Option.GATE)
+                        || actions.has(CreationBehaviour.Option.BOSS));
         var tiles = new HashMap<CreationDefinition.Frame, Integer>();
         var patterns = new ArrayList<Pattern>();
         var mappings = new ArrayList<SpriteMappingFrame>();
@@ -94,7 +96,12 @@ public final class CreationArt {
         }
         for (int i = 0; i < 4; i++) {
             rows[MARKS][i] = new Palette();
-            for (int j = 0; j < MARK_COLORS.length; j++) rows[MARKS][i].getColor(j).fromSegaFormat(MARK_COLORS[j]);
+            if (i == 0) {
+                for (int j = 0; j < MARK_COLORS.length; j++) rows[MARKS][i].getColor(j).fromSegaFormat(MARK_COLORS[j]);
+            } else if (i == 1) {
+                // Private ink keeps a hit from flashing the level or a sprite that shares its colours.
+                for (int j = 1; j < 16; j++) rows[MARKS][i].getColor(j).fromSegaFormat(0xeee);
+            }
         }
     }
 
@@ -106,7 +113,7 @@ public final class CreationArt {
         }
         renderer.ensurePatternsCached(graphics, ObjectVisualGraphicsAccess.artBase(art, graphics, this));
         for (int i = 0; i < bankCount; i++) acquire(graphics, i);
-        if (marked) acquire(graphics, MARKS);
+        if (usesEffects) acquire(graphics, MARKS);
     }
 
     private void acquire(GraphicsManager graphics, int bank) {
@@ -115,13 +122,18 @@ public final class CreationArt {
         bases[bank] = ScopedPaletteGraphicsAccess.base(banks[bank], graphics, rows[bank]);
     }
 
-    void draw(GraphicsManager graphics, CreationDefinition sprite, int frame, int x, int y, boolean h, boolean v) {
+    void draw(GraphicsManager graphics, CreationDefinition sprite, int frame, int x, int y, boolean h, boolean v, boolean white, boolean miniature) {
         if (!ObjectVisualGraphicsAccess.validArt(art, graphics, this)) prepare(graphics);
         int bank = (sprite.palette() - 4) / 4;
         int base = sprite.usesCustomPalette() ? bases[bank] : 0;
+        if (white) base = bases[MARKS] + ((1 - sprite.palette()) & 3);
         int batches = (sprite.width() * sprite.height() + 4095) / 4096;
         int first = starts.get(sprite.id()) + frame * batches;
-        for (int i = 0; i < batches; i++) renderer.drawFrameIndexWithPaletteBase(first + i, x, y, h, v, base);
+        for (int i = 0; i < batches; i++) {
+            if (miniature) PatternSpriteRendererInternalAccess.drawScaledFrame(
+                    renderer, first + i, x, y, h, v, SwoopVolley.scale(sprite), base);
+            else renderer.drawFrameIndexWithPaletteBase(first + i, x, y, h, v, base);
+        }
     }
 
     /** The built-in ball an enemy throws, in the enemy's own colours. */

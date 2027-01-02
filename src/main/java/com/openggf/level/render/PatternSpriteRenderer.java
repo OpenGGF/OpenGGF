@@ -152,12 +152,17 @@ public class PatternSpriteRenderer {
      */
     public void drawFrameIndexScaled(int frameIndex, int originX, int originY,
             boolean hFlip, boolean vFlip, float scale) {
+        drawScaledFrame(frameIndex, originX, originY, hFlip, vFlip, scale, spriteSheet.getPaletteIndex());
+    }
+
+    /** Scaled frame using a level-owned palette bank, preserving the mapping piece's line. */
+    void drawScaledFrame(int frameIndex, int originX, int originY,
+            boolean hFlip, boolean vFlip, float scale, int paletteIndex) {
         if (frameIndex < 0 || frameIndex >= spriteSheet.getFrameCount() || patternBase < 0
                 || !isFrameRenderSafe(frameIndex) || !Float.isFinite(scale) || scale <= 0f) {
             return;
         }
         SpriteFrame<? extends SpriteFramePiece> frame = spriteSheet.getFrame(frameIndex);
-        int paletteIndex = spriteSheet.getPaletteIndex();
         GraphicsManager graphics = this.graphicsManager;
         com.openggf.level.PatternDesc desc = new com.openggf.level.PatternDesc();
         // Last piece first, as drawNativeFramePieces does: the VDP shows the lower sprite
@@ -171,6 +176,7 @@ public class PatternSpriteRenderer {
                     (pattern, h, v, palette, dx, dy) -> {
                         desc.set((pattern & 0x7FF) | (h ? 0x800 : 0) | (v ? 0x1000 : 0)
                                 | ((palette & 3) << 13) | (piece.priority() ? 0x8000 : 0));
+                        desc.setPaletteIndex(palette);
                         graphics.renderPatternWithIdScaled(pattern, desc,
                                 originX + dx * scale, originY + dy * scale, 8 * scale, 8 * scale);
                     });

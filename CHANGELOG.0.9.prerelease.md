@@ -64,6 +64,9 @@ and are part of this branch too. Add entries under the matching area heading; se
     blocks, moving platforms, springs, switches, keys, friends who talk and more.
     Enemies walk on your blocks and turn at them. Pick what each sprite sounds like
     from a list you can listen to.
+  - Flying bosses can change form as they swoop across the screen. Give each
+    side a different height and attack. Throw mini copies that dive under
+    the floor and leap up or fly across the arena. Bosses flash when hit.
   - Give characters, enemies and objects a new look by drawing over them.
   - Draw ground that joins up by itself and looks like its zone, with slopes or
     ledges. Place loops, hills, bridges and other ready-made pieces, or paint the

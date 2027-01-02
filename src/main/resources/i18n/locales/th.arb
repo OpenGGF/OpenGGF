@@ -42493,6 +42493,78 @@
       "reviewed": false
     }
   },
+  "editor.creation.attack5": "โฉบแล้วยิง",
+  "@editor.creation.attack5": {
+    "x-openggf": {
+      "sourceHash": "94e3808c226f7cb93ad360c186675f1d33bed0897a8d3a9c2cbd9c0bdb0ef0c2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.left_volley": "จากทางซ้าย",
+  "@editor.creation.left_volley": {
+    "x-openggf": {
+      "sourceHash": "8fe4bdd0e50533ffe8c290533c109dd7fea650f84f73dd987585649225fe04cd",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.right_volley": "จากทางขวา",
+  "@editor.creation.right_volley": {
+    "x-openggf": {
+      "sourceHash": "e764ebe1232d4457680f6fbfa5803c47165d74401fc331ba7f20366dd19a318d",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.dive_leap": "ดำลงแล้วกระโดด",
+  "@editor.creation.dive_leap": {
+    "x-openggf": {
+      "sourceHash": "26721ec160cde5dcefabc0a50180d89ae25f6166a0acfe2c8c138a429956739d",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.fly_across": "บินข้าม",
+  "@editor.creation.fly_across": {
+    "x-openggf": {
+      "sourceHash": "edd58ecec51573234001d783484e6c48b7f117e2346f9c9efa076ea4e6390610",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.reversed_pose": "ท่าสุดท้ายหันซ้าย",
+  "@editor.creation.reversed_pose": {
+    "x-openggf": {
+      "sourceHash": "10becd073bb576b60e2bfeed3dd4de7b0b9d1a1c68677d9f1f25fb38bcd1bc52",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.miniature": "ร่างจิ๋ว",
+  "@editor.creation.miniature": {
+    "x-openggf": {
+      "sourceHash": "07072ae168def7b7b303f423cd7deb800d47e9cae60df19d946e4d246b057275",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.left_drop": "ลดระดับด้านซ้าย",
+  "@editor.creation.left_drop": {
+    "x-openggf": {
+      "sourceHash": "3b7f9274d5b3167101e0ece6fbd087a9a807c7c94801ac9fb0dafffdb4c9fb18",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.right_drop": "ลดระดับด้านขวา",
+  "@editor.creation.right_drop": {
+    "x-openggf": {
+      "sourceHash": "d98cedb85c4350f73b8d0671a14ff83d60924f4954d16fab389d223064f4fd87",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "editor.creation.faster": "เลือดครึ่งหลอดแล้วไวขึ้น",
   "@editor.creation.faster": {
     "x-openggf": {

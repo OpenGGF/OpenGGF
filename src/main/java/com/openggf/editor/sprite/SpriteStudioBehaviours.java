@@ -16,6 +16,7 @@ import com.openggf.level.objects.creation.CreationBehaviour.Talker;
 
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationLibrary;
+import com.openggf.level.objects.creation.SwoopVolley;
 import com.openggf.level.objects.creation.CreationSound;
 import com.openggf.level.objects.creation.CreationSounds;
 import com.openggf.level.objects.creation.CreationBehaviour.Actions;
@@ -105,7 +106,8 @@ public final class SpriteStudioBehaviours {
         if (of(now) == choice) return now;
         CreationBehaviour start = start(choice);
         return now instanceof Enemy old && start instanceof Enemy next
-                ? new Enemy(next.movement(), old.speed() == 0 ? next.speed() : old.speed(), next.range(), next.turnsAtEdges(), old.hits(),old.actions()) : start;
+                ? new Enemy(next.movement(), old.speed() == 0 ? next.speed() : old.speed(), next.range(), next.turnsAtEdges(), old.hits(),
+                        choice == Choice.FLY ? old.actions() : withoutSwoop(old.actions())) : start;
     }
 
     public static List<Setting> settings(CreationBehaviour behaviour) {
@@ -210,19 +212,26 @@ public final class SpriteStudioBehaviours {
                     UiMessages.text("editor.creation.mode2")));
         }
         if (b instanceof Enemy) {
-            rows.add(toggle(UiMessages.text("editor.creation.boss"), a.has(BOSS), b.withActions(a.set(BOSS,a.has(BOSS) ? 0 : 1))));
-            rows.add(select(b,ATTACK,UiMessages.text("editor.creation.attack"),
-                    UiMessages.text("editor.creation.attack0"),
-                    UiMessages.text("editor.creation.attack1"),
-                    UiMessages.text("editor.creation.attack2"),
-                    UiMessages.text("editor.creation.attack3"),
+            Actions toggled = a.has(BOSS) ? withoutSwoop(a.set(BOSS, 0)) : a.set(BOSS, 1);
+            rows.add(toggle(UiMessages.text("editor.creation.boss"), a.has(BOSS), b.withActions(toggled)));
+            var attacks = new ArrayList<>(List.of(
+                    UiMessages.text("editor.creation.attack0"), UiMessages.text("editor.creation.attack1"),
+                    UiMessages.text("editor.creation.attack2"), UiMessages.text("editor.creation.attack3"),
                     UiMessages.text("editor.creation.attack4")));
-            if (more || a.has(BOSS)) {
-            rows.add(toggle(UiMessages.text("editor.creation.faster"), a.has(FASTER), b.withActions(a.set(FASTER,a.has(FASTER) ? 0 : 1))));
+            if (choice == Choice.FLY && a.has(BOSS)) attacks.add(UiMessages.text("editor.creation.attack5"));
+            rows.add(select(b, ATTACK, UiMessages.text("editor.creation.attack"), attacks.toArray(String[]::new)));
+            if (SwoopVolley.enabled(b)) {
+                rows.add(volley(b, LEFT_VOLLEY, UiMessages.text("editor.creation.left_volley")));
+                rows.add(volley(b, RIGHT_VOLLEY, UiMessages.text("editor.creation.right_volley")));
+                rows.add(drop(b, LEFT_DROP, UiMessages.text("editor.creation.left_drop")));
+                rows.add(drop(b, RIGHT_DROP, UiMessages.text("editor.creation.right_drop")));
+                rows.add(toggle(UiMessages.text("editor.creation.reversed_pose"), a.has(REVERSED_POSE),
+                        b.withActions(a.set(REVERSED_POSE, a.has(REVERSED_POSE) ? 0 : 1))));
             }
-            if (a.has(ATTACK)) {
-            rows.add(toggle(UiMessages.text("editor.creation.bounce"), a.has(BOUNCE), b.withActions(a.set(BOUNCE,a.has(BOUNCE) ? 0 : 1))));
-            }
+            if (more || a.has(BOSS))
+                rows.add(toggle(UiMessages.text("editor.creation.faster"), a.has(FASTER), b.withActions(a.set(FASTER,a.has(FASTER) ? 0 : 1))));
+            if (a.has(ATTACK) && !SwoopVolley.enabled(b))
+                rows.add(toggle(UiMessages.text("editor.creation.bounce"), a.has(BOUNCE), b.withActions(a.set(BOUNCE,a.has(BOUNCE) ? 0 : 1))));
         }
         if (choice==Choice.MAKER) {
             rows.add(select(b,AIM,UiMessages.text("editor.creation.aim"),
@@ -242,7 +251,7 @@ public final class SpriteStudioBehaviours {
             rows.add(number(UiMessages.text("editor.creation.seconds"), String.valueOf(a.get(SECONDS)), a.get(SECONDS)/60f,
                     d -> b.withActions(a.set(SECONDS,Math.clamp(a.get(SECONDS)+d,1,60)))));
         }
-        if (choice==Choice.LIFT || choice==Choice.FLY) {
+        if (choice==Choice.LIFT || choice==Choice.FLY && !SwoopVolley.enabled(b)) {
             rows.add(select(b,SpriteStudioBehaviours::roomy,PATH,UiMessages.text("editor.creation.path"),
                     UiMessages.text("editor.creation.path0"),
                     UiMessages.text("editor.creation.path1"),
@@ -327,6 +336,25 @@ public final class SpriteStudioBehaviours {
         return new Platform(wide, high, p.periodFrames(), p.topOnly(), p.falls(), p.actions());
     }
 
+    private static Actions withoutSwoop(Actions a) {
+        return a.get(ATTACK) == SwoopVolley.ATTACK_ID ? a.set(ATTACK, 1) : a;
+    }
+
+    private static Setting drop(CreationBehaviour b, Option side, String label) {
+        int units = b.actions().get(side);
+        String value = UiMessages.text("editor.sprite_studio.value.px", Map.of("count", String.valueOf(8 * units)));
+        return number(label, value, units / 8f,
+                d -> b.withActions(b.actions().set(side, Math.clamp(units + d, 0, 8))));
+    }
+
+    private static Setting volley(CreationBehaviour b, Option side, String label) {
+        int choice = b.actions().get(side) - 1;
+        var patterns = List.of(UiMessages.text("editor.creation.dive_leap"), UiMessages.text("editor.creation.fly_across"),
+                UiMessages.text("editor.creation.attack0"));
+        return new Setting(label, patterns.get(choice), Control.CHOICE, true, 0,
+                d -> b.withActions(b.actions().set(side, Math.floorMod(choice + d, patterns.size()) + 1)));
+    }
+
     private static Setting select(CreationBehaviour b, Option option, String label, String... labels) {
         return select(b, java.util.function.UnaryOperator.identity(), option, label, labels);
     }
@@ -365,10 +393,12 @@ public final class SpriteStudioBehaviours {
         for (var other : partners(sprite, library)) ids.add(other.id());
         String current = result ? a.result() : a.target();
         String value = !current.isEmpty() ? library.find(current).name()
+                : !result && SwoopVolley.enabled(b) ? UiMessages.text("editor.creation.miniature")
                 : !result && b instanceof Enemy ? UiMessages.text("editor.creation.ball") : UiMessages.text("editor.creation.choose");
         String label = result ? UiMessages.text("editor.sprite_studio.setting.appears") : b instanceof Enemy
                 ? UiMessages.text("editor.sprite_studio.setting.throws") : UiMessages.text("editor.sprite_studio.setting.sends");
-        return new Setting(label,value,Control.SPRITE,true,0,current,null,d -> {
+        String thumbnail = !result && current.isEmpty() && SwoopVolley.enabled(b) ? sprite.id() : current;
+        return new Setting(label,value,Control.SPRITE,true,0,thumbnail,null,d -> {
             String id = ids.get(Math.floorMod(ids.indexOf(current)+d,ids.size()));
             return b.withActions(new Actions(a.values(),result ? a.target() : id,result ? id : a.result()));
         });
