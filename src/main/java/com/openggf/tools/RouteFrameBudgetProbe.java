@@ -8,10 +8,15 @@ import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.BonusStageType;
+import com.openggf.game.EmeraldRewardKind;
 import com.openggf.game.GameDataSource;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
+import com.openggf.game.SpecialStageEntryRequest;
 import com.openggf.game.internal.HostedGameMedia;
+import com.openggf.game.sonic3k.Sonic3kLevelResourceProfile;
+import com.openggf.game.soniccd.special.CdSpecialStageEntry;
+import com.openggf.game.soniccd.special.CdSpecialStageProvider;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.lang.management.GarbageCollectorMXBean;
@@ -43,6 +48,9 @@ import static org.lwjgl.opengl.GL11.glGetString;
  * Add {@code --jump} for the repeating jump pattern from GameplayProfileScenes.
  * Use {@code --enter SPECIAL_STAGE} or a bonus type with an opening to exercise a
  * real stage transition after one second of neutral input, as in GameplayProfileScenes.
+ * Select a numbered board with {@code --special-layout 2}, {@code super-1} or
+ * {@code secret}. The first stage uses the ordinary unforced entry by default.
+ * Super Emerald visits start at {@code --zone 23 --act 1 --emeralds 2222222}.
  * {@code --frame-details} adds per-frame CPU time, GL counters and observable state.
  * {@code --game s1|s2|s3k|scd} (default s3k), {@code --zone}/{@code --act}
  * (zero-based boot level, default LRZ1 for cartridge games).
@@ -84,6 +92,7 @@ public final class RouteFrameBudgetProbe {
         boolean opening = false;
         boolean jump = false;
         String enter = null;
+        String layout = null;
         boolean frameDetails = false;
         String game = "s3k";
         int width = 320;
@@ -108,6 +117,7 @@ public final class RouteFrameBudgetProbe {
                 case "--opening" -> opening = true;
                 case "--jump" -> jump = true;
                 case "--enter" -> enter = argv[++i];
+                case "--special-layout" -> layout = argv[++i];
                 case "--frame-details" -> frameDetails = true;
                 case "--game" -> game = argv[++i];
                 case "--width" -> width = Integer.parseInt(argv[++i]);
@@ -134,11 +144,21 @@ public final class RouteFrameBudgetProbe {
         }
         BonusStageType bonus = enter == null || enter.equals("SPECIAL_STAGE") ? null : BonusStageType.valueOf(enter);
         GameMode target = enter == null ? null : bonus == null ? GameMode.SPECIAL_STAGE : GameMode.BONUS_STAGE;
+        if (layout != null && target != GameMode.SPECIAL_STAGE) {
+            throw new IllegalArgumentException("--special-layout requires --enter SPECIAL_STAGE");
+        }
+        var request = layout == null ? null : specialRequest(game, layout);
         var hostedModule = HostedTraceCapture.hostedModule(game);
         var hostedMedia = HostedGameMedia.of(hostedModule);
         var levelToBoot = hostedMedia == null
                 ? new HostedGameMedia.Level(zone == null ? 9 : Integer.parseInt(zone), act)
                 : hostedMedia.levelNamed(zone == null ? "0" : zone, act + 1);
+        // Direct entry has no saved Big Ring origin, so the return flow must be
+        // able to rebuild the sanctuary in place, even when the visit ends late.
+        if (request != null && request.rewardKind() == EmeraldRewardKind.SUPER_EMERALD
+                && !Sonic3kLevelResourceProfile.isHpzSanctuary(levelToBoot.zone(), levelToBoot.act())) {
+            throw new IllegalArgumentException("Super Emerald visits require --zone 23 --act 1 (the sanctuary)");
+        }
         Bk2Movie movie = opening ? null : new Bk2MovieLoader().loadMovieOrInputLog(route);
         if (frameDetails && !opening) BenchmarkFrameDetails.identifyMovie(route);
         int available = opening ? frames : Math.max(0, movie.getFrameCount() - inputStart);
@@ -191,6 +211,15 @@ public final class RouteFrameBudgetProbe {
                     || GameServices.level().getCurrentAct() != levelToBoot.act())) {
                 throw new IllegalStateException("The requested game, zone and act did not boot");
             }
+            if (target == GameMode.SPECIAL_STAGE && "scd".equals(game)) {
+                var cd = (CdSpecialStageProvider) GameServices.module().getSpecialStageProvider();
+                // Direct entry has no IPX campaign waiting for the result. The loop still runs
+                // the stage and tally. Only the callback to the absent caller is disconnected.
+                cd.onEnded(ignored -> { });
+                if ("secret".equals(layout)) {
+                    cd.prepare(CdSpecialStageEntry.secret());
+                }
+            }
             if (setupStep) {
                 session.step(null);
                 if (audio) {
@@ -219,8 +248,13 @@ public final class RouteFrameBudgetProbe {
                     long gcMsStart = collections(collectors, true);
                     profiler.beginFrame();
                     if (target != null && frame == 60) {
-                        if (bonus == null) session.loop().enterSpecialStage();
-                        else GameServices.level().requestBonusStageEntry(bonus);
+                        if (bonus != null) {
+                            GameServices.level().requestBonusStageEntry(bonus);
+                        } else if (request == null) {
+                            session.loop().enterSpecialStage();
+                        } else {
+                            GameServices.level().requestSpecialStageEntry(request);
+                        }
                     }
                     session.step(opening ? input : movie.getFrame(inputStart + frame));
                     long stepped = System.nanoTime();
@@ -241,7 +275,13 @@ public final class RouteFrameBudgetProbe {
                     profiler.endFrame();
                     long end = System.nanoTime();
                     if (details != null) details.end(frame, session.loop(), end);
-                    if (target != null && session.loop().getCurrentGameMode() == target) entered = true;
+                    if (!entered && target != null && session.loop().getCurrentGameMode() == target) {
+                        if (target == GameMode.SPECIAL_STAGE) {
+                            var provider = session.loop().getActiveSpecialStageProvider();
+                            checkLayout(request, provider.getCurrentStage(), session.loop().getSpecialStageRewardKind());
+                        }
+                        entered = true;
+                    }
                     wall[frame] = (end - start) / 1e6;
                     alloc[frame] = threads.getCurrentThreadAllocatedBytes() - allocStart;
                     gcCount[frame] = collections(collectors, false) - gcStart;
@@ -268,9 +308,41 @@ public final class RouteFrameBudgetProbe {
             }
             if (target != null && !entered) throw new IllegalStateException("Never reached " + target);
         }
+        if (target == GameMode.SPECIAL_STAGE) {
+            System.out.println("Verified special layout: " + (layout == null ? "1" : layout));
+        }
         write(frameLog, timeline, epochMicros, wall, stepMs, renderMs, alloc, gcCount, gcMs, where, details);
         if (details != null) System.out.println("Benchmark frames: " + timeline.frameCount());
         System.out.println("Wrote per-frame log -> " + frameLog.toAbsolutePath());
+    }
+
+    /** CLI numbers start at one. The provider takes a zero-based index in the chosen set. */
+    static SpecialStageEntryRequest specialRequest(String game, String layout) {
+        if ("scd".equals(game) && "secret".equals(layout)) {
+            return new SpecialStageEntryRequest(CdSpecialStageEntry.secret().stageId(), EmeraldRewardKind.CHAOS_EMERALD);
+        }
+        boolean superSet = layout.startsWith("super-");
+        String number = superSet ? layout.substring("super-".length()) : layout;
+        // The two S3K layout banks include an eighth stage reachable from level select.
+        int last = switch (game) {
+            case "s1" -> 6;
+            case "s3k" -> 8;
+            default -> 7;
+        };
+        if ((superSet && !"s3k".equals(game)) || !number.matches("[1-8]") || Integer.parseInt(number) > last) {
+            throw new IllegalArgumentException("Invalid special layout " + layout + " for " + game);
+        }
+        return new SpecialStageEntryRequest(Integer.parseInt(number) - 1,
+                superSet ? EmeraldRewardKind.SUPER_EMERALD : EmeraldRewardKind.CHAOS_EMERALD);
+    }
+
+    static void checkLayout(SpecialStageEntryRequest request, int played, EmeraldRewardKind reward) {
+        int expected = request == null ? 0 : request.forcedStageIndex();
+        var kind = request == null ? EmeraldRewardKind.CHAOS_EMERALD : request.rewardKind();
+        if (played != expected || reward != kind) {
+            throw new IllegalStateException("Expected " + kind + " layout " + expected
+                    + ", entered " + reward + " layout " + played);
+        }
     }
 
     /** Fixed controller input. This never inspects the route, obstacles or player state. */

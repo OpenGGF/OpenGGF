@@ -63,9 +63,23 @@ def openings(frames):
     yield case("s3k", "dez-boss", 23, 0)
     # The shared trace reader cannot drive special stages. Exercise live entry
     # instead, without pretending it reproduces the recorded special-stage run.
-    for game in ("s1", "s2", "kis2", "s3k", "scd"):
-        yield case(game, "special", 0, 0, "knuckles" if game == "kis2" else "sonic",
-                   ["--enter", "SPECIAL_STAGE"])
+    # Keep the original first-stage cases unforced. Level select can also
+    # reach the eighth board in each S3K bank. CD's eighth has special flags.
+    for game, count in (("s1", 6), ("s2", 7), ("kis2", 7), ("s3k", 8), ("scd", 7)):
+        main = "knuckles" if game == "kis2" else "sonic"
+        for number in range(1, count + 1):
+            name = "special" if number == 1 else f"special{number}"
+            extra = ["--enter", "SPECIAL_STAGE"]
+            if number > 1:
+                extra += ["--special-layout", str(number)]
+            yield case(game, name, 0, 0, main, extra)
+    # With no saved Big Ring origin the Super Emerald results rebuild
+    # the sanctuary in place (SpecialStageTransitionSupport). Start in the
+    # sanctuary ($1701), with converted, unlit pedestals, not a regular act.
+    for number in range(1, 9):
+        yield case("s3k", f"super{number}", 0x17, 1,
+                   extra=["--emeralds", "2222222", "--enter", "SPECIAL_STAGE", "--special-layout", f"super-{number}"])
+    yield case("scd", "secret", 0, 0, extra=["--enter", "SPECIAL_STAGE", "--special-layout", "secret"])
     for bonus in ("GUMBALL", "GLOWING_SPHERE", "SLOT_MACHINE"):
         yield case("s3k", bonus.lower().replace("_", "-"), 0, 0, extra=["--enter", bonus])
     with STAGES.open() as f:
@@ -246,12 +260,22 @@ def result(case, dest, log, limit=None):
         consumed, available = (int(v) for v in field(log, "Benchmark trace rows").split("/"))
         if consumed > available or (consumed < available and frames != limit):
             raise ValueError(f"stopped after {consumed}/{available} trace rows")
+    # A special stage can leave the host's zone, act and player unchanged.
+    # Require the verified identity from the actual provider, including the set.
+    extra = case.get("extra", [])
+    stage = {}
+    if "SPECIAL_STAGE" in extra:
+        expected_layout = extra[extra.index("--special-layout") + 1] if "--special-layout" in extra else "1"
+        layout = field(log, "Verified special layout")
+        if layout != expected_layout:
+            raise ValueError(f"unexpected special layout {layout}, wanted {expected_layout}")
+        stage["special_layout"] = layout
     rows = checked_frames(dest, frames)
     if ("trace_index" in rows[0]) != (case["kind"] == "trace"):
         raise ValueError("wrong benchmark frame layout")
     return dict(frames=frames, renderer=field(log, "OpenGL renderer"), module=module,
                 sha256=sha256(dest), state_sha256=hashlib.sha256(state_bytes(rows)).hexdigest(),
-                cartridge=cartridge, movie_sha256=movie)
+                cartridge=cartridge, movie_sha256=movie, **stage)
 
 
 def run(args, selected):
