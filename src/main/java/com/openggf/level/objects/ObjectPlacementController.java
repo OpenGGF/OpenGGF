@@ -559,7 +559,9 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         }
         // A formation's root may disappear while other members remain.
         // Each part owns its visibility (for example, uncollected rings).
-        if (!(instance instanceof DormantObjectFormation)) recordDestruction(spawn);
+        if (!(instance instanceof DormantObjectFormation) || instance instanceof DormantObjectFormation.Linked) {
+            recordDestruction(spawn);
+        }
         removeFromActive(spawn);
         return true;
     }

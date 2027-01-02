@@ -8,6 +8,7 @@ import com.openggf.game.OscillationManager;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.DormantObjectFormation;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
@@ -48,7 +49,8 @@ import java.util.List;
  * (part 2).asm
  */
 public class Sonic1SwingingPlatformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional,
+        DormantObjectFormation.Linked {
 
 // Swing pendulum phase positions platforms/radial balls and chain children, without body facing.
 
@@ -121,10 +123,7 @@ public class Sonic1SwingingPlatformObjectInstance extends AbstractObjectInstance
         updateDynamicSpawn(x, y);
     }
 
-    private void ensureInitialized() {
-        if (initialized) return;
-        initialized = true;
-
+    private void configureSwing() {
         int zoneIndex = services().romZoneId();
         int subtype = spawn.subtype() & 0xFF;
         boolean isGiantBall = (subtype & 0x10) != 0;
@@ -174,70 +173,15 @@ public class Sonic1SwingingPlatformObjectInstance extends AbstractObjectInstance
             this.collisionType = 0; // Solid platform, no touch collision
         }
 
-        // Build chain with distances from anchor.
-        // Disasm: lsl.w #4,d3 / addq.b #8,d3 → distance = (chainCount * 16) + 8 for platform
-        // Chain links spaced 16 pixels apart: link[i] distance = (chainCount - i) * 16
-        // Platform is at the end: distance = chainCount * 16 + 8
-        // Anchor is at distance 0 (the pivot point)
-        //
-        // The disasm creates children starting from the platform end moving toward anchor:
-        //   d3 starts at (chainCount * 16) + 8, then subtracts 16 per link.
-        //   When d3 goes below 0, the link becomes the anchor (frame 2).
-        //
-        // Total items in chain = chainCount + 2 (anchor + chain links + platform)
-        // But the platform position is this object itself.
-        // We track: anchor (1) + chain links (chainCount-1) + platform (this object).
-        // Actually from the disasm, the chain has chainCount links BETWEEN anchor and platform.
-
-        int totalLinks = chainCount + 1; // +1 for anchor, chainCount includes the chain links
-        // The platform itself is this object, tracked by x/y.
-        // We store positions for all children: anchor + intermediate chain links.
-        // From disasm: obSubtype stores count of children, each child has objoff_3C = distance.
-        // Platform distance: (chainCount << 4) + 8
-        // First chain link: same minus 16, etc.
-        // Last link (closest to anchor): when d3 < 0 → becomes anchor (frame 2)
-
-        // Build the chain distances and frame assignments
-        // Start from platform end, work toward anchor
-        int platformDistance = (chainCount << 4) + 8;
-        int numChildren = chainCount; // Number of child objects created by the disasm loop
-
-        // The disasm loop creates numChildren child links.
-        // If obFrame is initially 0 (not giant ball): starts at platformDistance, decrements by 16
-        // If obFrame is initially 1 (giant ball): starts at platformDistance+8, numChildren-1 times
-        // For giant ball: addq.b #8,d3 / subq.w #1,d1 before makechain loop
-
-        // ROM .makechain runs `dbf d1` with d1 = chainCount (non-giant) or
-        // chainCount-1 (giant ball: `subq.w #1,d1`), so it executes d1+1 times
-        // → chainCount+1 children (non-giant) / chainCount (giant). The final
-        // child (d3 < 0) is the anchor-end piece (frame 2). The engine
-        // previously rendered that anchor piece in the parent (a separate pivot
-        // render) and spawned only `chainCount` links, leaving the OST one slot
-        // short of ROM (SBZ2 f1447: bombs at slot 0x68 vs ROM 0x69).
-        int startDist;
-        int childCount;
-        if (variant == ZoneVariant.GIANT_BALL) {
-            // Giant ball: d3 = (chainCount<<4)+8+8 = (chainCount<<4)+16
-            startDist = platformDistance + 8;
-            childCount = chainCount;
-        } else {
-            startDist = platformDistance;
-            childCount = chainCount + 1;
-        }
-
-        // Allocate arrays for all elements we need to render:
-        // anchor (at pivot) + child chain links + platform (at end)
-        // anchor is always rendered at baseX, baseY with frame 2
-        // chain links are rendered at computed positions with frame 1
-        // platform is rendered at x, y with frame 0
-
-        // Store child link data (chain segments between anchor and platform)
+        // Swing_CreateLinks walks inwards from the ball. The giant variant
+        // adds eight to the distance and decrements the DBF count once.
+        int childCount = variant == ZoneVariant.GIANT_BALL ? chainCount : chainCount + 1;
         chainDistances = new int[childCount];
         linkX = new int[childCount];
         linkY = new int[childCount];
         linkFrame = new int[childCount];
 
-        int d3 = startDist;
+        int d3 = swingRadius();
         for (int i = 0; i < childCount; i++) {
             d3 -= 0x10;
             chainDistances[i] = d3;
@@ -249,9 +193,38 @@ public class Sonic1SwingingPlatformObjectInstance extends AbstractObjectInstance
                 linkFrame[i] = 1; // Chain link frame
             }
         }
+    }
 
-        updatePositions();
-        spawnChainLinkChildren();
+    @Override
+    public boolean awaitingFirstDisplay() {
+        // ObjPosLoad can place the root after ExecuteObjects. The links are
+        // created on its first turn, one picture later.
+        return !initialized;
+    }
+
+    @Override
+    public List<Part> dormantParts() {
+        configureSwing();
+        return List.of(new Part(spawn, getPriorityBucket(), getTileOcclusionPaletteMask(),
+                swingRadius(), this::drawSwing));
+    }
+
+    private void drawSwing() {
+        PatternSpriteRenderer renderer = getRenderer(artKey);
+        if (renderer == null) return;
+
+        // OscillateNumDo follows ExecuteObjects. Undo just that addition to read
+        // the same angle as Swing_Move, including on a restored frame.
+        updatePositions(DormantObjectFormation.swingPhase());
+        drawPlatform(renderer);
+        for (int i = 0; i < linkFrame.length; i++) {
+            int frame = linkFrame[i];
+            renderer.drawFrameIndex(frame, linkX[i], linkY[i], false, false, frame == 1 ? 0 : -1);
+        }
+    }
+
+    private int swingRadius() {
+        return (chainCount << 4) + (variant == ZoneVariant.GIANT_BALL ? 16 : 8);
     }
 
     /**
@@ -294,12 +267,17 @@ public class Sonic1SwingingPlatformObjectInstance extends AbstractObjectInstance
     }
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        ensureInitialized();
+        if (!initialized) {
+            initialized = true;
+            configureSwing();
+            updatePositions(OscillationManager.getByte(OSC_OFFSET));
+            spawnChainLinkChildren();
+        }
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (isDestroyed()) {
             return;
         }
-        updatePositions();
+        updatePositions(OscillationManager.getByte(OSC_OFFSET));
         updateDynamicSpawn(x, y);
     }
 
@@ -319,10 +297,7 @@ public class Sonic1SwingingPlatformObjectInstance extends AbstractObjectInstance
      * </pre>
      * Then Swing_Move2 calls CalcSine and positions each chain element.
      */
-    private void updatePositions() {
-        // Read oscillation value: move.b (v_oscillate+$1A).w,d0
-        int oscByte = OscillationManager.getByte(OSC_OFFSET);
-
+    private void updatePositions(int oscByte) {
         // move.w #$80,d1
         // btst #0,obStatus(a0) — check render flip bit from spawn
         // If obStatus bit 0 is set: neg.w d0 / add.w d1,d0 → d0 = $80 - d0
@@ -343,10 +318,7 @@ public class Sonic1SwingingPlatformObjectInstance extends AbstractObjectInstance
         int origX = baseX;
 
         // Position platform (this object) at its distance from anchor
-        int platDist = (chainCount << 4) + 8;
-        if (variant == ZoneVariant.GIANT_BALL) {
-            platDist += 8;
-        }
+        int platDist = swingRadius();
         // Disasm: muls.w d0,d4 / asr.l #8,d4 → yOffset = (sin * distance) >> 8
         // Disasm: muls.w d1,d5 / asr.l #8,d5 → xOffset = (cos * distance) >> 8
         // move.w d4,obY(a1) — Y = origY + yOffset
@@ -375,6 +347,10 @@ public class Sonic1SwingingPlatformObjectInstance extends AbstractObjectInstance
         // (SwingChainLinkChild, the final child being the frame-2 anchor piece),
         // matching ROM Swing_Display. The parent renders only the platform/ball.
 
+        drawPlatform(renderer);
+    }
+
+    private void drawPlatform(PatternSpriteRenderer renderer) {
         // Render platform/ball at end of chain (frame 0)
         // Giant ball: frame 1 (set by disasm: move.b #1,obFrame(a0))
         int platformFrame = (variant == ZoneVariant.GIANT_BALL) ? 1 : 0;

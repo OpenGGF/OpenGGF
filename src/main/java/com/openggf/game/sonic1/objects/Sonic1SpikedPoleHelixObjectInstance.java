@@ -7,6 +7,7 @@ import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.DormantObjectFormation;
 import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectLifetimeOps;
@@ -43,7 +44,8 @@ import java.util.List;
  * <b>Disassembly reference:</b> docs/s1disasm/_incObj/17 Spiked Pole Helix.asm
  */
 public class Sonic1SpikedPoleHelixObjectInstance extends AbstractObjectInstance
-        implements BreakableSpikes, TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements BreakableSpikes, TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional,
+        DormantObjectFormation.Linked {
 
 // Helix phase rotates spikes around a pole; the pole and spike children have no horizontal facing.
 
@@ -210,7 +212,7 @@ public class Sonic1SpikedPoleHelixObjectInstance extends AbstractObjectInstance
         LevelManager levelManager = services().levelManager();
         if (levelManager != null) {
             int gfc = levelManager.getFrameCounter();
-            animCounter = (-(( gfc + ANIM_FRAME_DURATION - 2) / ANIM_FRAME_DURATION)) & 0x07;
+            animCounter = helixPhase(gfc);
         }
 
         updateSpikeFrames();
@@ -274,7 +276,30 @@ public class Sonic1SpikedPoleHelixObjectInstance extends AbstractObjectInstance
     }
 
     @Override
+    public List<Part> dormantParts() {
+        return List.of(new Part(spawn, getPriorityBucket(), getTileOcclusionPaletteMask(),
+                (spikeCount / 2) * SPIKE_SPACING, this::drawHelix));
+    }
+
+    private void drawHelix() {
+        var renderer = getRenderer(ObjectArtKeys.SPIKED_POLE_HELIX);
+        if (renderer == null) return;
+        int phase = helixPhase(services().levelManager().getFrameCounter());
+        for (int i = 0; i < spikeCount; i++) {
+            renderer.drawFrameIndex((phase + spikePhase[i]) & 7, spikeX[i], spikeY, false, false);
+        }
+    }
+
+    private static int helixPhase(int frame) {
+        return (-((frame + ANIM_FRAME_DURATION - 2) / ANIM_FRAME_DURATION)) & 7;
+    }
+
+    @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (!spikeChildrenSpawned && DormantObjectFormation.inMargin(services(), spawn.x())) {
+            drawHelix();
+            return;
+        }
         PatternSpriteRenderer renderer = getRenderer(ObjectArtKeys.SPIKED_POLE_HELIX);
         if (renderer == null) return;
 
@@ -456,7 +481,7 @@ public class Sonic1SpikedPoleHelixObjectInstance extends AbstractObjectInstance
             int animFrame = 0;
             if (levelManager != null) {
                 int gfc = levelManager.getFrameCounter();
-                animFrame = (-((gfc + ANIM_FRAME_DURATION - 2) / ANIM_FRAME_DURATION)) & 0x07;
+                animFrame = helixPhase(gfc);
             }
             frame = (animFrame + phase) & 0x07;
             harmful = frame == 0;

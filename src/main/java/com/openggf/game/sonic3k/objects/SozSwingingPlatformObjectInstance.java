@@ -5,6 +5,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.*;
+import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.List;
@@ -12,7 +13,7 @@ import java.util.List;
 /** SKL $43, Obj_SOZSwingingPlatform/sub_4154C/sub_41636, locked-on ROM. */
 public final class SozSwingingPlatformObjectInstance extends AbstractObjectInstance
         implements SolidObjectProvider, StationaryPlatform, SolidObjectListener, SpawnRewindRecreatable,
-        RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional {
+        RomObjectCodePointerProvider, ObjectVisualFacing.NonDirectional, DormantObjectFormation.Linked {
 
     // Native vine/platform display segments deform or swing as geometry without horizontal-facing bodies.
     private int x, y;
@@ -45,6 +46,28 @@ public final class SozSwingingPlatformObjectInstance extends AbstractObjectInsta
         }
         if (a == previousAngle) return;
         previousAngle = a;
+        positionSwing(a);
+    }
+
+    @Override public List<Part> dormantParts() {
+        // Detached geometry only. No display slot, rider or trigger.
+        display = new Display(spawn);
+        return List.of(new Part(spawn, getPriorityBucket(), getTileOcclusionPaletteMask(),
+                (display.xs.length + 1) * 16, this::drawSwing));
+    }
+
+    private void drawSwing() {
+        var r = getRenderer(Sonic3kObjectArtKeys.SOZ_SWINGING_PLATFORM);
+        if (r == null || !r.isReady()) return;
+        // sub_4154C (sonic3k.asm:86443-86464). The rider-triggered variant
+        // waits at its starting angle until a live player stands on it.
+        positionSwing((spawn.subtype() & 0xf0) == 0 ? (DormantObjectFormation.swingPhase() + 0x80) & 255
+                : angle >>> 8);
+        r.drawFrameIndex(0, x, y, false, false);
+        display.drawChain(r, display.nextX, display.nextY);
+    }
+
+    private void positionSwing(int a) {
         if ((spawn.renderFlags() & 1) != 0) a = -a + 0x80;
         if ((spawn.renderFlags() & 2) != 0) a = -a;
         if (display == null || display.xs.length < 2) return;
@@ -123,7 +146,10 @@ public final class SozSwingingPlatformObjectInstance extends AbstractObjectInsta
         @Override public void appendRenderCommands(List<GLCommand> commands) {
             var r = getRenderer(Sonic3kObjectArtKeys.SOZ_SWINGING_PLATFORM);
             if (r == null || !r.isReady()) return;
-            r.drawFrameIndex(1, x, y, false, false);
+            drawChain(r, x, y);
+        }
+        private void drawChain(PatternSpriteRenderer r, int endX, int endY) {
+            r.drawFrameIndex(1, endX, endY, false, false);
             for (int i = 0; i < xs.length; i++) r.drawFrameIndex(i == 0 ? 2 : 1, xs[i], ys[i], false, false);
         }
     }
