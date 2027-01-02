@@ -26,6 +26,7 @@ final class PlainPipe implements AutoCloseable {
     private final LookKit.Mesh pipeMesh = new LookKit.Mesh(2).vertices(grid());
     private final LookKit.Mesh shapeMesh = new LookKit.Mesh(new int[0], new int[] {4});
     private final float[] hoops = new float[HOOPS * 4], leans = new float[HOOPS];
+    private final double[] ball = new double[3];
     private float[] shapeData = new float[4 * 256];
 
     PlainPipe() throws IOException { }
@@ -65,10 +66,10 @@ final class PlainPipe implements AutoCloseable {
         track.update(frame, target);
         HalfpipeTrack road = frame.track;
         double base = Math.floor(frame.s * PER_PICTURE) / PER_PICTURE;
-        double end = road.along(frame.s, HalfpipeTrack.END), arrows = road.along(frame.s, HalfpipeTrack.ARROWS_SHOWN);
+        double end = road.along(frame.s, HalfpipeTrack.END);
         java.util.Arrays.fill(hoops, -100);
         int n = 0;
-        for (double hoop : road.hoops(base - BEHIND - 2, arrows)) {
+        for (double hoop : road.hoops(base - BEHIND - 2, end)) {
             if (n == hoops.length) break;
             double[] arrow = road.arrow(hoop);
             double off = Math.abs(hoop - frame.s) < 2 ? nearRing : 0;
@@ -81,7 +82,7 @@ final class PlainPipe implements AutoCloseable {
         glEnable(GL_DEPTH_TEST);
         track.apply(paint(pipe.use(), frame), 0);
         pipe.set("uSoft", soft ? 1f : 0f).set("uBase", (float) base).set("uEnd", (float) (end - base))
-                .set("uHoopsShown", (float) (road.along(frame.s, HalfpipeTrack.HOOPS_SHOWN) - base)).array("uHoops", hoops).array("uLeans", leans)
+                .set("uHoopsShown", (float) ((soft ? end : road.along(frame.s, HalfpipeTrack.HOOPS_SHOWN)) - base)).array("uHoops", hoops).array("uLeans", leans)
                 .set("uAhead", (float) frame.camera.forward[0], (float) frame.camera.forward[1], (float) frame.camera.forward[2]);
         pipeMesh.draw(GL_TRIANGLES);
 
@@ -110,13 +111,15 @@ final class PlainPipe implements AutoCloseable {
                 if (rails[i] > frame.s) n = shape(n, x, HalfpipeTrack.RAIL_UP, rails[i], HalfpipeTrack.RAIL_BALL);
             }
         }
-        double[] arches = road.hoops(frame.s - 1, road.along(frame.s, HalfpipeTrack.ARCHES_SHOWN));
+        // Balls grow out of the far end. In hard dots they start where none of them can fall between the dots.
+        double reach = soft ? HalfpipeTrack.END : Math.min(HalfpipeTrack.END, HalfpipeTrack.ARCHES_SHOWN * target.height / 100);
+        double[] arches = road.hoops(frame.s - 1, road.along(frame.s, reach));
         for (int h = arches.length - 1; h >= 0; h--) {
-            double foot = road.arch(arches[h]);
-            for (int i = 0; i <= 6; i++) {
-                double a = Math.toRadians(i * 30);
-                n = shape(n, Math.cos(a) * HalfpipeTrack.ARCH_HALF_WIDTH, Math.sin(a) * HalfpipeTrack.ARCH_HEIGHT,
-                        road.along(foot, Math.sin(a) * HalfpipeTrack.ARCH_LEAN), HalfpipeTrack.BALL_RADIUS);
+            double left = HalfpipeTrack.END - road.units(frame.s, arches[h]);
+            double grown = soft ? Math.min(1, left / (HalfpipeTrack.END - HalfpipeTrack.ARCHES_SHOWN)) : 1;
+            for (int i = 0; i < HalfpipeTrack.BALLS; i++) {
+                road.ball(arches[h], i, ball);
+                n = shape(n, ball[0], ball[1], ball[2], HalfpipeTrack.BALL_RADIUS * grown);
             }
         }
         shapeMesh.instances(shapeData, n).drawInstances(GL_TRIANGLE_STRIP, 4);

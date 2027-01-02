@@ -51,6 +51,12 @@ public final class StageLookCheck<F extends LookFrame> implements AutoCloseable 
         return seen;
     }
 
+    /** Run a frame and read a part of the screen. */
+    byte[] draw(String what, F frame, LookTarget target, LookTarget part) {
+        draw(what, look, frame, target);
+        return read(part);
+    }
+
     @Override public void close() {
         look.close();
         error(name + ", closing");

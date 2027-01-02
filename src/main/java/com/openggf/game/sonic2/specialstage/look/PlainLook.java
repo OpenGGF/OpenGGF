@@ -107,6 +107,7 @@ public final class PlainLook implements StageLook<HalfpipeFrame> {
                     -Math.cos(angle) * HalfpipeTrack.SHADOW_RADIUS, 0, at);
             add(frame, target, item.shadow, at);
         }
+        addArchRings(frame, target);
         for (HalfpipeFrame.Player player : frame.players) {
             sprites.add(player.shadow, middle + player.shadowX, player.shadowY, 1, 0, -1, 1, 1, 1, 1);
         }
@@ -119,8 +120,30 @@ public final class PlainLook implements StageLook<HalfpipeFrame> {
         }
         addItems(frame, target, true);
         for (LookSprite ring : frame.spilledRings) sprites.original(ring);
-        for (LookSprite sprite : frame.overlay) sprites.original(sprite);
+        for (LookSprite sprite : frame.overlay) if (sprite.role != LookSprite.Role.RAINBOW) sprites.original(sprite);
         sprites.flush();
+    }
+
+    /** The checkpoint's rings. The ROM moves them once a picture, like its arches. Here they stay round the balls and grow with them. */
+    private void addArchRings(HalfpipeFrame frame, LookTarget target) {
+        for (HalfpipeFrame.Event e : frame.events) {
+            if (e.kind != HalfpipeFrame.EventKind.CHECKPOINT || frame.archRing == null) continue;
+            double size = 2 * HalfpipeTrack.BALL_RING * HalfpipeCamera.FOCAL / tall(frame.archRing);
+            for (int i = 0; i < HalfpipeTrack.BALLS; i++) {
+                frame.track.ball(e.s, i, at);
+                frame.track.pose(at[2], pose).at(at[0], at[1], 0, at);
+                frame.camera.project(at, target.logicalWidth, spot);
+                if (spot[2] > NEAR) sprites.add(frame.archRing, (float) spot[0], (float) spot[1], (float) (size / spot[2]), 0, -1, 1, 1, 1, 1);
+            }
+        }
+    }
+
+    /** The lines between the top and the bottom of what a picture shows. */
+    private static int tall(LookImage image) {
+        int first = 0, last = image.pixels.length - 1;
+        while (first < last && image.pixels[first] == 0) first++;
+        while (last > first && image.pixels[last] == 0) last--;
+        return last / image.width - first / image.width + 1;
     }
 
     private void addItems(HalfpipeFrame frame, LookTarget target, boolean touched) {

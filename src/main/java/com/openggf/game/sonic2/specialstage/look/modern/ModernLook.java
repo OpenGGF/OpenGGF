@@ -35,11 +35,8 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
     private static final double RING = 0.085, BOMB = 0.098, GEM = 0.088;
     /** How fast a ring turns, in radians a second, how far each one is ahead of the last, and how far it is tipped. */
     private static final double SPIN = 3.8, APART = 0.65, TIPPED = 0.12;
-    /**
-     * A checkpoint puts a ring round each lamp of the arch this many pictures ahead of the camera, the third one, and there
-     * they stay until it has gone by (Obj5A_CheckpointRainbow, s2.asm:71820-71903). It fits a lamp as a bezel fits a stone.
-     */
-    private static final double RINGED = 9.68, BEZEL = 0.205;
+    /** A checkpoint's ring fits its lamp as a bezel fits a stone. */
+    private static final double BEZEL = 0.205;
     /** How far the camera leans into a full bend, in radians. */
     private static final double LEAN = Math.toRadians(1.8);
     private static final double[] NIGHT = {0, 0, 0};
@@ -247,9 +244,9 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
     private void ringTheLamps(boolean behindPlayers) {
         for (HalfpipeFrame.Event e : frame.events) {
             if (e.kind != HalfpipeFrame.EventKind.CHECKPOINT) continue;
-            double at = scene.path.hoopNear(e.s + RINGED), ahead = at - frame.s;
+            double ahead = e.s - frame.s;
             if (ahead < 0.25 || ahead >= 1.6 != behindPlayers) continue;
-            frame.track.pose(at, pose);
+            frame.track.pose(e.s, pose);
             for (int i = 0; i < Track.LAMPS; i++) {
                 pose.at(Track.lampX(i), Track.lampY(i), 0, point);
                 for (int j = 0; j < 3; j++) list.add(point[j] - frame.camera.eye[j]);

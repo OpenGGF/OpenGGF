@@ -3,6 +3,7 @@ package com.openggf.game.sonic2.specialstage.look;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.EventKind;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.ItemKind;
+import com.openggf.game.specialstage.look.LookImage;
 import com.openggf.game.specialstage.look.LookMotion;
 import com.openggf.game.specialstage.look.LookSprite;
 import com.openggf.game.specialstage.look.LookTarget;
@@ -127,6 +128,8 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
                 ? slide(before.spilledRings(), tick(index + 1).spilledRings(), f)
                 : slide(before.spilledRings(), earlier.spilledRings(), -f));
         frame.events = events();
+        LookImage ring = rainbow(before);
+        if (ring != null) frame.archRing = ring;
         skyAndMessages(Math.clamp(shown - UNHURRIED, oldest, newest));
         frame.overlay.addAll(latest.counters());
         lastShown = shown;
@@ -420,16 +423,18 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
             happenings.add(new Happening(kind, ++eventCount, index, after.s() + ahead(after.track(), after.s(), b.z()),
                     Math.toDegrees(Math.atan2(b.x(), b.y())), b.role(), true));
         }
-        if (hasRainbow(after) && !hasRainbow(before)) {
-            happenings.add(new Happening(EventKind.CHECKPOINT, ++eventCount, index, after.s(), 0, null, false));
+        if (rainbow(after) != null && rainbow(before) == null) {
+            double arch = after.track().hoopNear(after.s() + HalfpipeTrack.RINGED);
+            happenings.add(new Happening(EventKind.CHECKPOINT, ++eventCount, index, arch, 0, null, false));
         }
         happenings.removeIf(h -> (index - h.index) / rate > EVENT_SECONDS + 1);
         if (touchedAt.size() > 256) touchedAt.values().removeIf(at -> index - at > 1000);
     }
 
-    private static boolean hasRainbow(HalfpipeTick tick) {
-        for (LookSprite sprite : tick.overlay()) if (sprite.role == LookSprite.Role.RAINBOW) return true;
-        return false;
+    /** The picture that all of a checkpoint's rings have. */
+    private static LookImage rainbow(HalfpipeTick tick) {
+        for (LookSprite sprite : tick.overlay()) if (sprite.role == LookSprite.Role.RAINBOW) return sprite.image;
+        return null;
     }
 
     private List<HalfpipeFrame.Event> events() {

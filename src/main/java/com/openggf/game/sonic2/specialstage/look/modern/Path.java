@@ -125,12 +125,6 @@ final class Path implements AutoCloseable {
         return found < 0 ? -found - 1 : found;
     }
 
-    /** The hoop nearest to {@code s}. */
-    double hoopNear(double s) {
-        int next = Math.min(hoopFrom(s), hoops.length - 1), before = Math.max(0, next - 1);
-        return s - hoops[before] < hoops[next] - s ? hoops[before] : hoops[next];
-    }
-
     /** For every sample, the hoops and arrows on either side of it and the rail that is nearest. */
     private void beside(double base) {
         int next = hoopFrom(base + first), rail = 0;
