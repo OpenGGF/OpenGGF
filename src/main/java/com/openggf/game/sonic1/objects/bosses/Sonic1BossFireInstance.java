@@ -113,6 +113,15 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
         return new Sonic1BossFireInstance(ctx.spawn());
     }
 
+    /** A Hard feint hangs under the pipe and burns out without entering the hurt routine. */
+    static Sonic1BossFireInstance falseDrop(ObjectSpawn spawn) {
+        var flame = new Sonic1BossFireInstance(spawn);
+        flame.routine = ROUTINE_DELETE_ANIM;
+        flame.counter29 = 20;
+        flame.statusVFlip = true;
+        return flame;
+    }
+
     /**
      * Creates the short-lived stationary flame spawned by BossFire_Duplicate2.
      * ROM writes {@code move.w #$67,obSubtype(a1)}, i.e. obSubtype=0, objoff_29=$67.
@@ -353,13 +362,7 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
         gfxHighBit = true;
         counter29--;
         if (counter29 == 0) {
-            animId = 1; // .vertcollide
-            animStep = 0;
-            animTimer = 0;
-            collideAnimTimer = ANIM_RELOAD;
-            currentY -= 4;
-            yFixed -= 4 << 16;
-            collisionActive = false;
+            cool();
         } else if (animId == 1) {
             if (--collideAnimTimer < 0) {
                 routine = ROUTINE_DELETE;
@@ -367,6 +370,20 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
         } else {
             updateAnimation();
         }
+    }
+
+    /** End collision and play the same burnout on expiry or a Hard bank change. */
+    void cool() {
+        if (isDestroyed() || animId == 1) return;
+        routine = ROUTINE_DELETE_ANIM;
+        counter29 = 0;
+        animId = 1; // .vertcollide
+        animStep = 0;
+        animTimer = 0;
+        collideAnimTimer = ANIM_RELOAD;
+        currentY -= 4;
+        yFixed -= 4 << 16;
+        collisionActive = false;
     }
 
     private void applyVelocity() {

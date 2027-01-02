@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide covers [OpenGGF 0.8.20261231](../../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20270102](../../changelog/v0.8-release-summary.md).
 Earlier versions may have different menus.
 
 OpenGGF plays Sonic 1, Sonic 2, Sonic 3 & Knuckles and a preview of Sonic CD from
@@ -106,6 +106,38 @@ java -XstartOnFirstThread -jar OpenGGF-universal.jar
 **It worked if** you see the legal notice, followed by the setup guide.
 If nothing opens, see [Troubleshooting](troubleshooting.md#black-screen-or-crash-on-startup).
 
+### Try Character Workshop and local co-op in the 0.9 preview
+
+If you have a 0.9 development JAR, you can turn on both previews for one
+launch. On a Mac, add `-XstartOnFirstThread` just after `java`.
+
+```bash
+java -Dopenggf.characterWorkshop=true -Dopenggf.sharedScreen=true -jar OpenGGF-universal.jar
+```
+
+**Make a character.** Open **Extras → Character Workshop** and pick a game
+you own. Choose whose moves to use, change the colours and try on parts.
+Watch the walking and running previews as you edit. Choose **Play** to
+try the design on your own or **Save** to keep it for another session.
+
+**Share a design.** In **My characters**, select a saved design and choose
+**Export a file**. The `.ogfoc` file includes your character’s name and
+the choices you made. The other player needs their own game with the
+chosen moves. They can use **My characters → Import a file** to keep a
+local copy.
+
+**Play together.** Choose **Co-op** on a game card. Each person joins
+with their own controller or one of the two keyboard layouts. With the
+default bindings, press **Space** and **Right Shift** to join on one
+keyboard. Choose characters, then confirm again to get ready. Player 1
+can pick a level and choose whether the camera follows them or the lead
+runner. Press **Start** to play.
+
+Two to four players share one screen and keep separate ring counts.
+Co-op skips saves, special stages and bonus stages. If you have the level
+editor, try one saved level together from **My levels**. After the goal
+you’ll return to the lobby.
+
 ## Add Your Games
 
 The setup guide opens the first time you start OpenGGF and helps you find your games:
@@ -194,6 +226,28 @@ A few things to try in **Game Setup**:
   Island. Press **Start** on either controller to skip the scene. Either
   way, you take control beside the palm. Go right after EggRobo or head
   left to pick up the rings back towards the waterfall.
+
+## Achievements
+
+Open **Extras → Achievements** and tap a game or press Left or Right.
+Each game has its own five goals. Pick up a shield, get Speed Shoes, hold
+100 rings at once, finish an act, and finish with at least 50 rings.
+You can earn both finish awards at the same goal.
+
+Press Up or Down, point to a goal or tap its row to see the picture.
+OpenGGF stages each scene with art from that game's cartridge or disc.
+You'll see a symbol while it loads, or if the game is missing. A gold
+border and a check mark show which goals you've earned.
+
+Play a regular campaign with debug tools off. A check mark appears briefly
+as you earn each achievement. Demos, replays, editor playtests and hosted
+challenges such as Boss Rush don't count. Rewinding keeps an achievement
+you've already earned.
+
+Progress stays on this device, separate from your game slots. On desktop,
+include `saves/achievements.txt` if you move your saves. If the checklist
+shows a save warning, keep your original file and check whether OpenGGF can
+write to the saves folder before you close the game.
 
 ## Get Mods
 

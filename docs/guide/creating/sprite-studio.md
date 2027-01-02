@@ -13,6 +13,7 @@ experimental.
 | Make a sprite and play with it | [Your first sprite](#your-first-sprite) |
 | Draw, animate and colour | [Draw](#draw), [Animate](#animate), [Colours](#colours) |
 | Choose what a sprite does | [Behaviour](#behaviour) |
+| Make a new enemy from the game's pictures | [Poses from this game](#poses-from-this-game) |
 | Give Sonic, a ring or a badnik a new look | [Redraw a character or object](#redraw-a-character-or-object) |
 | Draw new terrain and slopes | [Paint the ground](#paint-the-ground) |
 | Bring in a PNG or give a sprite to a friend | [Pictures and sprite files](#pictures-and-sprite-files) |
@@ -116,6 +117,19 @@ takes. **More settings** has the rest:
   health. The screen stays at the fight until every boss there is beaten. A boss that
   falls out of the level comes back once to where the fight began; if it falls out
   again, it counts as beaten.
+- **Swoop and fire.** Choose **Flies around**, turn on **This is a boss** and
+  set **Throws** to **Swoop and fire**. Draw the right-side form first and
+  the left-side form last in the idle animation. The drawings between them
+  play in order on the way left and in reverse on the way back. The crossing
+  sets the timing. Turn on **Last pose faces left** if you drew the two forms
+  facing opposite ways.
+  - For each side, choose **Dive and leap**, **Fly across** or **Nothing**.
+    Diving shots pass under the floor before jumping out. They cannot hurt you
+    while submerged. Use **Lower left side** or **Lower right side** to put
+    one form closer to the ground.
+  - **Mini copy** throws a small version of the current form. Choose another
+    sprite to use its artwork instead. **At most at once** limits live shots
+    and **Seconds** sets the pause on each side. Bosses flash white when hit.
 - **Afterwards.** Beating, collecting or talking to a sprite can give rings, a
   shield, invincibility, speed shoes or a life. It can also make another sprite
   appear, flip a switch or finish the level.
@@ -124,6 +138,10 @@ takes. **More settings** has the rest:
   you take it. **The usual sound** is what the game would play by itself, and **No
   sound** keeps it quiet. Every sound exists in all three games, so a shared sprite
   sounds much the same in each of them.
+  To use a recording instead, open [Sound effects](level-editor.md#add-your-own-sounds)
+  in **Projects and files**. Choose your sprite and the moment to change. All copies
+  of that sprite in the act share the recording. It goes with the level and stays
+  out of the standalone `.ogfsprite` file.
 - **Switches and keys.** There are four switches, each with its own colour and mark. A
   block, platform, enemy or hazard can be there only while a switch is on or off, or
   until the player has enough keys. Any sprite the player collects can count as a key.
@@ -133,6 +151,40 @@ takes. **More settings** has the rest:
 Time limits, starting rings, ring and enemy goals, weather, darkness, low gravity and
 the moves the player may use belong to the level. Set them in **Level settings**
 (`F3`).
+
+## Poses from this game
+
+In a Sonic 1 project, choose **New sprite** and look under **Poses from this
+game**. On small screens, open **Ready-made** first.
+
+- **Birds and fish** gives you six 64 × 64 frames from the special stage
+  background. The bird is first and the fish is last. The four frames in
+  between show them changing shape.
+- **Chopper** gives you the jumping fish's two 32 × 32 poses.
+
+You get a new flying enemy. The original object and the special stage stay as
+they were. Try duplicating a frame, drawing closed eyelids on the copy and
+putting that frame between two open eyes in **Animate**. Press `P` to watch.
+Choose how the enemy moves, attacks or reacts to a hit in **Behaviour**. Set
+the touch area to fit it, then use `Ctrl+Enter` to place it.
+
+The pictures use the level's colours. If the level cycles a colour, it moves on
+the enemy too. Pick a different line or give the sprite its own set in **Colours**.
+Hold `A` to compare your drawing with the game. `Shift+A` restores the current
+pose and `Ctrl+Shift+A` restores all the linked poses in this sprite. You keep
+the animation, behaviour and any frames you drew from scratch.
+
+When a sprite includes a game pose, choosing new colours keeps every frame on
+the same numbered swatches. You can't swap two swatches in a set that a game
+pose uses. Give a drawn sprite its own copy of the set if you want to swap them.
+
+A game pose has a fixed size and position. Copy takes only the ink you added.
+You can move a pasted drawing as often as you like before you put it down.
+Use **Share this sprite** or **Share level**. You can't save these poses as a
+PNG or sprite sheet. For each linked frame the file keeps the game and pose,
+a check that identifies the picture, and the pixels you changed or erased.
+Your friend needs a matching Sonic 1 ROM and a build with these poses. If the
+picture is missing or different, check the selected game and ROM version.
 
 ## Redraw a character or object
 
@@ -193,7 +245,7 @@ change it everywhere.
   frames, make the picture smaller and mix in-between shades with dots. You can also
   drop a file on the window.
 - **Save picture** (`Ctrl+E`) writes the open frame and **Save sheet**
-  (`Ctrl+Shift+E`) every frame, both as PNG.
+  (`Ctrl+Shift+E`) every frame, both as PNG. These work on your own drawings.
 - **Share this sprite** (`Ctrl+Shift+S`) writes one `.ogfsprite` file with the
   drawing, animations, colours, behaviour and anything it throws or sends out. Your
   friend imports it the same way.

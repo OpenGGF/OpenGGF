@@ -128,23 +128,23 @@ public final class ObjPrizeSwitch extends TtzObject
     private void press(PlayableEntity player) {
         boolean before = pressed;
         pressedBefore = before;
-        boolean contact = solidObject(Entry.BOTTOM);                    // BottomSolidObject; sne obj.var_31(a0)
-        pressed = contact;
+        var contacts = solidContacts(Entry.BOTTOM);                    // BottomSolidObject; sne obj.var_31(a0)
+        pressed = anyVertical(contacts);
         AbstractPlayableSprite sprite = player instanceof AbstractPlayableSprite p ? p : null;
         ObjPrizeSwitch placed = placed();
-        if (contact && sprite != null && sprite.getYSpeed() >= 0 && !armed && placed != null) {
+        if (pressed && sprite != null && sprite.getYSpeed() >= 0 && !armed && placed != null) {
             placed.chosenSlot = getSlotIndex();                         // move.w a0,obj.var_3c(a1)
             int tens = (seconds() / 10) & 7;                            // divu #10,d1; andi.w #7,d1
             placed.outcome = OUTCOMES[index * 6 + tens];                // sub_20EFA4
         }
         if (!before && pressed) {                                       // cmpi.w #$FF,obj.var_30(a0)
-            if (sprite != null) NativePositionOps.addYPosPreserveSubpixel(sprite, 8);
+            onSolidContact(contacts, player, rider -> NativePositionOps.addYPosPreserveSubpixel(rider, 8));
             y = (y + 4) & 0xFFFF;
             mapFrame = 1;
             yRadius -= 4;
         }
         if (before && !pressed) {                                       // cmpi.w #$FF00,obj.var_30(a0)
-            if (sprite != null) NativePositionOps.addYPosPreserveSubpixel(sprite, -8);
+            onSolidRelease(contacts, player, rider -> NativePositionOps.addYPosPreserveSubpixel(rider, -8));
             y = (y - 4) & 0xFFFF;
             mapFrame = 0;
             yRadius += 4;

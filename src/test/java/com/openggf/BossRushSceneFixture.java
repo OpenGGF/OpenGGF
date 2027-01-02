@@ -79,6 +79,7 @@ abstract class BossRushSceneFixture {
     int jump;
     BossRushTestDriver driver;
     List<GamepadStateSource.DeviceState> pads = NEUTRAL_PAD;
+    String sceneOwner = SceneRunLauncher.BOSS_RUSH_MOD_ID;
     int screenWidth = WIDTH;
     int screenHeight = HEIGHT;
     private String previousSaveRoot;
@@ -187,9 +188,9 @@ abstract class BossRushSceneFixture {
         pads = connectedPad(button);
     }
 
-    static List<GamepadStateSource.DeviceState> connectedPad(int button) {
+    static List<GamepadStateSource.DeviceState> connectedPad(int... pressed) {
         boolean[] buttons = new boolean[15];
-        if (button >= 0) buttons[button] = true;
+        for (int button : pressed) if (button >= 0) buttons[button] = true;
         return List.of(GamepadStateSource.DeviceState.connected(0, "Xbox Wireless Controller", buttons, 0, 0));
     }
 
@@ -227,20 +228,18 @@ abstract class BossRushSceneFixture {
         }
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
         config.setConfigValue(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, false);
-        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, switch (screenWidth) {
-            case WIDTH -> "NATIVE_4_3";
-            case 352 -> "WIDE_16_10";
-            case 528 -> "ULTRA_21_9";
-            case 800 -> "SUPER_32_9";
-            default -> "WIDE_16_9";
-        });
+        var preset = java.util.Arrays.stream(com.openggf.configuration.WidescreenAspect.values())
+                .filter(aspect -> aspect.pixelWidth() == screenWidth).findFirst()
+                .orElse(com.openggf.configuration.WidescreenAspect.WIDE_16_9);
+        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, preset.name());
         config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
         // Exercise a face button independent of the menu binding.
         config.setConfigValue(SonicConfiguration.P1_B, "B");
         config.resolveDisplayAspect();
-        // The standard wide preset renders a 400x224 logical window.
-        // A custom capture (e.g. 426x240) uses exact pixel coordinates instead.
-        if (screenHeight != HEIGHT) {
+        // Use exact logical widths for aligned views such as 496. A 426x224
+        // framebuffer still scales the standard 400-wide picture. A custom
+        // capture height (e.g. 426x240) continues to use exact coordinates.
+        if (screenHeight != HEIGHT || screenWidth % 16 == 0 && screenWidth != preset.pixelWidth()) {
             config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, screenWidth);
             config.setSessionOverride(SonicConfiguration.SCREEN_HEIGHT_PIXELS, screenHeight);
         }
@@ -277,8 +276,8 @@ abstract class BossRushSceneFixture {
     void launch(ModScene scene, BooleanSupplier ready) throws Exception {
         var boundary = new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
                 ignored -> new ModStateSaveResult.Saved(), ignored -> { });
-        var owned = ModContextTestAccess.ownedScene("boss-rush-test", () -> scene, boundary);
-        engine.openTitleEntryScene(new OwnedTitleEntry("boss-rush-test", "Boss Rush", owned), games);
+        var owned = ModContextTestAccess.ownedScene(sceneOwner, () -> scene, boundary);
+        engine.openTitleEntryScene(new OwnedTitleEntry(sceneOwner, "Boss Rush", owned), games);
         advanceUntil(ready, 150, "cold hosted launch");
     }
 

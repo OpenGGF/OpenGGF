@@ -7,7 +7,6 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
 import com.openggf.sprites.NativePositionOps;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
@@ -37,7 +36,8 @@ public final class ObjSwitch extends CdObject implements ReevaluatingSolidObject
         if (!initialised && !init()) return;
         // SwitchActive: var_3e = var_3f; SolidObject; sne var_3f (objects/r6/switch.asm:20-25).
         boolean was = pressed;
-        pressed = solidObject(ReevaluatingSolidObject.Entry.SOLID);
+        var contacts = solidContacts(ReevaluatingSolidObject.Entry.SOLID);
+        pressed = anyVertical(contacts);
         SharedSwitchFlags flags = services().gameService(SharedSwitchFlags.class);
         int index = getSpawn().subtype() & 0xFF;
         int bits = flags != null ? flags.get(index) : 0;
@@ -46,14 +46,14 @@ public final class ObjSwitch extends CdObject implements ReevaluatingSolidObject
             // cmpi.w #$FF,var_3e: the press frame (:37-50).
             if (renderFlagOnScreen()) services().playSfx(SFX_PRESS);
             bits ^= 0x20;                                // bchg #5,(a4)
-            if (player instanceof AbstractPlayableSprite sprite) NativePositionOps.addYPosPreserveSubpixel(sprite, 8);
+            onSolidContact(contacts, player, rider -> NativePositionOps.addYPosPreserveSubpixel(rider, 8));
             y += 4;
             mapFrame++;
             yRadius -= 4;
         }
         if (was && !pressed) {
             // cmpi.w #-$100,var_3e: the release frame (:52-58).
-            if (player instanceof AbstractPlayableSprite sprite) NativePositionOps.addYPosPreserveSubpixel(sprite, -8);
+            onSolidRelease(contacts, player, rider -> NativePositionOps.addYPosPreserveSubpixel(rider, -8));
             y -= 4;
             mapFrame--;
             yRadius += 4;

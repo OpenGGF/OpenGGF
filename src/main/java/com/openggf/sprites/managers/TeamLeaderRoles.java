@@ -115,6 +115,14 @@ final class TeamLeaderRoles {
         apply(newLeader == builtInMain ? null : newLeader, newLeader, followers);
     }
 
+    /** The human party has its own stable seat order and no follower controllers to park. */
+    void commitHuman(AbstractPlayableSprite next, AbstractPlayableSprite builtInMain) {
+        if (next.isCpuControlled() || manager.getSprite(next.getCode()) != next) {
+            throw new IllegalStateException("Expected a bound human leader");
+        }
+        leader = next == builtInMain ? null : next;
+    }
+
     private static void rewireChain(AbstractPlayableSprite head, List<AbstractPlayableSprite> followers) {
         AbstractPlayableSprite previous = head;
         for (AbstractPlayableSprite follower : followers) {
@@ -187,6 +195,10 @@ final class TeamLeaderRoles {
         AbstractPlayableSprite target = roles.leaderCode() == null ? builtInMain
                 : manager.getSprite(roles.leaderCode()) instanceof AbstractPlayableSprite body ? body : null;
         if (target == null) return null;
+        if (manager.coop != null) {
+            commitHuman(target, manager.coop.members().getFirst());
+            return target;
+        }
         List<String> owners = Arrays.asList(roles.controllerCodes());
         for (Sprite sprite : new ArrayList<>(manager.getAllSprites())) {
             if (!(sprite instanceof AbstractPlayableSprite body)) continue;

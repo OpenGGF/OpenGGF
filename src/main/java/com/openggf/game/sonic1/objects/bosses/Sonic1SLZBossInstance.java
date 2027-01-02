@@ -2,9 +2,11 @@ package com.openggf.game.sonic1.objects.bosses;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic1.audio.Sonic1Music;
+import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.sonic1.objects.Sonic1SeesawObjectInstance;
 
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -13,6 +15,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * Object 0x7A — Star Light Zone Boss (Eggman with seesaw bomb launcher).
@@ -88,8 +92,28 @@ public class Sonic1SLZBossInstance extends AbstractS1EggmanBossInstance implemen
     // Target seesaw index for ball spawn (obSubtype stores seesaw index 0-2)
     private int targetSeesawIndex;
 
+    // Alternate the time before release. Shortening the post-drop hover lets
+    // the faster ship outrun even an immediate return from the other end.
+    private static final int HARD_SCAN_SPEED = 0x233;
+    private static final int EXTRA_AIM = 12;
+    private static final int MARK_TIME = 16;
+    private boolean hard;
+    private boolean longPause;
+    private int marksRemaining;
+    private int firstMarkedX;
+    private boolean markedDrop;
+
     public Sonic1SLZBossInstance(ObjectSpawn spawn) {
         super(spawn, "SLZ Boss");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        if (!hard && hardBosses(services) && state.hitCount == getInitialHitCount()) {
+            hard = true;
+            state.hitCount = 10;
+        }
     }
 
     @Override
@@ -165,6 +189,7 @@ public class Sonic1SLZBossInstance extends AbstractS1EggmanBossInstance implemen
     protected void onHitTaken(int remainingHits) {
         // ROM: sfx_HitBoss played by BossHitHandler
         faceAnim = Sonic1BossAnimations.ANIM_FACE_HIT;
+        if (hard && remainingHits == 1) marksRemaining = 2;
     }
 
     @Override
@@ -182,7 +207,7 @@ public class Sonic1SLZBossInstance extends AbstractS1EggmanBossInstance implemen
         // Re-scan whenever the cache is empty (not a separate "already
         // scanned" flag) so a rewind-recreated instance repopulates it
         // instead of staying permanently unaligned.
-        if (seesaws.isEmpty()) {
+        if (seesaws.isEmpty() || (hard && seesaws.size() < 3 && state.routineSecondary == STATE_SCANNING)) {
             scanForSeesaws();
         }
 
@@ -244,12 +269,12 @@ public class Sonic1SLZBossInstance extends AbstractS1EggmanBossInstance implemen
     // ROM: loc_18A5E — patrol left/right, scan for seesaw alignment
     private void updateScanning() {
         // ROM: move.w #$200,obVelX(a0) then negate if moving left
-        state.xVel = SCANNING_X_VEL;
+        state.xVel = hard ? HARD_SCAN_SPEED : SCANNING_X_VEL;
 
         // ROM: btst #0,obStatus(a0) / bne.s loc_18A7C
         if ((state.renderFlags & 1) == 0) {
             // Moving left
-            state.xVel = -SCANNING_X_VEL;
+            state.xVel = -state.xVel;
             // ROM: cmpi.w #boss_slz_x+8,d0 / bgt.s loc_18A88
             if ((state.xFixed >> 16) <= SCAN_LEFT) {
                 state.renderFlags ^= 1;
@@ -280,8 +305,17 @@ public class Sonic1SLZBossInstance extends AbstractS1EggmanBossInstance implemen
                 continue;
             }
             int seesawX = seesaw.getSpawn().x();
-            // ROM: exact match (beq.s loc_18AC0)
-            if (seesawX + d4 == bossX) {
+            int targetX = seesawX + d4;
+            // Stock uses exact equality. The fractional Hard patrol can cross
+            // the firing point between pixels, so stop the move on that point.
+            if (hard ? reachesTarget(targetX) : targetX == bossX) {
+                if (hard) {
+                    if (marksRemaining == 1 && seesawX == firstMarkedX) continue;
+                    if (!canDropOn(i)) continue;
+                    state.xFixed = (targetX << 16) - (state.xVel << 8);
+                    markedDrop = marksRemaining > 0;
+                    if (markedDrop) services().playSfx(Sonic1Sfx.WARNING.id);
+                }
                 // Matched seesaw — advance to ball spawn. ROM .prepDrop only arms
                 // the timer and advances the routine here; the ball itself is
                 // created one frame later on the first MakeBall frame (see
@@ -290,17 +324,49 @@ public class Sonic1SLZBossInstance extends AbstractS1EggmanBossInstance implemen
                 // and Spike Balls.asm:251-255).
                 targetSeesawIndex = i;
                 state.routineSecondary = STATE_BALL_SPAWN;
-                timer = BALL_SPAWN_DELAY; // $28 = 40 frames
+                timer = BALL_SPAWN_DELAY + (markedDrop ? MARK_TIME : longPause ? EXTRA_AIM : 0);
                 return;
             }
         }
         // BossMove + sine called centrally after state handler
     }
 
+    private boolean reachesTarget(int targetX) {
+        int distance = (targetX << 16) - state.xFixed;
+        int travel = state.xVel << 8;
+        return travel < 0 ? distance <= 0 && distance >= travel : distance >= 0 && distance <= travel;
+    }
+
+    // Unlike the stock half-pool duplicate scan, Hard reserves one clear
+    // launch path across the entire arena, including balls in high slots and
+    // their in-place explosions. A player can also spoil a marked drop.
+    private boolean canDropOn(int index) {
+        if (index < 0 || index >= seesaws.size()) return false;
+        Sonic1SeesawObjectInstance target = seesaws.get(index);
+        if (target.isDestroyed() || target.isPlayerStanding()) return false;
+        var objects = services().objectManager();
+        if (objects == null) return false;
+        int occupied = 0;
+        for (ObjectInstance obj : objects.getActiveObjects()) {
+            if (obj instanceof Sonic1SLZBossSpikeball ball && !ball.isDestroyed() && !ball.isFragment()) {
+                if (ball.getTargetSeesaw() == target) return false;
+                occupied++;
+            }
+        }
+        return occupied < seesaws.size() - 1;
+    }
+
     // === State 4: BALL_SPAWN ===
     // ROM: BossStarLight_MakeBall — timer countdown, then back to scanning
     // Returns true on timer expiry (BossMove + sine should run via loc_189CA)
     private boolean updateBallSpawn() {
+        if (hard && timer > BALL_SPAWN_DELAY) {
+            // A dip and recovery above the actual launching end. Return to the
+            // exact height before releasing so the flight physics are intact.
+            if (markedDrop) state.y += timer > BALL_SPAWN_DELAY + MARK_TIME / 2 ? 1 : -1;
+            timer--;
+            return false;
+        }
         // ROM BSLZ_MakeBall: on the first MakeBall frame (timer still == 40) it
         // allocates the spikeball via FindNextFreeObj, THEN decrements the timer.
         // Creating the ball here (rather than on the SCANNING match frame) makes it
@@ -320,11 +386,20 @@ public class Sonic1SLZBossInstance extends AbstractS1EggmanBossInstance implemen
             // (.abortDrop subtracts 2 from ob2ndRout and branches to BSLZ_ShipUpdate,
             // which runs BossMove + sine), so model it as an immediate return to
             // SCANNING with BossMove/sine enabled.
-            if (targetSeesawHasPendingBall()) {
+            if (hard ? !canDropOn(targetSeesawIndex) : targetSeesawHasPendingBall()) {
                 state.routineSecondary = STATE_SCANNING;
                 return true;
             }
-            spawnBossSpikeball();
+            boolean dropped = spawnBossSpikeball();
+            if (hard && dropped) {
+                if (markedDrop) {
+                    if (--marksRemaining == 1) {
+                        firstMarkedX = seesaws.get(targetSeesawIndex).getSpawn().x();
+                    }
+                } else {
+                    longPause = !longPause;
+                }
+            }
         }
         timer--;
         if (timer <= 0) {
@@ -537,14 +612,14 @@ public class Sonic1SLZBossInstance extends AbstractS1EggmanBossInstance implemen
      * Spawn a boss spikeball aimed at the target seesaw.
      * ROM: creates BossSpikeball (id_BossSpikeball) with seesaw reference.
      */
-    private void spawnBossSpikeball() {
+    private boolean spawnBossSpikeball() {
         if (targetSeesawIndex < 0 || targetSeesawIndex >= seesaws.size()) {
-            return;
+            return false;
         }
 
         Sonic1SeesawObjectInstance targetSeesaw = seesaws.get(targetSeesawIndex);
         if (targetSeesaw.isDestroyed()) {
-            return;
+            return false;
         }
 
         // ROM: move.w obY(a0),obY(a1) / addi.w #$20,obY(a1) — spawn +$20 below boss
@@ -561,12 +636,14 @@ public class Sonic1SLZBossInstance extends AbstractS1EggmanBossInstance implemen
         // (_incObj/"25, 37 Rings.asm":320-324) -- so any layout where a lower dynamic slot
         // frees while a seesaw is live would diverge under the FindFreeObj rule.
         if (services().objectManager() != null) {
-            spawnChildAfterSlot(targetSeesaw.getSlotIndex(), () -> new Sonic1SLZBossSpikeball(
+            var ball = spawnChildAfterSlot(targetSeesaw.getSlotIndex(), () -> new Sonic1SLZBossSpikeball(
                     this,
                     targetSeesaw,
                     state.x,
                     state.y + 0x20));
+            return !ball.isDestroyed() && ball.getSlotIndex() >= 0;
         }
+        return false;
     }
 
     /**

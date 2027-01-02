@@ -9,10 +9,13 @@ import com.openggf.graphics.PixelFontTextRenderer;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.TouchPreferences;
 import com.openggf.platform.TouchPreferences.Control;
+import com.openggf.platform.TouchProfile;
+import com.openggf.platform.TouchProfile.Preset;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.ByteBuffer;
 import java.util.EnumSet;
@@ -26,6 +29,53 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
 
 class TestTouchControls {
+    @Test
+    void drawingAndHitTestingShareOnlyTheCurrentFit() {
+        var cache = new TouchLayout.Cache();
+        var safe = new HostWindow.Insets(48, 24, 48, 36);
+        var game = TouchControlContext.GAMEPLAY;
+        var prefs = TouchPreferences.DEFAULT;
+        record View(int width, int height, int x, int w, int h, HostWindow.Insets insets, double density,
+                    TouchControlContext context, boolean rewind, TouchPreferences preferences) {
+            TouchControls.Layout resolve(TouchLayout.Cache cache) {
+                cache.changeSurface(width, height, x, w, h, insets, density, preferences);
+                var actual = cache.fit(context, rewind);
+                assertEquals(TouchControls.Layout.fit(width, height, x, w, h, insets, density,
+                        context, rewind, preferences), actual);
+                // A duplicate surface notification must not cancel an active drag.
+                assertFalse(cache.changeSurface(width, height, x, w, h, insets, density, preferences));
+                assertSame(actual, cache.fit(context, rewind));
+                return actual;
+            }
+        }
+        var normal = new View(1600, 720, 157, 1286, 720, safe, 10, game, true, prefs);
+        var first = normal.resolve(cache);
+        assertNotNull(first);
+        assertSame(first, new View(1600, 720, 157, 1286, 720, new HostWindow.Insets(48, 24, 48, 36),
+                10, game, true, prefs.swapSides().swapSides()).resolve(cache));
+        var moved = prefs.withProfile(prefs.profile().place(TouchProfile.Button.JUMP,
+                new TouchProfile.Placement(6500, 7500, 120)));
+        for (var changed : List.of(
+                new View(1440, 720, 157, 1286, 720, safe, 10, game, true, prefs),
+                new View(1600, 800, 157, 1286, 720, safe, 10, game, true, prefs),
+                new View(1600, 720, 0, 1286, 720, safe, 10, game, true, prefs),
+                new View(1600, 720, 157, 1028, 720, safe, 10, game, true, prefs),
+                new View(1600, 720, 157, 1286, 672, safe, 10, game, true, prefs),
+                new View(1600, 720, 157, 1286, 720, HostWindow.Insets.NONE, 10, game, true, prefs),
+                new View(1600, 720, 157, 1286, 720, safe, Double.NaN, game, true, prefs),
+                new View(1600, 720, 157, 1286, 720, safe, 10, TouchControlContext.SCENE, true, prefs),
+                new View(1600, 720, 157, 1286, 720, safe, 10, game, false, prefs),
+                new View(1600, 720, 157, 1286, 720, safe, 10, game, true, prefs.swapSides()),
+                new View(1600, 720, 157, 1286, 720, safe, 10, game, true, moved),
+                new View(1600, 720, 157, 1286, 0, safe, 10, game, true, prefs))) {
+            var previous = normal.resolve(cache);
+            var current = changed.resolve(cache);
+            assertNotSame(previous, current);
+            if (changed.preferences() == moved) assertNotEquals(previous.jump(), current.jump());
+        }
+        assertEquals(first, normal.resolve(cache));
+    }
+
     @ParameterizedTest
     @CsvSource({
             "2400,1080,400,420,78,63,78,84",
@@ -628,8 +678,9 @@ class TestTouchControls {
         return false;
     }
 
-    @Test
-    void unchangedControlsReuseResidentVerticesAndRebuildAfterOtherDraws() {
+    @ParameterizedTest
+    @EnumSource(Preset.class)
+    void unchangedControlsReuseResidentVerticesAndRebuildAfterOtherDraws(Preset preset) {
         class CountingQuads extends TexturedQuadRenderer {
             int uploads;
             @Override public void drawColoredTextureBatch(int texture, float[] data, int count) {
@@ -648,7 +699,8 @@ class TestTouchControls {
                 glClearColor(0, 0, 0, 1);
                 renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, 320, 0, 224));
                 var controls = enabledControls();
-                var layout = geometry(true);
+                var layout = TouchControls.Layout.fit(480, 240, 40, 400, 224, HostWindow.Insets.NONE, 6.3,
+                        TouchControlContext.GAMEPLAY, true, TouchPreferences.DEFAULT.preset(preset));
                 var overlay = new TouchControlsRenderer();
                 java.util.function.Function<Float, int[]> picture = opacity -> {
                     glClear(GL_COLOR_BUFFER_BIT);

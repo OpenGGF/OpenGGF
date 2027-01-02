@@ -12,6 +12,36 @@ import com.openggf.level.render.SpritePieceRenderer;
 public final class PlayerResidentBanks {
     private PlayerResidentBanks() { }
 
+    /** The level owns the lease. Body and tail may draw through the same private rows. */
+    public static void bindWorkshopPalette(PlayerSpriteRenderer renderer,
+                                           com.openggf.graphics.AppearancePalettes.Block block) {
+        renderer.workshopPalette = block;
+    }
+
+    /** Literal script poses temporarily use a distinct renderer on the same native sheet.
+     * The level still owns the shared leases, including during the last held pose. */
+    public static void borrowWorkshopArt(PlayerSpriteRenderer body, PlayerSpriteRenderer script) {
+        if (body == null) return;
+        script.workshopBank = body.workshopBank;
+        script.workshopPalette = body.workshopPalette;
+    }
+
+    /** Read the same private Workshop colours as the body when an object sheet owns the life icon. */
+    public static int workshopLine(PlayerSpriteRenderer body, int fallback) {
+        return body == null || body.workshopPalette == null ? fallback
+                : body.resolveRenderPaletteIndex(body.paletteLine());
+    }
+
+    public static void shareWorkshopPalette(PlayerSpriteRenderer body, PlayerSpriteRenderer icon) {
+        icon.workshopPalette = body.workshopPalette;
+    }
+
+    public static WorkshopBank dress(PlayerSpriteRenderer renderer, com.openggf.game.workshop.CharacterRecipe recipe) {
+        var parts = recipe == null ? null : com.openggf.game.workshop.WorkshopParts.fit(renderer.presentationArt(), recipe);
+        renderer.workshopBank = parts == null ? null : new WorkshopBank(parts);
+        return renderer.workshopBank;
+    }
+
     /** The immutable source art, independent of this renderer’s writable mapping bank. */
     public static com.openggf.sprites.art.SpriteArtSet presentationArt(PlayerSpriteRenderer renderer) {
         return renderer.presentationArt();

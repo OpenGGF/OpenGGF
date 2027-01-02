@@ -53,7 +53,7 @@ public final class ModCardCatalog {
                     || !manifest.dependencies().stream().map(ModDependency::id).allMatch(eligible::contains)) continue;
             eligible.add(id);
             if (!title || plan.hasContent() || !plan.explicitPatches().isEmpty()
-                    || !manifest.audioOverrides().isEmpty() || !manifest.artOverrides().isEmpty()
+                    || !manifest.audioOverrides().isEmpty() || !manifest.sfxOverrides().isEmpty() || !manifest.artOverrides().isEmpty()
                     || manifest.patternWindows().isPresent() || manifest.campaign() != null || manifest.insertAfter() != null) {
                 stock.add(id);
             }

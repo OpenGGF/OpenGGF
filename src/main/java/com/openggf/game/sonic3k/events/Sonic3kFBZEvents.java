@@ -17,6 +17,7 @@ import com.openggf.game.sonic3k.objects.FbzBossPillarInstance;
 import com.openggf.game.sonic3k.objects.FbzCloudInstance;
 import com.openggf.game.sonic3k.Sonic3kPlcLoader;
 import com.openggf.game.sonic3k.runtime.FbzZoneRuntimeState;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelReloadPreparationAccess;
 import com.openggf.level.Level;
 import com.openggf.level.Map;
@@ -324,8 +325,9 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
         // leaving the live Camera_Y_pos word untouched.
         bossForegroundVScroll = (short) (camera().getYCopy() + screenShake.offset());
         camera().setYCopy((short) bossForegroundVScroll);
+        // loc_52E90 (sonic3k.asm:109423-109430) enters the boss section at $2B30.
         applyRuntimeCopies(updateAct2ScreenEvent(player.getCentreX(), player.getCentreY(),
-                dying, camera().getX()));
+                dying, LevelFrameRuntimeAccess.eventTriggerX(camera())));
         boolean dyingNormalReturn = dying
                 && act2ForegroundStage == 0
                 && (bossBackgroundStage == 0 || bossBackgroundStage == 4);
@@ -349,7 +351,9 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
     public void initializeAct2Runtime() {
         requireAct2("runtime initialization");
         if (!ownsActiveRuntime()) return;
-        int cameraX = camera().getX() & 0xFFFF;
+        // The last star post must restore both planes at $2C40.
+        // FBZ2_ScreenInit (sonic3k.asm:109351-109363), FBZ2_BackgroundInit (sonic3k.asm:109553-109562).
+        int cameraX = LevelFrameRuntimeAccess.eventTriggerX(camera()) & 0xFFFF;
         Act2InitializationEffects effects = liveAct2InitializationEffects();
         if (!act1ScreenInitialized) initializeAct2Screen(cameraX, effects);
         if (!act1BackgroundInitialized) {
@@ -482,6 +486,11 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
         requireAct2("background event");
         Objects.requireNonNull(effects, "effects");
         if (bossBackgroundStage == 16) {
+            // A hosted exit leads back inside the ship, which has the ordinary planes. The
+            // cloud room keeps the exchanged pair until it has left the picture.
+            if (ownsActiveRuntime() && LevelFrameRuntimeAccess.runwayOwnsPicture(levelManager())) {
+                planeAssignmentMode = PlaneAssignmentMode.NORMAL;
+            }
             if (ownsActiveRuntime()) publishDeformation(levelManager().getFrameCounter(), camera().getXCopy(), camera().getYCopy());
             applyPendingBossLoadNormalization();
             return;
@@ -1460,7 +1469,9 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
      * and before FBZ2BGE_BossEvent's load-position normalization.
      */
     public void publishDeformation(int levelFrameCounter, int cameraX, int shakenCameraY) {
-        int mode = act == 1 && bossBackgroundStage == 16 ? 2 : backgroundOutdoor ? 1 : 0;
+        boolean cloudRoom = act == 1 && bossBackgroundStage == 16
+                && planeAssignmentMode == PlaneAssignmentMode.REVERSED;
+        int mode = cloudRoom ? 2 : backgroundOutdoor ? 1 : 0;
         if (mode == 2) {
             int drift = sampleBossHScrollAccumulator(levelFrameCounter);
             int fixed = ((short) (cameraX - 0x2600 - bossBackgroundOffsetX) << 16) >> 4;

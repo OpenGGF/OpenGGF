@@ -36,6 +36,8 @@ import com.openggf.physics.SwingMotion;
 import java.util.List;
 import java.util.logging.Logger;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * AIZ Act 2 end boss (Object 0x92) — Eggman's fire-breathing machine.
  *
@@ -189,6 +191,9 @@ public class AizEndBossInstance extends AbstractBossInstance
     /** ROM: _unkFAA2 — signals propeller arms that fire window is active. */
     private boolean fireSignalActive;
     private int difficultyAttackOrdinal;
+    private boolean hard;
+    private boolean lastRisePending;
+    private boolean lastRise;
     private boolean alternatingArmPattern;
     private int leadingArm;
     /** ROM: _unkFAA3 — signals children that boss is defeated. */
@@ -367,7 +372,9 @@ public class AizEndBossInstance extends AbstractBossInstance
 
     @Override
     protected void onHitTaken(int remainingHits) {
-        // Hit reaction is handled by invulnerability flash in updateCustomFlash()
+        // Finish the current exposure first. A killing hit during the same
+        // opening still enters the ordinary defeat poll.
+        lastRisePending = hard && remainingHits == 1;
     }
 
     // ===== Main update loop =====
@@ -457,6 +464,11 @@ public class AizEndBossInstance extends AbstractBossInstance
         int cameraX = NativeViewportFraming.nativeX(services().camera());
         if (cameraX < cameraLockX) {
             return;
+        }
+
+        hard = hardBosses(services());
+        if (hard && state.hitCount == HIT_COUNT) {
+            state.hitCount = cameraLockX == KNUX_CAMERA_LOCK_X ? 9 : 10;
         }
 
         // AIZEndBoss_StartArenaLock (sonic3k.asm:138087-138096).
@@ -630,7 +642,8 @@ public class AizEndBossInstance extends AbstractBossInstance
     /** ROM: loc_6933A — Set up hover oscillation. */
     private void beginHover() {
         state.routine = ROUTINE_HOVER;
-        waitTimer = HOVER_TIME;
+        // Hold the marked low rise long enough to land and jump again.
+        waitTimer = lastRise ? HOVER_TIME + 16 : HOVER_TIME;
         waitCallback = WaitCallback.ON_HOVER_COMPLETE;
 
         // ROM: Swing parameters
@@ -694,7 +707,7 @@ public class AizEndBossInstance extends AbstractBossInstance
         var renderer = renderManager == null ? null : renderManager.getRenderer(Sonic3kObjectArtKeys.AIZ_END_BOSS);
         // No new attack owner or allocation retries: both original propellers and
         // their ROM art must exist before admitting the optional warning pattern.
-        alternatingArmPattern = recipe == AizEndBossRecipe.ALTERNATING_ARMS
+        alternatingArmPattern = (lastRise || recipe == AizEndBossRecipe.ALTERNATING_ARMS)
                 && renderer != null && renderer.isReady()
                 && leftArm != null && rightArm != null
                 && leftArm.getPropeller() != null && rightArm.getPropeller() != null
@@ -714,8 +727,9 @@ public class AizEndBossInstance extends AbstractBossInstance
 
     boolean difficultyAttackIsLive() {
         var module = services().gameModule();
-        return getSlotIndex() >= 0 && !isDestroyed() && !state.defeated && !defeatSignal && module != null
-                && module.getGameService(AizEndBossRecipe.class) == AizEndBossRecipe.ALTERNATING_ARMS;
+        return getSlotIndex() >= 0 && !isDestroyed() && !state.defeated && !defeatSignal
+                && (lastRise || module != null
+                && module.getGameService(AizEndBossRecipe.class) == AizEndBossRecipe.ALTERNATING_ARMS);
     }
 
     /** ROM: loc_693DC — Fire signal active, propellers spawn projectiles. */
@@ -797,6 +811,16 @@ public class AizEndBossInstance extends AbstractBossInstance
     /** ROM: loc_6946A — Move toward target position and count down wait timer. */
     private void updateMoveWait() {
         applyVelocity();
+        if (lastRise && waitTimer == 24) {
+            // Sonic and Tails see the splash at the adjacent high exit first.
+            // Knuckles gets the cue at the real low lip in his own room.
+            int side = angle == 0 ? 0 : 3;
+            int index = cameraLockX == KNUX_CAMERA_LOCK_X ? side : (side == 0 ? 1 : 2);
+            var ripple = new ObjectSpawn(targetMaxX + REPOSITION_TARGETS[index][0],
+                    yBase + REPOSITION_TARGETS[index][1], getSpawn().objectId(), 0, 0, false, 0);
+            spawnChild(() -> new AizEndBossWaterfallChild(ripple, this));
+            services().playSfx(Sonic3kSfx.WATERFALL_SPLASH.id);
+        }
 
         if (waitTimer > 0) {
             waitTimer--;
@@ -1000,6 +1024,13 @@ public class AizEndBossInstance extends AbstractBossInstance
         } while (newAngle == angle);
         angle = newAngle;
 
+        lastRise = lastRisePending;
+        lastRisePending = false;
+        if (lastRise) {
+            var lead = services().playerQuery().mainPlayerOrNull();
+            int x = lead == null ? NativeViewportFraming.nativeX(services().camera()) + 160 : lead.getCentreX();
+            angle = x < targetMaxX + 0x100 ? 0 : 12;
+        }
         int targetIndex = angle / 4;
         int targetX = targetMaxX + REPOSITION_TARGETS[targetIndex][0];
         int targetY = yBase + REPOSITION_TARGETS[targetIndex][1];
@@ -1012,6 +1043,15 @@ public class AizEndBossInstance extends AbstractBossInstance
         state.yVel = velocityTowardTargetLongword(targetY, state.yFixed);
 
         waitTimer = REPOSITION_TIME;
+        // The first 128 submerged moves also open the camera by exactly
+        // $100. Shorten only independent trips, alternating for Knuckles.
+        boolean knuckles = cameraLockX == KNUX_CAMERA_LOCK_X;
+        if (hard && state.routine == ROUTINE_MOVE_WAIT && (!knuckles || (difficultyAttackOrdinal & 1) == 0)) {
+            int steps = knuckles ? 122 : 116;
+            state.xVel = ((targetX << 16) - state.xFixed) / (steps << 8);
+            state.yVel = ((targetY << 16) - state.yFixed) / (steps << 8);
+            waitTimer = steps - 1;
+        }
 
         // ROM: loc_69A66 updates render_flags bit 0 from the travel direction.
         facingRight = state.xVel >= 0;

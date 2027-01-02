@@ -90,7 +90,8 @@ public class AizEndBossFlameColumnChild extends AbstractObjectInstance implement
             return;
         }
 
-        renderer.drawFrameIndex(FRAMES[sequenceIndex], getX(), getY(), boss.isFacingRight(), false);
+        // ObjDat_AIZEndBossFlameColumn (sonic3k.asm:139093-139097) selects line 0.
+        renderer.drawFrameIndex(FRAMES[sequenceIndex], getX(), getY(), boss.isFacingRight(), false, 0);
     }
 
     @Override

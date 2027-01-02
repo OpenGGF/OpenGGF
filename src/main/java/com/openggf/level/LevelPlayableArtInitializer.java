@@ -355,7 +355,8 @@ final class LevelPlayableArtInitializer {
             if (policy == null) return;
             // A shared donor context must retain the row bound to its first controller.
             var replacement = water == null ? null : replacements.computeIfAbsent(context, ignored ->
-                    policy.replaceDonorWater(levelManager.getFeatureZoneId(), levelManager.getFeatureActId(), water));
+                    policy.replaceDonorWater(levelManager.getFeatureZoneId(), levelManager.getFeatureActId(),
+                            artSource(body).getDonorGameId(), water));
             // Re-entering ordinary water after a replacement restores the donor's own row.
             context.setUnderwaterPalette(0, replacement != null ? replacement
                     : loadNativeDonorWater(body, body.characterKey().persisted()));
@@ -464,6 +465,7 @@ final class LevelPlayableArtInitializer {
         }
         if (runtimeRefresh) bindTeamWater();
         RenderContext.uploadDonorPalettes(graphicsManager);
+        LevelLooks.bindWorkshop(levelManager, spriteManager, main, graphicsManager);
     }
 
     DynamicArtDecisionOwner createAbsentCharacterBankOwner(String character) {
@@ -1019,6 +1021,11 @@ final class LevelPlayableArtInitializer {
         if (roster != null) {
             int slot = roster.slotOf(playable);
             return slot < 0 ? -1 : rules.fixedDustSlotIndex(slot == 1);
+        }
+        var coop = com.openggf.game.coop.CoopRoster.from(levelManager.getWorldSession());
+        if (coop != null) {
+            int seat = coop.slotOf(playable);
+            return seat == 0 || seat == 1 ? rules.fixedDustSlotIndex(seat == 1) : -1;
         }
         if (!playable.isCpuControlled()) {
             return rules.fixedDustSlotIndex(false);

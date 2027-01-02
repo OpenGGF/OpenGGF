@@ -184,7 +184,12 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	// these so the camera position math tracks the supplied forced coordinates
 	// instead of Player_1 for that frame, and the horizontal scroll frame offset
 	// (H_scroll_frame_offset) is zeroed. Frame-scoped; cleared each update.
-	private boolean forcedScrollRequested = false;
+	boolean forcedScrollRequested = false;
+    com.openggf.game.coop.CoopCamera coop;
+
+    private boolean trackingParty() {
+        return coop != null && coop.ready() && !forcedScrollRequested;
+    }
 	private int forcedScrollX = 0;
 	private int forcedScrollY = 0;
 
@@ -242,7 +247,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 			// If max < min, treat the upper bound as wrapped/unbounded for this signed domain.
 			// SCZ ObjB2 writes Camera_Max_X_pos = Camera_X_pos - $40, which can transiently
 			// produce max < min at low X in this engine representation.
-			x = clampAxisWithWrap(x, (short) (minX - nativeArenaInset()),
+			x = clampAxisWithWrap(x, leftmostX(),
 					(short) (maxX - nativeArenaInset()));
 			var horizontalLock = widescreenHorizontalArenaLock();
 			var arena = NativeViewportFraming.arena(this);
@@ -266,7 +271,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		// the camera-position math runs (move.w #0,(H_scroll_frame_offset).w). The
 		// forced coordinates then feed MoveCameraX/MoveCameraY below in place of the
 		// focused sprite's position (see currentFocusCentreX/Y).
-		if (forcedScrollRequested) {
+		if (forcedScrollRequested || trackingParty()) {
 			horizScrollDelayFrames = 0;
 		}
 
@@ -317,6 +322,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		// follows the grounded path (FBZ spinning-pole capture is the observable
         // four-pixel case). Do not leak the real player's movement state into it.
         boolean forcedCoordinateRecord = forcedScrollRequested;
+        var motion = trackingParty() ? coop.subject() : focusedSprite;
         // ROM: ScrollVerti rolling height compensation. When the player is rolling
 		// their height shrinks, so the Y delta is reduced to stop the camera jolting.
 		//
@@ -329,12 +335,12 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		// this; S1 (`_inc/ScrollHoriz & ScrollVertical.asm`, subq.w
 		// #sonic_height-sonic_roll_height) has no Tails at all, so the flat subtraction
 		// is correct for all three games.
-        if (!forcedCoordinateRecord && focusedSprite.getRolling()) {
+        if (!forcedCoordinateRecord && motion.getRolling()) {
 			focusedSpriteRealY -= 5;
 		}
 
 		// Vertical scroll logic (ROM: ScrollVerti)
-		if (!forcedCoordinateRecord && focusedSprite.getAir()) {
+		if (!forcedCoordinateRecord && motion.getAir()) {
 			// ROM: Airborne uses ±0x20 window around bias
 			// Upper bound: bias - 32, Lower bound: bias + 32
 			short upperBound = (short) (yPosBias - AIRBORNE_WINDOW_HALF);
@@ -370,7 +376,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 					// Bias is normal (96) - check inertia for medium vs fast
 					short absInertia = forcedCoordinateRecord
 							? 0
-							: (short) Math.abs(focusedSprite.getGSpeed());
+							: (short) Math.abs(motion.getGSpeed());
 					if (fastVerticalScrollRequested || absInertia >= FAST_SCROLL_INERTIA_THRESHOLD) {
 						// ROM: .doScroll_fast - player moving very fast on ground
 						// S2: 16px cap, S3K: 24px cap
@@ -506,7 +512,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 * sprite's centre X.
 	 */
 	private int currentFocusCentreX() {
-		return forcedScrollRequested ? forcedScrollX : focusedSprite.getCentreX();
+		return forcedScrollRequested ? forcedScrollX : trackingParty() ? coop.x() : focusedSprite.getCentreX();
 	}
 
 	/**
@@ -515,7 +521,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 * sprite's centre Y.
 	 */
 	private int currentFocusCentreY() {
-		return forcedScrollRequested ? forcedScrollY : focusedSprite.getCentreY();
+		return forcedScrollRequested ? forcedScrollY : trackingParty() ? coop.y() : focusedSprite.getCentreY();
 	}
 
 	/**
@@ -587,7 +593,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		// must not feed its display offset back into the next scroll step.
 		short nextX = (short) (x + (arena == null ? 0 : arena.offset()));
 		short focusedSpriteRealX;
-		if (horizScrollDelayFrames > 0) {
+		if (horizScrollDelayFrames > 0 && !trackingParty()) {
 			// ROM: MoveCameraX stores the delay count in the high byte of
 			// H_scroll_frame_offset and subtracts $100 before sampling Pos_table.
 			// Our history buffer is also one frame behind by the time camera scroll
@@ -645,7 +651,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		if (focusedSpriteRealX < deadzoneLeft) {
 			short difference = (short) (focusedSpriteRealX - deadzoneLeft);
 			// ROM S1 leaves the leftward move uncapped (FixBugs=0); S2/S3K cap it.
-			if (!uncappedLeftwardHorizontalScroll && difference < -cameraStepCap) {
+			if ((!uncappedLeftwardHorizontalScroll || trackingParty()) && difference < -cameraStepCap) {
 				nextX -= cameraStepCap;
 			} else {
 				nextX += difference;
@@ -697,8 +703,16 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 
 	/** ROM SH_MoveCameraLeft: enforce only the projected left boundary. */
 	private short clampLeftBoundary(short value) {
-		short visibleMin = (short) (minX - nativeArenaInset());
+		short visibleMin = leftmostX();
 		return value < visibleMin ? visibleMin : value;
+	}
+
+	/** A shut entrance has its own margin, and limits the one an approaching arena adds. */
+	private short leftmostX() {
+		int left = minX - nativeArenaInset();
+		var entrance = boundaryDestination.entrance();
+		if (entrance.held()) return (short) entrance.pictureLeft();
+		return (short) (entrance.shut() ? Math.max(left, entrance.pictureLeft()) : left);
 	}
 
 	/**
@@ -1225,9 +1239,9 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		if (extra <= 0) return 0;
 		int left = cameraX - extra / 2;
 		if (minX <= maxX) {
-			int lowest = minX, highest = maxX + width - presentationWidth;
+			int lowest = NativeViewportFraming.pictureMinX(this), highest = maxX + width - presentationWidth;
 			left = lowest <= highest ? Math.clamp(left, lowest, highest)
-					: NativeViewportFraming.centeredNativeLeft(minX, maxX) - extra / 2;
+					: NativeViewportFraming.centeredNativeLeft(lowest, maxX) - extra / 2;
 		}
 		return cameraX - Math.clamp(left, cameraX - extra, cameraX);
 	}
@@ -1278,6 +1292,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		projection.presentationWidth = presentationWidth;
 		projection.deadzoneMode = deadzoneMode;
 		projection.restoreValues(capture());
+		projection.boundaryDestination.setEntrance(boundaryDestination.entrance());
 		projection.focusedSprite = focusedSprite;
 		return projection;
 	}
@@ -1308,12 +1323,14 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 */
 	public void setMinX(short minX) {
 		boundaryDestination.clearDestination();
+		boundaryDestination.releaseEntranceLimit();
 		this.minX = minX;
 		this.minXTarget = minX;
 	}
 
 	/** Writes only ROM {@code Camera_min_X_pos}, preserving its stored target. */
 	public void setMinXCurrent(short minX) {
+		boundaryDestination.releaseEntranceLimit();
 		this.minX = minX;
 	}
 
@@ -1323,6 +1340,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 */
 	public void setMinXTarget(short minXTarget) {
 		boundaryDestination.clearDestination();
+		boundaryDestination.releaseEntranceLimit();
 		this.minXTarget = minXTarget;
 	}
 

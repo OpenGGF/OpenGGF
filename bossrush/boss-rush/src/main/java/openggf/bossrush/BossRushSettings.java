@@ -7,7 +7,13 @@ import java.util.Objects;
 
 record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character,
                         RestStopSupplies restStopSupplies, Carry finalCarry, BossRushGames games,
-                        PitStops pitStops, List<BossRushEncounter> customRoute) {
+                        PitStops pitStops, List<BossRushEncounter> customRoute, boolean hard) {
+    BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character,
+                     RestStopSupplies supplies, Carry carry, BossRushGames games,
+                     PitStops pitStops, List<BossRushEncounter> customRoute) {
+        this(rings, lives, lifeLoss, character, supplies, carry, games, pitStops, customRoute, false);
+    }
+
     BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character,
                      RestStopSupplies supplies, Carry carry, BossRushGames games, PitStops pitStops) {
         this(rings, lives, lifeLoss, character, supplies, carry, games, pitStops, null);
@@ -46,6 +52,20 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
         Objects.requireNonNull(games, "games");
         Objects.requireNonNull(pitStops, "pitStops");
         customRoute = customRoute == null ? null : List.copyOf(customRoute);
+        if (hard) {
+            // All runs sharing the Hard record key play by exactly these rules.
+            rings = 0;
+            lives = 3;
+            lifeLoss = LifeLoss.RETRY_BOSS;
+            pitStops = PitStops.OFF;
+            restStopSupplies = RestStopSupplies.RESTOCK;
+            finalCarry = Carry.NONE;
+        }
+    }
+
+    BossRushSettings hardMode() {
+        return new BossRushSettings(rings, lives, lifeLoss, character, restStopSupplies, finalCarry, games,
+                pitStops, customRoute, true);
     }
 
     boolean isCustomRoute() {
@@ -55,16 +75,16 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
     BossRushSettings withGames(BossRushGames choice) {
         var runners = choice.characters();
         var runner = runners.contains(character) ? character : runners.getFirst();
-        return new BossRushSettings(rings, lives, lifeLoss, runner, restStopSupplies, finalCarry, choice, pitStops, null);
+        return new BossRushSettings(rings, lives, lifeLoss, runner, restStopSupplies, finalCarry, choice, pitStops, null, hard);
     }
 
     BossRushSettings withPitStops(PitStops choice) {
-        return new BossRushSettings(rings, lives, lifeLoss, character, restStopSupplies, finalCarry, games, choice, customRoute);
+        return new BossRushSettings(rings, lives, lifeLoss, character, restStopSupplies, finalCarry, games, choice, customRoute, hard);
     }
 
     BossRushSettings withCustomRoute(List<BossRushEncounter> encounters) {
         return new BossRushSettings(rings, lives, lifeLoss, character, restStopSupplies, finalCarry, games, pitStops,
-                Objects.requireNonNull(encounters, "encounters"));
+                Objects.requireNonNull(encounters, "encounters"), hard);
     }
 
     List<BossRushEncounter> route() {
@@ -72,6 +92,10 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
     }
 
     String fingerprint() {
+        if (hard) {
+            String scope = isCustomRoute() ? "custom-" + BossRushCustomRoute.routeKey(customRoute) : games.code;
+            return "hard1-" + scope + "-" + character.code;
+        }
         if (customRoute != null) {
             // Key custom routes by their exact ordered encounter list so they never mix with full-game records.
             // Keep the prefix compact so best-<fingerprint>-<encounter>.txt stays within storage's 64-char limit.

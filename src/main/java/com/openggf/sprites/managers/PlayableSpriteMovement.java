@@ -2,6 +2,9 @@ package com.openggf.sprites.managers;
 
 import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.EngineOnly;
+import com.openggf.game.CrossGameFeatureInternalAccess;
+import com.openggf.game.launch.DonationPlan.SpecialMove;
+import com.openggf.sprites.playable.HomingAttack;
 import com.openggf.sprites.playable.PlayableArchetype;
 
 import com.openggf.level.objects.ObjectManagerInternalAccess;
@@ -130,6 +133,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	private final short rollDecel;
 
 	// Input tracking
+	final DropDash dropDash = new DropDash();
 	private boolean jumpPressed;
 	/**
 	 * Executed movement updates this player has spent dead (one per executed level step); a fast
@@ -290,6 +294,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	@EngineOnly
 	@Override
 	public void resetTransientState() {
+		dropDash.cancel();
 		jumpPressed = false;
 		jumpPrevious = false;
 		jumpReleasedSinceJump = false;
@@ -457,9 +462,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	/** {@code clr.b oPlayerCharge}, for stage routines that stop a charge outside the movement modes. */
 	@EngineOnly
 	public void cancelTimedCharge() {
-		if (chargeTimer != 0 && borrowedTimedCharge()) {
-			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager);
-		}
+		com.openggf.sprites.playable.PlayerAbilityAudio.stopCharge(sprite);
 		chargeTimer = 0;
 	}
 
@@ -490,7 +493,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// (docs/skdisasm/sonic3k.asm:22650-22708), while CPU Tails'
 		// ground/air routines do not run that reset/pan path
 		// (docs/skdisasm/sonic3k.asm:25781-25786,25937-25977).
-		return camera != null && !sprite.isCpuControlled() ? camera : null;
+		return camera != null && !sprite.isCpuControlled()
+                && com.openggf.camera.CameraMotionInternalAccess.controlsLook(camera, sprite) ? camera : null;
 	}
 
 	/**
@@ -1659,18 +1663,27 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 
 	/** Release charged spindash (s2.asm:37244) */
 	private void doReleaseSpindash() {
+		releaseIntoRoll((sprite.getSpindashCounter() >> 8) & 0xFF);
+		// loc_11D6C (sonic3k.asm:23826-23829) and Obj01_Spindash_ResetScr
+		// (s2.asm:37687-37699) probe the floor with the live velocity words.
+		// The first grounded roll computes velocity from the newly stored inertia.
+		doLevelBoundaryAndAnglePos();
+	}
+
+	private void releaseIntoRoll(int revs) {
 		short preReleaseCentreY = sprite.getCentreY();
 		sprite.applyRollingRadii(false);
 		setRollAnimation();
 		// loc_11C5E: addq.w #5,y_pos, and subi.w #5*2 under Reverse_gravity_flag
 		// (sonic3k.asm:23732-23737; Tails loc_1527C :28788).
 		applyRollRadiusShift(preReleaseCentreY, true);
+		com.openggf.sprites.playable.PlayerAbilityAudio.forgetCharge(sprite);
 		sprite.setSpindash(false);
 		// The explicit release write is distinct from a transferred spindash flag.
 		NativeDustDisplayInternalAccess.chargeReleased(sprite);
 
 		short[] table = getSpindashSpeedTable();
-		int speedIndex = Math.min((sprite.getSpindashCounter() >> 8) & 0xFF, table.length - 1);
+		int speedIndex = Math.min(revs, table.length - 1);
 		short spindashGSpeed = table[speedIndex];
 
 		Camera camera = camera();
@@ -1695,10 +1708,14 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.SPINDASH_RELEASE, audioManager);
 		com.openggf.game.mutators.PlayableAudioEvents.spindashReleased(sprite);
 		easeSpindashCameraBias();
-		// loc_11D6C (sonic3k.asm:23826-23829) and Obj01_Spindash_ResetScr
-		// (s2.asm:37687-37699) probe the floor with the live velocity words.
-		// The first grounded roll computes velocity from the newly stored inertia.
-		doLevelBoundaryAndAnglePos();
+	}
+
+	private void releaseDropDash(int previousAbility) {
+		if (!dropDash.consumeLanding(sprite, previousAbility)) return;
+		// Contact has already resolved the floor. Use a fresh spin dash's speed,
+		// pose, camera and sound without another ground probe or movement step.
+		releaseIntoRoll(0);
+		projectRollVelocity(sprite.getGSpeed());
 	}
 
 	// ========================================
@@ -1761,6 +1778,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.setAir(true);
 		sprite.setPushing(false);
 		sprite.setJumping(true);
+		dropDash.jumped(sprite);
 		jumpPressed = true;
 		jumpReleasedSinceJump = false;
 		sprite.setStickToConvex(false);
@@ -1823,7 +1841,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			short ySpeedCap = PlayerFluidContextAccess.movementUnderwater(sprite) ? (short) 0x200 : (short) 0x400;
 			if (sprite.getYSpeed() < -ySpeedCap && !inputJump) {
 				// ObjSonic_JumpHeight also clears oPlayerCharge here (Main.asm:1887).
-				chargeTimer = 0;
+				cancelTimedCharge();
 				sprite.setYSpeed((short) -ySpeedCap);
 			}
 			// Track jump release for shield ability detection
@@ -1842,6 +1860,14 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 					&& movementRules.air().airAbilityAcceptsOverlappingJumpPress());
 			if ((jumpReleasedSinceJump || acceptsOverlappingPress)
 					&& inputJumpPress && isAirAbilityWindowOpen()) {
+				// Consume only the selected action. An A hold must not spend a shield or
+				// a transformation as well. Other jump buttons keep their native dispatch.
+				if (dropDash.holding() || (CrossGameFeatureInternalAccess.specialMoveFor(sprite) == SpecialMove.HOMING_ATTACK
+						&& HomingAttack.start(sprite, HomingAttack.Mode.HOMING))) {
+					jumpReleasedSinceJump = false;
+					inputJumpPress = false;
+					return;
+				}
 				if (com.openggf.sprites.playable.CharacterRuntimeHooks.activateAbility(
 						sprite, inputUp, inputDown, inputLeft, inputRight)) {
 					jumpReleasedSinceJump = false;
@@ -2047,7 +2073,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// after Bubble Shield sets x_vel to zero (AIZ trace F9661).
 		sprite.setRollingJump(false);
 
-		ShieldType shield = sprite.getShieldType();
+		ShieldType shield = com.openggf.sprites.playable.CrossingMoves.shieldMove(sprite);
 		// ROM (sonic3k.asm:23439-23443): Super Sonic suppresses all abilities.
 		// With all Super Emeralds this path becomes Sonic_HyperDash instead.
 		if (sprite.isSuperSonic()) {
@@ -3806,8 +3832,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	}
 
 	private void stopStandingChargeSound() {
-		if (chargeTimer != 0 || !borrowedTimedCharge()) {
+		if (!borrowedTimedCharge() && !com.openggf.game.CrossGameFeatureProvider.isActive()) {
 			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager);
+		} else if (chargeTimer != 0) {
+			com.openggf.sprites.playable.PlayerAbilityAudio.stopCharge(sprite);
 		}
 	}
 
@@ -4168,8 +4196,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			}
 			if (chargeTimer != TIMED_SPINDASH_FULL) {
 				// .ChargeNotFull: stop charging, zero every velocity, .StopRolling.
+				stopStandingChargeSound(); // FM_CHARGESTOP (Main.asm:1413)
 				chargeTimer = 0;
-				com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager); // FM_CHARGESTOP (Main.asm:1413)
 				sprite.setGSpeed((short) 0);
 				sprite.setXSpeed((short) 0);
 				sprite.setYSpeed((short) 0);
@@ -4241,26 +4269,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 					sprite.markObjectPreservedRollBoostFollowup();
 				}
 			} else {
-				if (timedChargeMovesEnabled()) com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager); // CD .CheckStopRoll (Sonic/Main.asm:1463-1467)
-				// ROM roll-stop writes y_radius/x_radius and y_pos only; x_pos is
-				// unchanged (sonic3k.asm:23013-23021). On wall modes the engine
-				// represents the radius change by widening the top-left sprite box,
-				// so preserve the native centre X across that representation change.
-				short preRollStopCentreX = sprite.getCentreX();
-				short preRollStopCentreY = sprite.getCentreY();
-				// The ROM adds y_radius - default_y_radius to y_pos (sonic3k.asm loc_11578).
-				// A roll status set without the roll radii (e.g. the HPZ/SSZ teleporter's
-				// bset #Status_Roll) therefore unrolls with no Y change.
-				boolean rollRadiiApplied = sprite.getYRadius() != sprite.getStandYRadius();
-				sprite.setRolling(false);
-				sprite.setCentreXPreserveSubpixel(preRollStopCentreX);
-				if (rollRadiiApplied) {
-					// loc_11578 puts y_radius - default_y_radius in d0 and negates it
-					// under Reverse_gravity_flag before add.w d0,y_pos.
-					applyRollRadiusShift(preRollStopCentreY, false);
-				} else {
-					sprite.setCentreYPreserveSubpixel(preRollStopCentreY);
-				}
+				// ObjSonic_MoveRoll .CheckStopRoll (Sonic/Main.asm:1463-1468).
+				com.openggf.sprites.playable.PlayerAbilityAudio.nativeRollStop(sprite, audioManager);
+				restoreStandingBoxAfterRoll();
 				applyRollStopAnimationChange();
 			}
 		}
@@ -4269,6 +4280,46 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		convertRollVelocity(gSpeed);
 		if (skipControlledRollInput) {
 			sprite.markObjectPreservedRollWallProbe();
+		}
+	}
+
+	/** A paused solid cannot carry or release its rider. Stop without running Move or RollSpeed. */
+	void standOnPausedSupport() {
+		sprite.setGSpeed((short) 0);
+		sprite.setXSpeed((short) 0);
+		sprite.setYSpeed((short) 0);
+		sprite.setMovementInputActive(false);
+		sprite.setSkidding(false);
+		sprite.setCrouching(false);
+		sprite.setLookingUp(false);
+		sprite.setPushing(false);
+		sprite.setBalanceState(0);
+		if (sprite.getRolling()) {
+			restoreStandingBoxAfterRoll();
+		}
+		// Replace the last Move speed snapshot as well as the animation byte.
+		applyRollStopAnimationChange();
+	}
+
+	private void restoreStandingBoxAfterRoll() {
+		// ROM roll-stop writes y_radius/x_radius and y_pos only; x_pos is
+		// unchanged (sonic3k.asm:23013-23021). On wall modes the engine
+		// represents the radius change by widening the top-left sprite box,
+		// so preserve the native centre X across that representation change.
+		short preRollStopCentreX = sprite.getCentreX();
+		short preRollStopCentreY = sprite.getCentreY();
+		// The ROM adds y_radius - default_y_radius to y_pos (sonic3k.asm loc_11578).
+		// A roll status set without the roll radii (e.g. the HPZ/SSZ teleporter's
+		// bset #Status_Roll) therefore unrolls with no Y change.
+		boolean rollRadiiApplied = sprite.getYRadius() != sprite.getStandYRadius();
+		sprite.setRolling(false);
+		sprite.setCentreXPreserveSubpixel(preRollStopCentreX);
+		if (rollRadiiApplied) {
+			// loc_11578 puts y_radius - default_y_radius in d0 and negates it
+			// under Reverse_gravity_flag before add.w d0,y_pos.
+			applyRollRadiusShift(preRollStopCentreY, false);
+		} else {
+			sprite.setCentreYPreserveSubpixel(preRollStopCentreY);
 		}
 	}
 
@@ -4306,13 +4357,17 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * ROM: loc_115C6 (sonic3k.asm lines 23048-23066).
 	 */
 	private void convertRollVelocity(short gSpeed) {
+		projectRollVelocity(gSpeed);
+		collisionSystem().resolveGroundWallCollision(FrameCollisionPlan.terrainOnly(), sprite);
+	}
+
+	private void projectRollVelocity(short gSpeed) {
 		int hexAngle = sprite.getAngle() & 0xFF;
 		short xVel = (short) ((gSpeed * TrigLookupTable.cosHex(hexAngle)) >> 8);
 		short yVel = (short) ((gSpeed * TrigLookupTable.sinHex(hexAngle)) >> 8);
 		xVel = (short) Math.max(-0x1000, Math.min(0x1000, xVel));
 		sprite.setXSpeed(xVel);
 		sprite.setYSpeed(yVel);
-		collisionSystem().resolveGroundWallCollision(FrameCollisionPlan.terrainOnly(), sprite);
 	}
 
 	// ========================================
@@ -4660,7 +4715,11 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		var boundaryRules = movementRules != null ? movementRules.levelBoundary() : null;
 		int rightInset = boundaryRules != null ? boundaryRules.rightEdgeInset() : SONIC_WIDTH;
 		int rightExtension = boundaryRules != null ? boundaryRules.rightEdgeExtension() : RIGHT_EXTRA;
-		int rightBoundary = RightBoundary.compute(maxX, LEVEL_DESIGN_WIDTH, rightInset, rightExtension, strict) & 0xFFFF;
+		// A repeated strip sets max X to the end of the bank minus the viewport.
+		// A native wall there can stop a wide-screen runner before the camera wraps.
+		int wallWidth = com.openggf.level.LevelFrameRuntimeAccess.usesRunwayMovementBounds(levelManager())
+				? camera.getWidth() : LEVEL_DESIGN_WIDTH;
+		int rightBoundary = RightBoundary.compute(maxX, wallWidth, rightInset, rightExtension, strict) & 0xFFFF;
 
 		// ROM comparison: left is always bhi.s (<). S1/S2 right uses bls.s
 		// (>=), while S3K uses blo.s (>), gated by PlayerMovementRules.
@@ -5177,7 +5236,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				|| (sprite.getPinballMode() && preservePinballRoll) || preserveObjectLandingRoll);
 		boolean clearsRolling = sprite.getRolling() && !skipLandingRollClear;
 		if (clearsRolling) {
-			if (timedChargeMovesEnabled()) com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager); // CD Player_ResetOnFloor .LandSound (Sonic/Main.asm:2322-2325)
+			// Player_ResetOnFloor .LandSound (Sonic/Main.asm:2322-2325).
+			com.openggf.sprites.playable.PlayerAbilityAudio.nativeRollStop(sprite, audioManager);
 			PlayerStageRoutines routines = stageRoutinesOrNull();
 			if (routines != null && routines.clearRollingOnTerrainLanding(sprite)) {
 				// The stage routine restored standing radii and position.
@@ -5376,6 +5436,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		if (isFlatAngle(angle)) {
 			applyPostLandingAbilities(sprite, savedDoubleJumpFlag);
 		}
+		releaseDropDash(savedDoubleJumpFlag);
 	}
 
 	/**
@@ -5404,6 +5465,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
         sprite.setYSpeed((short) 0);
         sprite.setGSpeed(sprite.getXSpeed());
         applyPostLandingAbilities(sprite, savedDoubleJumpFlag);
+        releaseDropDash(savedDoubleJumpFlag);
     }
 
 	private void applyPostLandingAbilities(AbstractPlayableSprite sprite, int savedDoubleJumpFlag) {
@@ -5414,7 +5476,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		if (capabilityRules != null && capabilityRules.elementalShieldsEnabled() && savedDoubleJumpFlag != 0
 				&& !CutsceneControl.active(sprite)
 				&& sprite.getSecondaryAbility() == SecondaryAbility.INSTA_SHIELD) {
-			if (sprite.hasShield() && sprite.getShieldType() == ShieldType.BUBBLE) {
+			if (sprite.hasShield()
+					&& com.openggf.sprites.playable.CrossingMoves.shieldMove(sprite) == ShieldType.BUBBLE) {
 				applyBubbleShieldBounce(sprite);
 			}
 			// Flag already cleared by resetOnFloor→setAir(false), no extra clear needed
@@ -5424,6 +5487,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	@EngineOnly
 	public void applyPostObjectLandingAbilities(AbstractPlayableSprite sprite, int savedDoubleJumpFlag) {
 		applyPostLandingAbilities(sprite, savedDoubleJumpFlag);
+		releaseDropDash(savedDoubleJumpFlag);
 	}
 
 	/**

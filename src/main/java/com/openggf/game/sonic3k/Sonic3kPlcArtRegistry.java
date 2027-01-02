@@ -462,6 +462,15 @@ public final class Sonic3kPlcArtRegistry {
             }
             return;
         }
+        if (actIndex == 1 && (zoneIndex == Sonic3kZoneIds.ZONE_AIZ || zoneIndex == Sonic3kZoneIds.ZONE_HCZ
+                || zoneIndex == Sonic3kZoneIds.ZONE_MGZ || zoneIndex == Sonic3kZoneIds.ZONE_CNZ
+                || zoneIndex == Sonic3kZoneIds.ZONE_ICZ || zoneIndex == Sonic3kZoneIds.ZONE_MHZ)) {
+            // sub_67B14 (sonic3k.asm:136125-136132) replaces the head in the
+            // live ship bank. Keep the same patterns through DMA and rewind.
+            levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.EGG_ROBO_HEAD,
+                    Sonic3kConstants.MAP_EGG_ROBO_HEAD_ADDR,
+                    Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP, 0, null, 4));
+        }
         switch (zoneIndex) {
             case 0x00 -> addAizEntries(actIndex, standalone, levelArt);
             case 0x01 -> addHczEntries(actIndex, standalone, levelArt);
@@ -708,15 +717,6 @@ public final class Sonic3kPlcArtRegistry {
     private static void addHczEntries(int actIndex,
                                       List<StandaloneArtEntry> standalone,
                                       List<LevelArtEntry> levelArt) {
-        if (actIndex == 1) {
-            // Obj_RobotnikHeadInit/sub_67B14 swaps Knuckles' head mappings and
-            // queues ArtKosM_EggRoboHead into the shared native ship tile bank.
-            // Keep the sheet resident so the actual module DMA and rewind
-            // refresh its existing Pattern objects through the provider.
-            levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.EGG_ROBO_HEAD,
-                    Sonic3kConstants.MAP_EGG_ROBO_HEAD_ADDR,
-                    Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP, 0, null, 4));
-        }
         // Act-specific lead badnik
         if (actIndex == 0) {
             standalone.add(new StandaloneArtEntry(
@@ -1689,11 +1689,15 @@ public final class Sonic3kPlcArtRegistry {
                     Sonic3kConstants.ART_NEM_FBZ_ROBOTNIK_HEAD_ADDR,
                     CompressionType.NEMESIS, Sonic3kConstants.ART_NEM_FBZ_ROBOTNIK_HEAD_SIZE,
                     Sonic3kConstants.MAP_FBZ_ROBOTNIK_HEAD_ADDR, 0, -1));
+            // Flying Battery is the exception. ObjDat_FBZRobotnikHead
+            // addresses $430 (PLC_6F). sub_67B14 changes the mapping and
+            // queues EggRobo to $52E, but leaves the head reading $430
+            // (sonic3k.asm:136715-136719,200104-200108,136192-136200,136125-136132).
             standalone.add(new StandaloneArtEntry(
                     Sonic3kObjectArtKeys.FBZ_EGGROBO_HEAD,
-                    Sonic3kConstants.ART_KOSM_FBZ_EGGROBO_HEAD_ADDR,
-                    CompressionType.KOSINSKI_MODULED, Sonic3kConstants.ART_KOSM_FBZ_EGGROBO_HEAD_SIZE,
-                    Sonic3kConstants.MAP_FBZ_EGGROBO_HEAD_ADDR, 0, -1));
+                    Sonic3kConstants.ART_NEM_FBZ_ROBOTNIK_HEAD_ADDR,
+                    CompressionType.NEMESIS, Sonic3kConstants.ART_NEM_FBZ_ROBOTNIK_HEAD_SIZE,
+                    Sonic3kConstants.MAP_EGG_ROBO_HEAD_ADDR, 0, -1, 4));
             standalone.add(new StandaloneArtEntry(
                     Sonic3kObjectArtKeys.FBZ_END_BOSS_FLAME,
                     Sonic3kConstants.ART_NEM_FBZ_END_BOSS_FLAME_ADDR,
@@ -3740,13 +3744,6 @@ public final class Sonic3kPlcArtRegistry {
     private static void addAizEntries(int actIndex,
                                       List<StandaloneArtEntry> standalone,
                                       List<LevelArtEntry> levelArt) {
-        if (actIndex == 1) {
-            // Obj_RobotnikHeadInit shares the HCZ2 head's resident art bank.
-            levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.EGG_ROBO_HEAD,
-                    Sonic3kConstants.MAP_EGG_ROBO_HEAD_ADDR,
-                    Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP, 0, null, 4));
-        }
-
         // Badniks (both acts)
         standalone.add(new StandaloneArtEntry(
                 Sonic3kObjectArtKeys.BLOOMINATOR,

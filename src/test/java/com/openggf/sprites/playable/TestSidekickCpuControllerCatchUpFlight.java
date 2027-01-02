@@ -26,12 +26,9 @@ class TestSidekickCpuControllerCatchUpFlight {
         SessionManager.clear();
     }
 
-    static class TestableSprite extends AbstractPlayableSprite {
-        TestableSprite(String code) { super(code, (short) 0, (short) 0); }
+    static class TestableSprite extends SidekickTestSprite {
+        TestableSprite(String code) { super(code); }
         public void setGameRulesForTest(GameRules featureSet) { super.setGameRulesForTest(featureSet); }
-        @Override public void draw() {}
-        @Override public void defineSpeeds() {}
-        @Override protected void createSensorLines() {}
     }
 
     static class RecordingRunInStrategy implements SidekickRespawnStrategy {

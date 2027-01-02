@@ -90,6 +90,11 @@ public interface HostedGameMedia {
      */
     GameDataSource openConfiguredMedia(SonicConfigurationService config) throws IOException;
 
+    /** Silent menu illustrations need the player's game image but no separate soundtrack. */
+    default GameDataSource openPlayerAssets(SonicConfigurationService config) throws IOException {
+        return openForPlayer(config, MediaCheckProgress.NONE);
+    }
+
     /**
      * {@link #openConfiguredMedia(SonicConfigurationService)} telling {@code progress} how far the
      * check has come. The listener only hears; media without a measurable check ignores it.
@@ -148,6 +153,9 @@ public interface HostedGameMedia {
      * acts, replays and stages already dispatched by a native menu skip this step.
      */
     default void prepareDirectCampaign(GameModule module, int zone, int act) { }
+
+    /** The title host is running an interlude with another stage already scheduled. */
+    default boolean hasPendingStage(GameModule module) { return false; }
 
     /** The level a recorded trace's directory starts in, read from its {@code metadata.json}. */
     Level levelOfTrace(Path traceDir) throws IOException;

@@ -524,18 +524,22 @@ class TestRestrictedMultiplayerLoopback {
                 .build()) {
             host.start();
             for (int i = 0; i < 4; i++) {
+                boolean admitted = i < tightConn.maxConnectionAttemptsPerWindow();
                 try (Socket raw = new Socket("127.0.0.1", host.boundPort())) {
-                    raw.setSoTimeout(500);
-                    raw.getOutputStream().write(new byte[] { 'B', 'A', 'D', '!' });
-                    raw.getOutputStream().flush();
-                    raw.getInputStream().read();
-                } catch (IOException ignored) {
-                    // Peer reset/EOF expected when host drops connection.
+                    raw.setSoTimeout(2_000);
+                    if (admitted) {
+                        // Finish the truncated hello explicitly. A client read timeout can otherwise
+                        // leave its worker free to overwrite the next connection's rejection reason.
+                        raw.getOutputStream().write(new byte[] { 'B', 'A', 'D', '!' });
+                        raw.shutdownOutput();
+                    }
+                    // Excess connections must be closed even without sending a byte.
+                    assertEquals(-1, raw.getInputStream().read());
                 }
+                assertRejectionComplete(host, admitted ? MultiplayerRejectionReason.PROTOCOL_VIOLATION
+                        : MultiplayerRejectionReason.FLOOD_LIMIT_EXCEEDED);
+                assertEquals(i + 1L, host.status().rejectedConnections());
             }
-            awaitCondition(() -> host.status().lastDisconnectReason() == MultiplayerRejectionReason.FLOOD_LIMIT_EXCEEDED,
-                    2_000);
-            assertTrue(host.status().rejectedConnections() >= 2L);
         }
 
         // 2. disconnectPeer() drops current guest cleanly and allows a fresh invitation.

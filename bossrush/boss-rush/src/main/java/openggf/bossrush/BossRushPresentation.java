@@ -26,6 +26,15 @@ final class BossRushPresentation {
 
     private BossRushPresentation() { }
 
+    static void drawHardBadge(PixelCanvas out, String label) {
+        int width = BossRushText.compactWidth(out, label);
+        int height = BossRushText.compactHeight(label);
+        int left = out.width() - 12 - width;
+        out.fill(left - 4, 6, width + 8, height + 6, INK);
+        out.fill(left - 6, 6, 2, height + 6, GOLD);
+        BossRushText.drawCompact(out, label, left, 9, GOLD);
+    }
+
     /** The narrow post sits on the far bank. A runner stopped at a low
      * entrance must remain visible against its wall, even at the top of a jump.
      * Keep the wider direction sign below the walking surface. */
@@ -173,10 +182,10 @@ final class BossRushPresentation {
             String title = result.cleared()
                     ? BossRushText.msg(messages, "results.title.clear", "BOSS RUSH CLEAR")
                     : BossRushText.msg(messages, "results.title.game_over", "BOSS RUSH  /  GAME OVER");
-            SceneMenuChrome.page(canvas, title + count);
+            SceneMenuChrome.page(canvas, (result.hard() ? BossRushText.hard(messages) + "  /  " : "") + title + count);
         } else {
             SceneMenuChrome.page(canvas, "");
-            tally.drawHeading(canvas, count, messages);
+            tally.drawHeading(canvas, result.hard() ? "  /  " + BossRushText.hard(messages) + count : count, messages);
         }
         int centre = canvas.width() / 2;
         int left = centre - RESULT_WIDTH / 2;

@@ -1,7 +1,7 @@
 # OpenGGF features
 
 This page lists what OpenGGF can do, with a link to the guide for each feature. It
-covers OpenGGF 0.8.20261231. Items
+covers OpenGGF 0.8.20270102. Items
 marked "New in 0.7" aren't in the 0.6 release. Items marked "Experimental" work, but
 have limits listed in their guides and may change.
 
@@ -18,6 +18,7 @@ We haven't tested every feature in every game, level and setting yet.
 - [Level editor](#level-editor)
 - [Stageplay](#stageplay)
 - [Mods](#mods)
+- [Boss Rush](#boss-rush)
 - [Time Attack and multiplayer](#time-attack-and-multiplayer)
 - [Tools for developers and researchers](#tools-for-developers-and-researchers)
 - [Platforms and builds](#platforms-and-builds)
@@ -269,6 +270,19 @@ alongside Sonic 1. The game starts at level 1.
 - **Sonic or Knuckles.** Press A, B or C on the menu to switch character.
 
 The supported Sonic 2 and Sonic 3 cartridges select their own lock-on games.
+
+## Boss Rush
+
+Open **Extras > Boss Rush** to fight the bosses and minibosses from the
+cartridges you have set up. Pick a character and a group of games, or
+choose **Custom** to put together a shorter run. Linked fights stay together.
+
+In 0.9, **Difficulty** lets you choose **Normal** or **Hard**. Hard changes
+the attacks and gives you three lives for the entire run. A death restarts
+the current fight or linked pair. There are no supply stops. The only rings
+are fuel for The Doomsday. The two difficulties keep separate records.
+See the [Boss Rush guide](../../bossrush/boss-rush/README.md) for routes,
+supplies and how the timer works.
 
 ## Time Attack and multiplayer
 

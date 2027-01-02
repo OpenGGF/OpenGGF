@@ -617,7 +617,7 @@ public class ObjectManager {
         collisionResponseList.restoreRewindState(null, ignored -> null);
         s2LatchedObjectManagerCameraX = cameraX;
         twoAxisCameraYCoarse = Integer.MIN_VALUE;
-        placement.reset(cameraX, persistentRespawnState, competitionStreaming.upfrontActive());
+        placement.reset(placement.counterOrigin(cameraX, camera, objectServices), persistentRespawnState, competitionStreaming.upfrontActive());
         if (competitionStreaming.active()) placement.resetNativeCompetitionStreaming(cameraX);
         if (registry != null) {
             registry.reportCoverage(placement.getAllSpawns());
@@ -716,7 +716,7 @@ public class ObjectManager {
         placement.replaceSpawnsAndReset(spawns, competitionStreaming.upfrontActive());
         // Prefix-only construction had no layout; size state before restoring it.
         placement.setTwoAxisCursorPlacement(population.slots.twoAxisCursorPlacement());
-        placement.reset(cameraX, respawn, competitionStreaming.upfrontActive());
+        placement.reset(placement.counterOrigin(cameraX, camera, objectServices), respawn, competitionStreaming.upfrontActive());
         // ObjectsManager_Init falls through to ObjectsManager_Main, publishing
         // Camera_X_pos_coarse before Level_FromCheckpoint's first RunObjects
         // (s2.asm:33027-33036, 5003-5008). The empty prefix held the old camera.
@@ -824,7 +824,12 @@ public class ObjectManager {
         if (player.isCpuControlled()) {
             touchResponses.updateSidekick(player, touchFrameCounter, usePreUpdateState);
         } else {
-            touchResponses.update(player, touchFrameCounter, usePreUpdateState);
+            var coop = com.openggf.game.coop.CoopRoster.from(objectServices.worldSession());
+            if (coop != null && coop.partners().contains(player)) {
+                touchResponses.updateHumanPartner(player, touchFrameCounter, usePreUpdateState);
+            } else {
+                touchResponses.update(player, touchFrameCounter, usePreUpdateState);
+            }
         }
     }
 
@@ -1019,7 +1024,7 @@ public class ObjectManager {
         try {
             if (counterBased) {
                 updateCounterBasedExecThenLoad(
-                        cameraX,
+                        placement.counterOrigin(cameraX, camera, objectServices),
                         player,
                         activeSidekicks,
                         inlineSolidResolution,
@@ -1759,15 +1764,27 @@ public class ObjectManager {
         return false;
     }
 
-    void retireRunwayObjects(java.util.function.IntPredicate inStrip) {
+    /** What {@link #retireRunwayObjects} is about to remove, as it stands in the picture. */
+    List<RunwayRemnant> captureRunwayRemnants(java.util.function.IntPredicate inStrip,
+            com.openggf.level.scroll.ScrollView picture) {
+        return objectDrawing.captureRemnants(object -> retiresWithArena(object, inStrip, true), picture);
+    }
+
+    private boolean retiresWithArena(ObjectInstance object, java.util.function.IntPredicate inStrip, boolean keepBursts) {
+        if (object instanceof com.openggf.game.internal.HostedEncounterEntry.Burst burst) {
+            if (keepBursts && burst.burning()) return false;
+        } else if (object instanceof com.openggf.game.PowerUpObject
+                || object instanceof com.openggf.game.internal.HostedEncounterEntry.CarriedEffect
+                || object instanceof com.openggf.game.internal.HostedEncounterEntry.Support support
+                && support.supportsRunway()) return false;
+        ObjectSpawn spawn = population.spawnByInstance.get(object);
+        return inStrip.test(objectCallbacks.positionX(object)) || spawn != null && inStrip.test(spawn.x());
+    }
+
+    void retireRunwayObjects(java.util.function.IntPredicate inStrip, boolean keepBursts) {
         for (ObjectInstance object : List.copyOf(getActiveObjects())) {
-            if (object instanceof com.openggf.game.PowerUpObject
-                    || object instanceof com.openggf.game.internal.HostedEncounterEntry.CarriedEffect
-                    || object instanceof com.openggf.game.internal.HostedEncounterEntry.Support support
-                    && support.supportsRunway()) continue;
+            if (!retiresWithArena(object, inStrip, keepBursts)) continue;
             ObjectSpawn spawn = population.spawnByInstance.get(object);
-            if (!inStrip.test(objectCallbacks.positionX(object))
-                    && (spawn == null || !inStrip.test(spawn.x()))) continue;
             if (spawn == null) {
                 removeDynamicObject(object);
             } else {
@@ -1909,7 +1926,7 @@ public class ObjectManager {
             // (docs/skdisasm/sonic3k.asm:7916-7927).
             return;
         }
-        placement.extendForPostCamera(postCameraX, this::inlineCreateObject);
+        placement.extendForPostCamera(placement.counterOrigin(postCameraX, camera, objectServices), this::inlineCreateObject);
     }
 
     /**
@@ -3143,7 +3160,7 @@ public class ObjectManager {
      */
     void refreshPlacementAfterRelocation() {
         if (competitionStreaming.active() || competitionStreaming.upfrontActive()) return;
-        int cameraX = camera.getX();
+        int cameraX = placement.counterOrigin(camera.getX(), camera, objectServices);
         updateCameraBounds();
         for (ObjectSpawn spawn : List.copyOf(population.placed.keySet())) {
             ObjectInstance instance = population.placed.get(spawn);
@@ -3156,7 +3173,7 @@ public class ObjectManager {
 
     /** Package-private: {@code Seek_Object_Manager}, reached through {@link ObjectPlacementSeek}. */
     void seekPlacementCursors(int cameraX) {
-        placement.seekCursors(cameraX);
+        placement.seekCursors(placement.counterOrigin(cameraX, camera, objectServices));
     }
 
     /**

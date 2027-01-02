@@ -26,24 +26,25 @@ final class LevelPreparedLoads {
     private int hostedInstalls;
     private HostedGameHandoff.Entry entry;
     private boolean entryInstalled;
-    private int hostedJoinX;
-    private int hostedEntranceX;
+    private LevelRunway.Encounter pendingApproach;
 
     /** The approach has its own ring supply. Keep earlier ring groups out of it. */
     List<RingSpawn> approachRings(List<RingSpawn> layout) {
-        return entry == null ? layout : layout.stream().filter(spawn -> spawn.x() >= hostedEntranceX).toList();
+        return entry == null ? layout : layout.stream().filter(spawn -> !defersApproachPlacement(spawn.x())).toList();
     }
 
-    // During the initial object pass the live RunwayApproach does not exist yet.
+    // The initial sprite pass runs after loadCurrentLevel has consumed the
+    // build, before the live approach takes over. An object placed here
+    // could move its children into the temporary floor (Flying Battery).
     boolean defersApproachPlacement(int x) {
-        return entry != null && x < hostedEntranceX;
+        return pendingApproach != null && x < pendingApproach.entranceX();
     }
 
     /** Admit the first placements at the leading edge, before any boss is in range. */
     void positionApproachCamera(LevelManager manager) {
         if (entry == null) return;
         var camera = manager.camera;
-        int left = RunwayApproach.left(hostedJoinX, manager.cachedScreenWidth);
+        int left = RunwayApproach.left(pendingApproach.joinX(), manager.cachedScreenWidth);
         camera.setX((short) (left + com.openggf.camera.CameraPresentationAccess.centredInset(camera)));
         camera.setXCopy(camera.getX());
     }
@@ -59,8 +60,7 @@ final class LevelPreparedLoads {
         // before the first retry spawn is armed. Cover both load phases.
         LevelFrameRuntimeAccess.armEncounterEntry(manager);
         entry = prepared;
-        hostedJoinX = arrival.joinX();
-        hostedEntranceX = arrival.entranceX();
+        pendingApproach = arrival;
         try {
             manager.setSuppressNextMusicChange(true);
             LevelSceneActAccess.prepareSpawn(manager, java.util.OptionalInt.of(arrival.centreX()),
@@ -85,13 +85,15 @@ final class LevelPreparedLoads {
         });
     }
 
-    static void publishHostedEntry(LevelManager manager) {
+    static void publishHostedEntry(LevelManager manager, RunwayApproach approach) {
         manager.gameModule.onLevelLoad();
         manager.resizeBackgroundColumns();
         manager.initBackgroundRenderer();
         if (manager.graphicsManager.getUiRenderPipeline() != null) {
             manager.graphicsManager.getUiRenderPipeline().setHudRenderManager(manager.hudRenderManager);
         }
+        approach.transferAfterTargetInit();
+        manager.preparedLoads.pendingApproach = null;
     }
 
     Game hostedGame(GameModule module, GameDataSource source) {
@@ -227,7 +229,10 @@ final class LevelPreparedLoads {
         }
         // Full entry creates a new Game for the same module (InitGameModule), so the build
         // belongs to the module; the new Game decides at install whether it still matches.
-        preparer.prepare(manager.gameModule, LevelLoadPreparer.Purpose.RELOAD, levelIndex, null, task, readyOnly);
+        // A loader that never waits for an act build must not join its worker
+        // on a death fade either. Keep the existing join policy for other reloads.
+        preparer.prepare(manager.gameModule, LevelLoadPreparer.Purpose.RELOAD, levelIndex, null,
+                task, readyOnly || loader.isActTransitionBuildReadyOnly());
         return true;
     }
 

@@ -33,6 +33,38 @@
   "@menu.row.games": {
     "description": "Setup row label for game selection or custom route."
   },
+  "menu.row.difficulty": "Difficulty",
+  "@menu.row.difficulty": {
+    "description": "Setup row that switches between Normal and Hard for any route."
+  },
+  "menu.value.normal": "Normal",
+  "@menu.value.normal": {
+    "description": "Ordinary Boss Rush difficulty with adjustable settings."
+  },
+  "menu.value.hard": "Hard",
+  "@menu.value.hard": {
+    "description": "Fixed challenge difficulty in setup, the custom route picker and results."
+  },
+  "hard.attempts": "3 lives. Retry the boss or linked pair.",
+  "@hard.attempts": {
+    "description": "Hard rules. Each life restarts the current boss or its linked pair."
+  },
+  "hard.supplies": "No rings, shields or pit stops.",
+  "@hard.supplies": {
+    "description": "Hard rules. Ordinary supplies are unavailable."
+  },
+  "hard.fuel": "Doomsday starts with 50 fuel rings.",
+  "@hard.fuel": {
+    "description": "Doomsday needs rings to keep flying. Only shown when this fight is selected."
+  },
+  "hard.records": "Hard times are saved separately.",
+  "@hard.records": {
+    "description": "Hard difficulty keeps its own run and split records."
+  },
+  "hard.hud.fuel": "Fuel",
+  "@hard.hud.fuel": {
+    "description": "Short in-flight label for the displayed ring balance in the Doomsday fight."
+  },
   "menu.row.starting_rings": "Starting rings",
   "@menu.row.starting_rings": {
     "description": "Setup row label for starting ring count."

@@ -82,14 +82,10 @@ class TestTasS3kRespawnBypass {
         return sprite;
     }
 
-    private static final class FixtureSprite extends AbstractPlayableSprite {
+    private static final class FixtureSprite extends SidekickTestSprite {
         private FixtureSprite(String code) {
-            super(code, (short) 0, (short) 0);
+            super(code);
             setGameRulesForTest(GameRules.SONIC_3K);
         }
-
-        @Override public void draw() { }
-        @Override public void defineSpeeds() { }
-        @Override protected void createSensorLines() { }
     }
 }

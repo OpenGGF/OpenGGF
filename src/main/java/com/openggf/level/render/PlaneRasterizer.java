@@ -79,6 +79,8 @@ public final class PlaneRasterizer {
         private final TileRow row;
         private final TileSource source;
         private final StripBlocks strip;
+        private Front front;
+        private TileRow frontRow;
         private final int[] pixels;
         private final int[][] colours = new int[8][16];
         // An exact copy of each tile's attributes and four packed words.
@@ -97,6 +99,20 @@ public final class PlaneRasterizer {
 
         public ForegroundStrip(Level level, int left, int width, int height) {
             this(level, left, width, height, null);
+        }
+
+        /** A background plane that covers some of the strip: its column beside the strip's first, and its
+         * rows' offset. It is in front only where it alone has priority. {@code columns} finds the
+         * layout column that a plane column shows. */
+        public record Front(int left, int dy, java.util.function.IntUnaryOperator columns) { }
+
+        /** The plane can still be scrolling. The next update repaints the tiles that differ. */
+        public void setFront(Front front) {
+            var last = this.front;
+            this.front = front;
+            if (last != null && front != null && last.left() == front.left()) return;
+            if (front == null) return;
+            frontRow = new TileRow(front.left(), width);
         }
 
         public ForegroundStrip(Level level, int left, int width, int height, StripBlocks strip) {
@@ -119,7 +135,6 @@ public final class PlaneRasterizer {
         }
 
         public ZonePictureSource.Picture current() { return picture; }
-        public int visibleFloor() { return lastFloor - lastTop; }
 
         /** Last batch of rows is ready. The next pass reconciles the current palette and scroll. */
         public boolean rowsSeeded() { return stagedUntil >= 0 && stagedUntil >= bottom(lastFloor); }
@@ -165,7 +180,8 @@ public final class PlaneRasterizer {
             java.util.Arrays.fill(changedColours, 0);
             updateColours(graphics, colours, false);
             if (waterline < floor + height) updateColours(graphics, underwater, true);
-            int top = Math.max(visibleTop, origin(floor));
+            // A plane in front is the sky too. Keep all of it, in case the next camera looks higher.
+            int top = front == null ? Math.max(visibleTop, origin(floor)) : origin(floor);
             int end = bottom(floor);
             int oldTop = lastTop;
             int oldWaterline = lastWaterline;
@@ -207,12 +223,16 @@ public final class PlaneRasterizer {
                 for (int py = Math.max(top, y); py < Math.min(end, y + 8); py++) {
                     int line = py - visibleTop;
                     int index = py - floor + height;
-                    int shift = horizontal != null && line < horizontal.length
+                    int shift = horizontal != null && line >= 0 && line < horizontal.length
                             ? Math.floorMod(cameraX + (horizontal[line] >> 16), width) : 0;
                     shifted |= shifts[index] != shift;
                     shifts[index] = shift;
                 }
                 row.resolve(level, source, FOREGROUND, y, false, strip);
+                if (front != null && y + front.dy() >= 0) {
+                    frontRow.resolve(level, source, BACKGROUND, y + front.dy(), true, null, front.columns());
+                    row.cover(frontRow);
+                }
                 for (int tile = 0; tile < row.tiles.length; tile++) {
                     int attr = row.attributes[tile];
                     int cell = slot / 5;
@@ -403,11 +423,16 @@ public final class PlaneRasterizer {
 
         void resolve(Level level, TileSource patterns, int layer, int y, boolean lenientOutsideLayout,
                      ForegroundStrip.StripBlocks strip) {
+            resolve(level, patterns, layer, y, lenientOutsideLayout, strip, java.util.function.IntUnaryOperator.identity());
+        }
+
+        void resolve(Level level, TileSource patterns, int layer, int y, boolean lenientOutsideLayout,
+                     ForegroundStrip.StripBlocks strip, java.util.function.IntUnaryOperator columns) {
             tileY = y >> 3;
             Map map = level.getMap();
             int blockSize = level.getBlockPixelSize();
             for (int i = 0; i < tiles.length; i++) {
-                int x = (firstTileX + i) << 3;
+                int x = columns.applyAsInt((firstTileX + i) << 3);
                 tiles[i] = null;
                 int column = x / blockSize;
                 int row = y / blockSize;
@@ -448,6 +473,20 @@ public final class PlaneRasterizer {
                 tiles[i] = pattern;
                 attributes[i] = (hFlip ? 1 : 0) | (vFlip ? 2 : 0) | (patternDesc.getPaletteIndex() & 3) << 2
                         | (patternDesc.getPriority() ? 16 : 0);
+            }
+        }
+
+        /** Lay another plane's tiles over this row where the plane order puts them in front.
+         * They are part of the ground then, so the runner stays in front of them. */
+        void cover(TileRow over) {
+            for (int i = 0; i < tiles.length; i++) {
+                boolean high = (attributes[i] & 16) != 0, overHigh = (over.attributes[i] & 16) != 0;
+                if (over.tiles[i] == null || high || !overHigh) continue;
+                boolean blank = true;
+                for (int word = 0; word < 4; word++) blank &= PatternPackedInternalAccess.word(over.tiles[i], word) == 0;
+                if (blank) continue;
+                tiles[i] = over.tiles[i];
+                attributes[i] = over.attributes[i] & ~16;
             }
         }
 

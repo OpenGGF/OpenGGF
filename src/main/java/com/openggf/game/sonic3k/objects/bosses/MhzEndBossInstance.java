@@ -44,6 +44,8 @@ import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import java.io.IOException;
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * S3K SKL object $93 - MHZ Act 2 end boss.
  *
@@ -137,6 +139,11 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
     private int priorityBucket;
     private boolean highPriority;
     private int finalDefeatPhase;
+    private boolean hard;
+    private boolean forwardDash;
+    private int turnPause;
+    private enum FinalDash { READY, FEINT, DASH, OPEN, SPENT }
+    private FinalDash finalDash = FinalDash.READY;
     private boolean cameraRangePassed;
     private boolean paletteLoaded;
     private boolean arenaSetupApplied;
@@ -178,6 +185,7 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         cameraRangePassed = true;
         applyInitialArenaSetup();
         if (enteringNativeArena) {
+            hard = hardBosses(services());
             queueBodyArt();
         }
         loadBossPalette();
@@ -306,7 +314,14 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         // Shipped loc_76004 (sonic3k.asm:157019-157024) repeats these writes
         // on EVERY routine-0 pass. It does not reset the proxy or flash timer.
         collisionEnabled = true;
-        state.hitCount = HIT_COUNT;
+        // The terminal flash is at raw HP 1, so ten hits need eleven.
+        // In Hard, discard pre-weather proxy contacts along with the body
+        // reset. A stale cleared proxy would otherwise spend multiple hits
+        // for one touch on the first live flash (stock loc_767A0).
+        state.hitCount = hard ? 11 : HIT_COUNT;
+        if (hard && hitProxy != null) {
+            hitProxy.restoreCollision();
+        }
         if ((getCustomFlag(STATE_FLAGS_OFFSET) & FLAG_CHILD_SIGNAL) == 0) {
             return;
         }
@@ -479,14 +494,68 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
 
     private void updateAlternatingDashWait() {
         swingUpAndDown();
+        if (hard && updateTurn()) {
+            return;
+        }
         moveSprite2();
         waitThen(this::setupAlternatingDash);
     }
 
+    private boolean updateTurn() {
+        if (turnPause == 0) {
+            return false;
+        }
+        state.xVel = chaseSpeed();
+        if (finalDash == FinalDash.FEINT && turnPause > 7) {
+            // Two short, equal strokes before the real thrust. Leave the
+            // underside spikes withdrawn until the forward dash begins.
+            state.xVel += turnPause > 15 ? 0x180 : -0x180;
+        }
+        moveSprite2();
+        if (finalDash == FinalDash.OPEN) {
+            int dy = turnPause > 36 ? 1 : turnPause <= 12 ? -1 : 0;
+            state.yFixed += dy << 16;
+            state.updatePositionFromFixed();
+        }
+        if (--turnPause == 0) {
+            // The level repeat scrolls 4px per tick (5px for Knuckles).
+            // 91 * 269/256 is just under 96px each way, so the +5% dash
+            // returns to the same native lane without accumulating drift.
+            state.xVel += forwardDash ? 0x10D : -0x10D;
+            if (finalDash == FinalDash.OPEN) finalDash = FinalDash.SPENT;
+            if (forwardDash) {
+                if (finalDash == FinalDash.FEINT) finalDash = FinalDash.DASH;
+                setCustomFlag(STATE_FLAGS_OFFSET, getCustomFlag(STATE_FLAGS_OFFSET) | FLAG_DASH_PHASE);
+                services().playSfx(Sonic3kSfx.DASH.id);
+            }
+        }
+        return true;
+    }
+
+    private int chaseSpeed() {
+        return currentPlayerCharacter() == PlayerCharacter.KNUCKLES ? 0x500 : 0x400;
+    }
+
     private void setupAlternatingDash() {
-        setCustomFlag(TIMER_OFFSET, 0x5F);
-        int velocity = currentPlayerCharacter() == PlayerCharacter.KNUCKLES ? 0x500 : 0x400;
         int flags = getCustomFlag(STATE_FLAGS_OFFSET);
+        if (hard) {
+            forwardDash = (flags & FLAG_DASH_PHASE) == 0;
+            setCustomFlag(STATE_FLAGS_OFFSET, flags & ~FLAG_DASH_PHASE);
+            setCustomFlag(TIMER_OFFSET, 90);
+            state.xVel = chaseSpeed();
+            turnPause = forwardDash ? 7 : 3;
+            if (forwardDash && state.hitCount == 2 && finalDash == FinalDash.READY) {
+                finalDash = FinalDash.FEINT;
+                turnPause += 16;
+                services().playSfx(Sonic3kSfx.DASH.id);
+            } else if (!forwardDash && finalDash == FinalDash.DASH) {
+                finalDash = FinalDash.OPEN;
+                turnPause = 48;
+            }
+            return;
+        }
+        setCustomFlag(TIMER_OFFSET, 0x5F);
+        int velocity = chaseSpeed();
         if ((flags & FLAG_DASH_PHASE) != 0) {
             flags &= ~FLAG_DASH_PHASE;
             velocity -= 0x100;
@@ -524,7 +593,7 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
         state.invulnerable = false;
         state.invulnerabilityTimer = 0;
         setCustomFlag(STATE_FLAGS_OFFSET, getCustomFlag(STATE_FLAGS_OFFSET) & ~FLAG_DASH_PHASE);
-        state.xVel = currentPlayerCharacter() == PlayerCharacter.KNUCKLES ? 0x500 : 0x400;
+        state.xVel = chaseSpeed();
         finalDefeatPhase = FINAL_PHASE_DASH_TO_THRESHOLD;
         setFinalHitHandoff(true);
         spawnFreeChild(() -> new MhzEndBossWalkoffPrepChild(this));
@@ -803,9 +872,10 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
     }
 
     boolean showsDefeatedHead() {
-        // loc_76318 clears status bit 7 (sonic3k.asm:157247-157257). The fight
-        // stays over: state.defeated still drives the ship and walk-off sequence.
-        return state.defeated && finalDefeatPhase < FINAL_PHASE_ROBOTNIK_SHIP_ESCAPE;
+        // The last hit starts the dash. Only at $44D0 does loc_76164 set
+        // status bit 7, retiring the touch children. loc_76318 clears the
+        // bit for escape (sonic3k.asm:157133-157144,157247-157257).
+        return touchChildrenRetired && finalDefeatPhase < FINAL_PHASE_ROBOTNIK_SHIP_ESCAPE;
     }
 
     void startRobotnikShipEscape() {

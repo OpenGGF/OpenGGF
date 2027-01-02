@@ -1,6 +1,7 @@
 package com.openggf.game;
 
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.GameSound;
 import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.rules.GameRules;
@@ -31,8 +32,8 @@ record TeamDonations(DonationPlan plan, Map<GameId, CrossGameFeatureProvider> so
     GameRules rulesFor(AbstractPlayableSprite player, GameRules host) {
         int slot = PlayableSpriteInternalAccess.launchTeamSlot(player);
         if (slot < 0) return host; // Scripted followers are outside the player's roster.
-        // A native save can supply a different player at this position. Only the two
-        // shared movement rules follow that player, never the configured slot's abilities.
+        // A native save can supply a different player at this position. Only the
+        // shared movement choices follow that player, never the configured slot's abilities.
         return member(player) == null ? sharedRules : rules.get(slot);
     }
 
@@ -76,6 +77,16 @@ record TeamDonations(DonationPlan plan, Map<GameId, CrossGameFeatureProvider> so
             case INSTA_SHIELD -> member.instaShield();
             default -> member.moves();
         });
-        return fallback != null && fallback != selected && fallback.playSourceSound(audio, sound);
+        if (fallback != null && fallback != selected && fallback.playSourceSound(audio, sound)) return true;
+        // Some hosts have a roll but no spin dash. Keep the original release event for
+        // observers, and use that roll only if neither the host nor a donor has the cue.
+        if (sound == GameSound.SPINDASH_RELEASE && !hostSounds.containsKey(sound)
+                && (member.specialMove() == DonationPlan.SpecialMove.DROP_DASH
+                    || member.specialMove() == DonationPlan.SpecialMove.HOMING_ATTACK)
+                && hostSounds.containsKey(GameSound.ROLLING)) {
+            AudioManagerInternalAccess.playObservedAbilitySound(audio, GameSound.ROLLING);
+            return true;
+        }
+        return false;
     }
 }

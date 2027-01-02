@@ -73,11 +73,7 @@ abstract class QqzBomb extends QqzBossPiece implements TouchResponseListener {
                 || sprite.getDead() || sprite.isSuperSonic()) {
             return false;
         }
-        boolean hadRings = sprite.getRingCount() > 0;
-        boolean scatter = hadRings && !sprite.hasShield();
-        if (scatter) services().spawnLostRings(sprite, frameCounter);
-        sprite.applyHurtOrDeath(x, false, hadRings);
-        return scatter;
+        return hurtFromObject(sprite, frameCounter);
     }
 
     /** A $C0-class type is the zone's special touch, never the shared boss bounce. */

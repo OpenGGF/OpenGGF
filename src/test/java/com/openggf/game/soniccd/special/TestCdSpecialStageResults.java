@@ -108,8 +108,6 @@ class TestCdSpecialStageResults {
 
             loop.enterSpecialStage();
             var provider = (CdSpecialStageProvider) module.getSpecialStageProvider();
-            // Direct entry has no campaign route to advance when the stage ends.
-            provider.onEnded(ignored -> { });
             var stage = provider.session().stage();
             stage.addRings(500); // The results award 10,000 native score units, crossing two thresholds.
             stage.stageOver = true;
@@ -137,7 +135,6 @@ class TestCdSpecialStageResults {
 
             loop.enterSpecialStage();
             var provider = (CdSpecialStageProvider) module.getSpecialStageProvider();
-            provider.onEnded(ignored -> { });
             var stage = provider.session().stage();
             stage.addRings(1);
             stage.timer = 0;
@@ -170,7 +167,6 @@ class TestCdSpecialStageResults {
 
             loop.enterSpecialStage();
             var provider = (CdSpecialStageProvider) module.getSpecialStageProvider();
-            provider.onEnded(ignored -> { });
             var stage = provider.session().stage();
             stage.addRings(1);
             stage.stageOver = true;
@@ -188,6 +184,29 @@ class TestCdSpecialStageResults {
             assertEquals(10_050_000, module.getGameService(
                     com.openggf.game.soniccd.program.CdSceneCoordinator.class).scorePolicy().nextLifeScore(),
                     "the campaign advances its 1-Up threshold");
+        }
+    }
+
+    /** The debug key's way in. The disc's program flow didn't open this stage, so it has nothing to go on with. */
+    @Test
+    void aStageOpenedOnItsOwnReturnsToTheLevelItWasOpenedFrom() throws Exception {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            var module = new SonicCdGameModule();
+            var loop = boot.boot(disc, module, 0, 1);
+            loop.enterSpecialStage();
+            ((CdSpecialStageProvider) module.getSpecialStageProvider()).session().stage().stageOver = true;
+
+            var modes = new java.util.LinkedHashSet<GameMode>();
+            for (int frame = 0; frame < 1_500 && !(modes.contains(GameMode.SPECIAL_STAGE_RESULTS)
+                    && loop.getCurrentGameMode() == GameMode.LEVEL); frame++) {
+                loop.step();
+                modes.add(loop.getCurrentGameMode());
+            }
+
+            assertEquals(List.of(GameMode.SPECIAL_STAGE, GameMode.SPECIAL_STAGE_RESULTS, GameMode.LEVEL), List.copyOf(modes));
+            assertEquals(0, GameServices.level().getCurrentZone());
+            assertEquals(1, GameServices.level().getCurrentAct());
         }
     }
 

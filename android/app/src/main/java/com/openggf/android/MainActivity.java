@@ -113,27 +113,31 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     @SuppressWarnings("deprecation") // Android 10 supplies gesture and cutout insets separately.
     private static HostWindow.Insets safeArea(WindowInsets value) {
-        var area = value.getSystemGestureInsets();
+        var cutout = android.graphics.Insets.NONE;
+        var gestures = value.getSystemGestureInsets();
         if (Build.VERSION.SDK_INT >= 30) {
-            area = value.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout()
-                    | WindowInsets.Type.systemGestures());
-        } else {
-            var cutout = value.getDisplayCutout();
-            if (cutout != null) {
-                area = android.graphics.Insets.max(area, android.graphics.Insets.of(
-                        cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(),
-                        cutout.getSafeInsetRight(), cutout.getSafeInsetBottom()));
-            }
+            cutout = value.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout());
+            gestures = value.getInsetsIgnoringVisibility(WindowInsets.Type.systemGestures());
+        } else if (value.getDisplayCutout() != null) {
+            var camera = value.getDisplayCutout();
+            cutout = android.graphics.Insets.of(camera.getSafeInsetLeft(), camera.getSafeInsetTop(),
+                    camera.getSafeInsetRight(), camera.getSafeInsetBottom());
         }
-        int left = area.left;
-        int right = area.right;
+        var area = android.graphics.Insets.max(gestures, cutout);
+        int left = 0, right = 0;
         if (Build.VERSION.SDK_INT >= 31) {
-            left = Math.max(left, cornerRadius(value, android.view.RoundedCorner.POSITION_TOP_LEFT,
-                    android.view.RoundedCorner.POSITION_BOTTOM_LEFT));
-            right = Math.max(right, cornerRadius(value, android.view.RoundedCorner.POSITION_TOP_RIGHT,
-                    android.view.RoundedCorner.POSITION_BOTTOM_RIGHT));
+            left = cornerRadius(value, android.view.RoundedCorner.POSITION_TOP_LEFT,
+                    android.view.RoundedCorner.POSITION_BOTTOM_LEFT);
+            right = cornerRadius(value, android.view.RoundedCorner.POSITION_TOP_RIGHT,
+                    android.view.RoundedCorner.POSITION_BOTTOM_RIGHT);
         }
-        return new HostWindow.Insets(left, area.top, right, area.bottom);
+        // A rectangle inset to the 45-degree point of the largest rounded corner
+        // stays visible, without sacrificing a whole corner radius down either side.
+        int corner = (int) Math.ceil(Math.max(left, right) * (1 - Math.sqrt(0.5)));
+        var display = new HostWindow.DisplayEdges(Math.max(cutout.left, corner), Math.max(cutout.top, corner),
+                Math.max(cutout.right, corner), Math.max(cutout.bottom, corner));
+        return new HostWindow.Insets(Math.max(area.left, left), area.top,
+                Math.max(area.right, right), area.bottom, display);
     }
 
     @android.annotation.TargetApi(31)

@@ -62,7 +62,7 @@ public interface PreparableLevelLoader {
         return task == null ? null : task.call();
     }
 
-    /** Whether a seamless install uses the synchronous path if preparation is still running. */
+    /** Whether act transitions and death reloads fall back to synchronous loading if the build is late. */
     default boolean isActTransitionBuildReadyOnly() {
         return false;
     }

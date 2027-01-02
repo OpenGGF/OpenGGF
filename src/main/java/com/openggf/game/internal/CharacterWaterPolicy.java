@@ -9,5 +9,5 @@ public interface CharacterWaterPolicy {
     WaterDataProvider stockWaterProvider();
 
     /** A private character row for palette cycling, or null to keep the supplied row. */
-    Palette replaceDonorWater(int zone, int act, Palette sonicWater);
+    Palette replaceDonorWater(int zone, int act, String donorGameId, Palette sonicWater);
 }

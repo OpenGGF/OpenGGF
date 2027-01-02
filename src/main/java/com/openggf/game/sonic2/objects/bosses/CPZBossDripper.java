@@ -89,7 +89,8 @@ public class CPZBossDripper extends AbstractObjectInstance implements RewindRecr
     private void updateInit() {
         routineSecondary = SUB_MAIN;
         anim = 4;
-        timer = 0x0F;
+        // Keep all twelve visible fill pulses and the four-tick drip.
+        timer = mainBoss != null && mainBoss.usesHardPour() ? 13 : 0x0F;
 
         if (mainBoss != null) {
             x = mainBoss.getX();

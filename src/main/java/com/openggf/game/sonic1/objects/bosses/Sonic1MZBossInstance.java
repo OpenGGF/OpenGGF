@@ -3,12 +3,16 @@ package com.openggf.game.sonic1.objects.bosses;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic1.objects.Sonic1LavaBallObjectInstance;
 import com.openggf.game.sonic1.audio.Sonic1Music;
+import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnConstructionContextRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 
 /**
@@ -73,8 +77,29 @@ public class Sonic1MZBossInstance extends AbstractS1EggmanBossInstance
     // 0,4 = movement (loc_183CA); 2,6 = return-to-center (BossMarble_MakeLava2)
     private int combatSubtype;
 
+    // Hard varies the centre eruptions and the bank releases separately. The
+    // falling fire still gives its full 30-frame warning before doing damage.
+    private static final int HARD_CROSS_SPEED = 0x233;
+    private static final int HARD_QUICK_ERUPTION = 60;
+    private static final int HARD_DELAYED_ERUPTION = 84;
+    private static final int LATE_BANK_DELAY = 18;
+    private static final int FALSE_DROP_DELAY = 32;
+    private boolean hard;
+    private boolean delayedEruption;
+    private boolean falseDropPending;
+    private int releaseAt;
+
     public Sonic1MZBossInstance(ObjectSpawn spawn) {
         super(spawn, "MZ Boss");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        if (!hard && hardBosses(services) && state.hitCount == getInitialHitCount()) {
+            hard = true;
+            state.hitCount = 10;
+        }
     }
 
     @Override
@@ -148,6 +173,7 @@ public class Sonic1MZBossInstance extends AbstractS1EggmanBossInstance
     @Override
     protected void onHitTaken(int remainingHits) {
         faceAnim = Sonic1BossAnimations.ANIM_FACE_HIT;
+        if (hard && remainingHits == 1) falseDropPending = true;
     }
 
     @Override
@@ -200,6 +226,7 @@ public class Sonic1MZBossInstance extends AbstractS1EggmanBossInstance
         // (.generateTimer, :227-231). The last descent frame's byte is the
         // countdown the combat phase starts with.
         lavaDropTimer = services().rng().nextByte();
+        if (hard && state.routineSecondary == STATE_COMBAT) lavaDropTimer = HARD_QUICK_ERUPTION - 1;
     }
 
     // === State 2: COMBAT ===
@@ -230,7 +257,7 @@ public class Sonic1MZBossInstance extends AbstractS1EggmanBossInstance
         int currentY = state.yFixed >> 16;
         if (currentY == ARENA_CENTER_Y) {
             // loc_183E6: At center — start horizontal
-            state.xVel = 0x200;
+            state.xVel = hard ? HARD_CROSS_SPEED : 0x200;
             state.yVel = 0x100;
             // ROM: btst #0,obStatus / bne.s — negate if facing left
             if ((state.renderFlags & 1) == 0) {
@@ -266,7 +293,12 @@ public class Sonic1MZBossInstance extends AbstractS1EggmanBossInstance
         lavaDropTimer--;
         if (lavaDropTimer < 0) {
             spawnLavaBall();
-            lavaDropTimer = randomLavaDelay();
+            if (hard) {
+                delayedEruption = !delayedEruption;
+                lavaDropTimer = (delayedEruption ? HARD_DELAYED_ERUPTION : HARD_QUICK_ERUPTION) - 1;
+            } else {
+                lavaDropTimer = randomLavaDelay();
+            }
         }
 
         // loc_1845C: Boundary check
@@ -327,15 +359,37 @@ public class Sonic1MZBossInstance extends AbstractS1EggmanBossInstance
             // ROM: bchg #0,obStatus — toggle facing direction
             state.renderFlags ^= 1;
 
-            // Spawn BossFire (0x74) at boss position + $18 Y, subtype 1
-            spawnBossFireAtPosition();
+            if (hard) prepareHardBank();
+            else spawnBossFireAtPosition(false);
         }
+
+        if (hard && timer == releaseAt) spawnBossFireAtPosition(false);
 
         // Timer countdown
         timer--;
         if (timer == 0) {
             // ROM: addq.b #2,obSubtype — advance to next movement phase
             combatSubtype += 2;
+        }
+    }
+
+    private void prepareHardBank() {
+        // A travelling flame can still be spreading after the faster crossing.
+        // Cool both it and its stationary trail before marking the other bank.
+        var objects = services().objectManager();
+        if (objects != null) {
+            for (var object : objects.getActiveObjects()) {
+                if (object instanceof Sonic1BossFireInstance fire) fire.cool();
+            }
+        }
+        // The ship has just turned inward. Alternate an immediate warning on
+        // the left bank with a later one on the right.
+        releaseAt = RETURN_WAIT_TIMER - ((state.renderFlags & 1) == 0 ? LATE_BANK_DELAY : 0);
+        if (falseDropPending) {
+            falseDropPending = false;
+            releaseAt = RETURN_WAIT_TIMER - FALSE_DROP_DELAY;
+            services().playSfx(Sonic1Sfx.WARNING.id);
+            spawnBossFireAtPosition(true);
         }
     }
 
@@ -361,7 +415,7 @@ public class Sonic1MZBossInstance extends AbstractS1EggmanBossInstance
      * Spawn BossFire at boss position during return-to-center phase.
      * ROM: BossMarble_MakeLava2 — spawns id_BossFire with subtype 1 at boss pos + $18 Y.
      */
-    private void spawnBossFireAtPosition() {
+    private void spawnBossFireAtPosition(boolean falseDrop) {
         if (services().objectManager() == null) {
             return;
         }
@@ -371,7 +425,8 @@ public class Sonic1MZBossInstance extends AbstractS1EggmanBossInstance
         ObjectSpawn fireSpawn = new ObjectSpawn(
                 fireX, fireY,
                 Sonic1ObjectIds.BOSS_FIRE, 1, 0, false, 0);
-        spawnFreeChild(() -> new Sonic1BossFireInstance(fireSpawn));
+        spawnFreeChild(() -> falseDrop ? Sonic1BossFireInstance.falseDrop(fireSpawn)
+                : new Sonic1BossFireInstance(fireSpawn));
     }
 
     // === State 4: DEFEAT_WAIT ===
@@ -498,13 +553,6 @@ public class Sonic1MZBossInstance extends AbstractS1EggmanBossInstance
     @Override
     protected int getAccessoryMappingFrame() {
         return 4;
-    }
-
-    @Override
-    protected int getAccessoryPaletteOverride() {
-        // BossMarble_TubeMain (_incObj/73, 74 Boss - MZ Main and Fire.asm:501-513)
-        // gives the nozzle Tile_Pal2, the same palette as the hull.
-        return 1;
     }
 
     @Override

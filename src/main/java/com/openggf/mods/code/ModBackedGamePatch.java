@@ -569,7 +569,12 @@ public final class ModBackedGamePatch implements GamePatch {
                 return getDataSelectPresentationProvider();
             }
         };
-        return OwnedModServices.decorate(decorated, plan, faultBoundary);
+        try {
+            return OwnedModServices.decorate(decorated, plan, faultBoundary);
+        } catch (ModFaultBoundary.CallbackAborted failure) {
+            if (plan.ownerModId().equals(failure.owner())) throw failure;
+            throw new com.openggf.game.patch.ModPatchPlanAssembler.InheritedCallbackFailure(failure.owner(), failure);
+        }
     }
 
     private static ModZoneLevelData prepareHostData(PreparedModZone zone) {

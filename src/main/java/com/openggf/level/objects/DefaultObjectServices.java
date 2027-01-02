@@ -454,6 +454,11 @@ public class DefaultObjectServices implements ObjectServices {
     }
 
     @Override
+    public void playStockSfx(GameSound cue, int nativeId) {
+        com.openggf.audio.AudioManagerInternalAccess.playStockSfx(audioManager(), cue, nativeId);
+    }
+
+    @Override
     public void playSfx(GameSound sound) {
         audioManager().playSfx(sound);
     }

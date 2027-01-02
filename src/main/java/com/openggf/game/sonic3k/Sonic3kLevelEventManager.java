@@ -317,6 +317,22 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     }
 
     @Override
+    public boolean belowEncounterEntrance(int centreX, int centreY) {
+        if (currentZone == Sonic3kZoneIds.ZONE_SSZ && currentAct == 0) {
+            // The drop under the collapsing bridge before the second boss. The floor at $42C and the
+            // first and third arenas lie outside it.
+            return centreX >= 0x1400 && centreX < 0x1700 && centreY >= 0x4A0;
+        }
+        if (currentAct != 1) return false;
+        boolean knuckles = getPlayerCharacter() == PlayerCharacter.KNUCKLES;
+        // The cave under the burning jungle's ledge. Knuckles starts on the route below it.
+        if (currentZone == Sonic3kZoneIds.ZONE_AIZ) return !knuckles && centreX < 0xF60 && centreY >= 0x3A0;
+        // The pit below Knuckles' arena.
+        return currentZone == Sonic3kZoneIds.ZONE_MGZ && knuckles
+                && centreX >= 0x3A00 && centreX < 0x3D80 && centreY >= 0x120;
+    }
+
+    @Override
     public void restoreRunwayArt() {
         if (lrzEvents != null && currentZone == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ && currentAct == 0) {
             lrzEvents.restoreMountainPalette();
@@ -329,6 +345,20 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         // layout for the walkway, leaving the first plane for the machine.
         return currentZone == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA && currentAct == 0
                 ? java.util.OptionalInt.of(1) : java.util.OptionalInt.empty();
+    }
+
+    @Override
+    public Wall backgroundOverRunway() {
+        return GameServices.zoneRuntimeState() instanceof
+                com.openggf.game.sonic3k.runtime.SozZoneRuntimeState state
+                && state.actIndex() == 0 && state.backgroundPlaneWindowActive()
+                ? new Wall(Sonic3kZoneFeatureProvider::sozPyramidColumn, Sonic3kZoneFeatureProvider.SOZ_PYRAMID_END) : null;
+    }
+
+    @Override
+    public int fallenPlatformRight() {
+        return com.openggf.game.GameServices.zoneRuntimeState() instanceof
+                com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState state ? state.breakFrontier() : 0;
     }
 
     @Override

@@ -69,7 +69,13 @@ public final class HostedMediaLaunch implements AutoCloseable {
 
     /** Open a fresh module with session-local progress for a non-saving run. */
     public Opened openSession(GameId game, SonicConfigurationService config) throws IOException {
-        return openSession(game, config, MediaCheckProgress.NONE, false);
+        return openSession(game, config, MediaCheckProgress.NONE);
+    }
+
+    /** Keep media verification and progress reporting without attaching a durable save host. */
+    public Opened openSession(GameId game, SonicConfigurationService config, MediaCheckProgress progress)
+            throws IOException {
+        return openSession(game, config, progress, false);
     }
 
     private Opened openSession(GameId game, SonicConfigurationService config, MediaCheckProgress progress,

@@ -16,17 +16,35 @@ public final class SpinDashState {
         return player.getSpindash() || timedChargeFrames(player) != 0;
     }
 
+    /** Includes the standing peel-out charge, which has no rolling pose. */
+    public static boolean chargeUnderWay(AbstractPlayableSprite player) {
+        return player.getSpindash() || player.getMovementManager() instanceof PlayableSpriteMovement movement
+                && movement.timedChargeTimer() != 0;
+    }
+
     /** Clears the rev charge or either timed charge when an object takes control. */
     public static void cancelCharge(AbstractPlayableSprite player) {
         player.setSpindash(false);
         if (player.getMovementManager() instanceof PlayableSpriteMovement movement) {
             movement.cancelTimedCharge();
+            movement.dropDash.cancel();
         }
     }
 
     public static int timedChargeFrames(AbstractPlayableSprite player) {
         return player.getRolling() && player.getMovementManager() instanceof PlayableSpriteMovement movement
                 ? movement.timedChargeTimer() : 0;
+    }
+
+    public static int dropDashProgress(AbstractPlayableSprite player) {
+        return player.getMovementManager() instanceof PlayableSpriteMovement movement
+                ? movement.dropDash.snapshot() : 0;
+    }
+
+    public static void restoreDropDash(AbstractPlayableSprite player, int progress) {
+        if (player.getMovementManager() instanceof PlayableSpriteMovement movement) {
+            movement.dropDash.restore(progress);
+        }
     }
 
     public static boolean releasedTimedDash(AbstractPlayableSprite player) {

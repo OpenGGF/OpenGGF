@@ -1,6 +1,8 @@
 package com.openggf;
 
 import com.openggf.audio.StreamedMusicPort;
+import com.openggf.audio.CreationSoundPort;
+import com.openggf.audio.GameSound;
 import com.openggf.audio.NativeMusicOverridePort;
 import com.openggf.mods.ModMusicResolver;
 import com.openggf.mods.PreparedModMusic;
@@ -29,12 +31,16 @@ public final class SessionExternalContentView implements AutoCloseable {
     /** Builds the root adapter and transfers the prepared PCM lease into this view. */
     public static SessionExternalContentView fromPreparedMusic(PreparedModMusic music,
                                                                String gameCode) {
+        return fromPreparedMusic(music, gameCode, null);
+    }
+
+    static SessionExternalContentView fromPreparedMusic(PreparedModMusic music, String gameCode, String playtestOwner) {
         Objects.requireNonNull(music, "music");
         ModMusicResolver resolver = ModMusicResolver.from(music);
         ModStreamedMusicPort port;
         try {
             port = new ModStreamedMusicPort(music,
-                    new StreamedMusicPlayer(music.outputRate()), gameCode);
+                    new StreamedMusicPlayer(music.outputRate()), gameCode, playtestOwner);
         } catch (RuntimeException error) {
             music.close();
             throw error;
@@ -87,7 +93,7 @@ public final class SessionExternalContentView implements AutoCloseable {
     }
 
     /** Makes ambiguous install-failure ownership safe at the underlying PCM lease. */
-    private static final class CloseOncePort implements NativeMusicOverridePort {
+    private static final class CloseOncePort implements NativeMusicOverridePort, CreationSoundPort {
         private final StreamedMusicPort delegate;
         private final AtomicBoolean closed = new AtomicBoolean();
         private CloseOncePort(StreamedMusicPort delegate) { this.delegate = delegate; }
@@ -102,6 +108,10 @@ public final class SessionExternalContentView implements AutoCloseable {
         @Override public void playStockOverride(int id) { delegate.playStockOverride(id); }
         @Override public boolean hasTrack(TrackRef track) { return delegate.hasTrack(track); }
         @Override public void playTrack(TrackRef track) { delegate.playTrack(track); }
+        @Override public Optional<SfxRef> stockSfx(GameSound sound) { return delegate.stockSfx(sound); }
+        @Override public SfxRef creationSound(String spriteId, Moment moment) {
+            return CreationSoundPort.find(delegate, spriteId, moment);
+        }
         @Override public boolean hasSfx(SfxRef sfx) { return delegate.hasSfx(sfx); }
         @Override public Optional<SfxPcm> sfxPcm(SfxRef sfx) { return delegate.sfxPcm(sfx); }
         @Override public OneShot openSfx(SfxRef sfx) { return delegate.openSfx(sfx); }

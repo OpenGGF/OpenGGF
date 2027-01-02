@@ -548,7 +548,10 @@ public final class LevelFrameStep {
                         com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class)
                 : null;
         var primary = deathDisplay != null && spriteManager != null ? spriteManager.getMainPlayable() : null;
-        boolean displayOnlyDynamicSlots = primary != null && deathDisplay.activeBeforePlayer(primary);
+        var coop = phase == PlcLifecyclePhase.ORDINARY_LEVEL
+                ? com.openggf.game.coop.CoopRoster.from(levelManager.getWorldSession()) : null;
+        boolean displayOnlyDynamicSlots = primary != null && (coop == null || coop.wipe())
+                && deathDisplay.activeBeforePlayer(primary);
         if (!raceObjectsFrozen) {
             levelManager.prepareTouchResponseSnapshots();
             // Load_Sprites precedes the entire Process_Sprites pass, including
@@ -612,6 +615,7 @@ public final class LevelFrameStep {
 
         // Level_MainLoop .NotPaused (Level/Main.asm:397-406) branches to
         // LevelStart when the demo tape ends, after objects and before scroll.
+        if (coop != null && !objectsFrozen && runsLevelScrollAndEvents) coop.afterObjects(levelManager, camera);
         if (GameLoopLevelDemo.endsAfterObjects(context.gameModule())) {
             if (phase == PlcLifecyclePhase.ORDINARY_LEVEL)
                 com.openggf.game.session.WorldSessionPolicyAccess.afterNativeTick(context);

@@ -367,6 +367,10 @@ a gap or another solid storey. Zero keeps the whole column. On a moving
 platform the strip takes only the deck so its sky scrolls independently.
 
 The engine retires arena objects and suppresses placed rings on the strip.
+The terrain, objects and rings in view stay in the picture until they have
+scrolled away. They are only scenery from then on: the strip already supplies the
+floor, and the next act's background waits for them to leave. Explosions
+finish their animation.
 The strip opens the horizontal camera bounds, including an active `RunArea` fence. Choose `wrapCameraX` so that the
 whole viewport fits and subtracting one repeat stays inside the strip. The engine
 shifts the team and its position history with the camera and keeps the outgoing

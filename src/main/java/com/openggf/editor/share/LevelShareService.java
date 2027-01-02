@@ -384,11 +384,17 @@ public final class LevelShareService {
             }
             updatedArt.put(art.getKey(), placedRel);
         }
+        Map<String, String> updatedSounds = new LinkedHashMap<>();
+        for (var clip : document.media().effectClips(actNumber)) {
+            String placed = stageRemixAsset(assetRoot, clip.path(), actNumber, extras, limits);
+            if (!placed.equals(clip.path())) rewritten = true;
+            for (var target : clip.targets()) updatedSounds.put(target.cue(), placed);
+        }
         if (!rewritten) {
             return document;
         }
         EditorProjectDocument copy = document.duplicate(document.metadata());
-        copy.setMedia(new EditorProjectMedia(updatedTracks, updatedArt));
+        copy.setMedia(new EditorProjectMedia(updatedTracks, updatedArt, updatedSounds));
         return copy;
     }
 
@@ -404,7 +410,7 @@ public final class LevelShareService {
         if (size > limits.maxAssetBytes()) {
             throw new IOException(EditorCampaignExportService.formatSizeExceeded(relativePath, size, limits.maxAssetBytes()));
         }
-        byte[] bytes = Files.readAllBytes(resolved);
+        byte[] bytes = EditorCampaignResources.read(assetRoot, normalized, limits.maxAssetBytes(), "media");
 
         String candidateRel = normalized;
         byte[] existing = extras.get(REMIX_PREFIX + candidateRel);

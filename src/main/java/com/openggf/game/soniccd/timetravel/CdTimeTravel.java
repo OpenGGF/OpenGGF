@@ -6,6 +6,8 @@ import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdZone;
 
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -85,7 +87,7 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
     public record Snapshot(CdTimeZone timeZone, boolean warping, int warpDirection, int warpTimer,
                            boolean starsActive, CdWarpRequest pendingWarp, boolean warpReady,
                            boolean goodFuture, int goodFutureFlags, int goodFutures, boolean projectorDestroyed, boolean amyCaptured,
-                           CdStagePayload loadedPayload, Entry nextEntry) { }
+                           CdStagePayload loadedPayload, Entry nextEntry, int driverSeat) { }
 
     private final BooleanSupplier timeAttackMode;
     private final IntSupplier timeStones;
@@ -102,6 +104,7 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
     private CdTimeZone timeZone = CdTimeZone.PRESENT;
     private boolean warping;
     private int warpDirection;
+    private int driverSeat = -1;
     private int warpTimer;
     private boolean starsActive;
     private CdWarpRequest pendingWarp;
@@ -207,6 +210,7 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
         warping = false;
         // .ClearCamera covers timeWarpDir and timeWarpTimer (Level/Main.asm:209-216; _Definitions.inc:301-303).
         warpDirection = 0;
+        driverSeat = -1;
         warpTimer = 0;
         // move.b d0,timeWarp; move.b d0,spawnMode; move.w d0,levelRestart (Level/Main.asm:297-301).
         starsActive = false;
@@ -231,6 +235,12 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
      * post, and the matching voice clip (Monitor and Time Post/Main.asm:162-170).
      */
     public void touchTimePost(boolean past) {
+        touchTimePost(past, -1);
+    }
+
+    public void touchTimePost(boolean past, int seat) {
+        if (seat >= 0 && warpTimer > 0 && driverSeat >= 0 && seat != driverSeat) return;
+        driverSeat = seat;
         warpDirection = past ? -1 : 1;
         sounds.add(past ? Sound.PAST_VOICE : Sound.FUTURE_VOICE);
     }
@@ -242,6 +252,15 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
     public void vIntTick(boolean playerCharging) {
         if (playerCharging || warpTimer == 0) return;
         warpTimer = (warpTimer + 1) & 0xFFFF;
+    }
+
+    /** The seat is stable across rewind, unlike a sprite reference. */
+    public AbstractPlayableSprite driver(AbstractPlayableSprite player) {
+        var level = player == null ? null : player.currentLevelManagerIfAvailable();
+        var party = level == null ? null : com.openggf.game.coop.CoopRoster.from(level.getWorldSession());
+        if (party == null || party.members().isEmpty()) return player;
+        int seat = driverSeat < 0 ? party.pilot() : driverSeat;
+        return party.members().get(seat);
     }
 
     /** {@code move.w #1,timeWarpTimer.w} (Sonic/Main.asm:597-600). */
@@ -267,6 +286,7 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
     public void stopTimeWarp() {
         warpTimer = 0;
         warpDirection = 0;
+        driverSeat = -1;
         starsActive = false;
     }
 
@@ -287,8 +307,14 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
         pendingWarp = request;
     }
 
+    /** A committed party warp must finish even if a ride or departure takes the driver out of physics. */
+    public void finishPartyWarp() {
+        if (!warpReady && pendingWarp != null && warpTimer >= CdTimeWarp.RESTART) requestRestart();
+    }
+
     /** {@code move.b #1,levelRestart; bra.w FadeOutMusic} at 230 (Sonic/Main.asm:602-605). */
     void requestRestart() {
+        if (warpReady) return;
         warpReady = true;
         sounds.add(Sound.FADE_OUT_MUSIC);
     }
@@ -355,7 +381,7 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
     @Override
     public Snapshot capture() {
         return new Snapshot(timeZone, warping, warpDirection, warpTimer, starsActive, pendingWarp, warpReady,
-                goodFuture, goodFutureFlags, goodFutures, projectorDestroyed, amyCaptured, loadedPayload, nextEntry);
+                goodFuture, goodFutureFlags, goodFutures, projectorDestroyed, amyCaptured, loadedPayload, nextEntry, driverSeat);
     }
 
     @Override
@@ -364,6 +390,7 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
         warping = s.warping();
         warpDirection = s.warpDirection();
         warpTimer = s.warpTimer();
+        driverSeat = s.driverSeat();
         starsActive = s.starsActive();
         pendingWarp = s.pendingWarp();
         warpReady = s.warpReady();
@@ -379,6 +406,6 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
 
     @Override
     public void resetForMissingSnapshot() {
-        restore(new Snapshot(CdTimeZone.PRESENT, false, 0, 0, false, null, false, false, 0, 0, false, false, null, null));
+        restore(new Snapshot(CdTimeZone.PRESENT, false, 0, 0, false, null, false, false, 0, 0, false, false, null, null, -1));
     }
 }

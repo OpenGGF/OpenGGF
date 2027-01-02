@@ -28,7 +28,7 @@ import java.util.List;
  * {@code Obj_NormalExpControl} ({@code Child6_MakeNormalExplosion}, sonic3k.asm:176986).
  */
 public final class HpzKnucklesCeilingExplosionObjectInstance extends AbstractObjectInstance
-        implements RewindRecreatable {
+        implements RewindRecreatable, com.openggf.game.internal.HostedEncounterEntry.Burst {
     /** {@code byte_652DE}. */
     private static final int[] OFFSETS = {
             -0x10, -0x58, -0x18, -0x30, -8, -0x10, -0x10, -0x70,
@@ -126,6 +126,8 @@ public final class HpzKnucklesCeilingExplosionObjectInstance extends AbstractObj
         updateDynamicSpawn(x, y);
     }
 
+    @Override public boolean burning() { return phase == 2; }
+    @Override public void rebaseWorldX(int delta) { moveTo(x + delta, y); }
     @Override public int getX() { return x; }
     @Override public int getY() { return y; }
     @Override public boolean isHighPriority() { return true; }

@@ -137,18 +137,20 @@ public final class ObjBouncePlatform extends WwzObject implements ReevaluatingSo
         try {
             int saved = player.getYSpeed();                            // move.w oYVel(a1),oBPftmYVel(a0)
             if (player.isOnObject() && !player.getAir()) player.setYSpeed((short) 0);
-            if (!solidObject(Entry.SOLID)) {
-                player.setYSpeed((short) saved);                       // move.w oBPftmYVel(a0),oYVel(a1)
-                return;
-            }
-            if (player.getDead()) {                                    // cmpi.b #6,oRoutine(a1) / bcc.s .StopYVel
-                player.setYSpeed((short) 0);
-                return;
-            }
-            NativePositionOps.writeYPosPreserveSubpixel(player, y);    // move.l oY(a0),oY(a1)
-            player.setSubpixelRaw(player.getXSubpixelRaw(), ySub);
-            NativePositionOps.addYPosPreserveSubpixel(player, -(player.getYRadius() + 0x10));
-            player.setYSpeed((short) (yVel < 0 ? yVel : 0));           // tst.w oYVel(a0) / bge.s .StopYVel
+            forEachSolidPlayer(solidContacts(Entry.SOLID), player, (rider, contact) -> {
+                if (!contact) {
+                    if (rider == player) player.setYSpeed((short) saved);  // move.w oBPftmYVel(a0),oYVel(a1)
+                    return;
+                }
+                if (rider.getDead()) {                                    // cmpi.b #6,oRoutine(a1) / bcc.s .StopYVel
+                    rider.setYSpeed((short) 0);
+                    return;
+                }
+                NativePositionOps.writeYPosPreserveSubpixel(rider, y);    // move.l oY(a0),oY(a1)
+                rider.setSubpixelRaw(rider.getXSubpixelRaw(), ySub);
+                NativePositionOps.addYPosPreserveSubpixel(rider, -(rider.getYRadius() + 0x10));
+                rider.setYSpeed((short) (yVel < 0 ? yVel : 0));           // tst.w oYVel(a0) / bge.s .StopYVel
+            });
         } finally {
             yRadius -= radiusGrowth;
         }

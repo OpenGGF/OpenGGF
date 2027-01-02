@@ -8,6 +8,7 @@ import com.openggf.game.rewind.GenericFieldCapturer;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.sprites.Sprite;
 import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 
 import java.util.List;
 
@@ -75,7 +76,8 @@ public abstract class AbstractMonitorObjectInstance extends AbstractObjectInstan
      * after setting the monitor to broken state.
      *
      * @param originY the Y position (pixels) from which the icon rises
-     * @param player  the player who broke the monitor (receives the power-up)
+     * @param player  the player who broke the monitor (receives the power-up, unless a Heroes
+     *                mode switch hands the leader role on before the icon reaches its apex)
      */
     protected void startIconRise(int originY, PlayableEntity player) {
         iconActive = true;
@@ -133,7 +135,10 @@ public abstract class AbstractMonitorObjectInstance extends AbstractObjectInstan
             iconWaitFrames = ICON_WAIT_FRAMES;
             // A held script supplies a private contact actor. Its inventory
             // and silent audio backend are never the recipient of the item.
-            applyPowerup(tryServices() instanceof PlatformServices room ? room.recipient : effectTarget);
+            ObjectServices ctx = tryServices();
+            PlayableEntity breaker = ctx instanceof PlatformServices room ? room.recipient : effectTarget;
+            applyPowerup(ctx == null ? breaker
+                    : SpriteManagerInternalAccess.itemRecipient(ctx.spriteManager(), breaker));
             effectApplied = true;
             effectTarget = null;
             return;
@@ -169,7 +174,8 @@ public abstract class AbstractMonitorObjectInstance extends AbstractObjectInstan
      * Apply the game-specific power-up effect to the player.
      * Called exactly once when the icon reaches its apex.
      *
-     * @param player the player who broke the monitor
+     * @param player the recipient: the player who broke the monitor, or the current leader when
+     *               Heroes mode has made that player a follower since
      */
     protected abstract void applyPowerup(PlayableEntity player);
 

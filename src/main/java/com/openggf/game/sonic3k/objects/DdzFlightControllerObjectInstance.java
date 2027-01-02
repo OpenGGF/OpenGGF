@@ -149,7 +149,9 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
      * followers, never additional independent physics or collision owners. */
     private void flyFormation(AbstractPlayableSprite leader) {
         int wing = 0;
+        var coop = com.openggf.game.coop.CoopRoster.from(services().worldSession());
         for (var member : services().spriteManager().getRegisteredSidekicks()) {
+            if (coop != null && coop.returning(member)) continue;
             ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(member));
             member.setHidden(false);
             member.setHighPriority(true);
@@ -278,7 +280,10 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
         routine = 4;
         // move.b #$81,object_control / anim $1F / Max_speed... / invincibility / sfx_Whistle.
         transform(player);
-        for (var member : services().spriteManager().getRegisteredSidekicks()) transform(member);
+        var coop = com.openggf.game.coop.CoopRoster.from(services().worldSession());
+        for (var member : services().spriteManager().getRegisteredSidekicks()) {
+            if (coop == null || !coop.returning(member)) transform(member);
+        }
         if (player.getSuperStateController() == null || !player.getSuperStateController().isSuper()) {
             // Engine extension for donor characters without an S3K powered form: the ROM only reaches
             // here with Sonic, whose SuperHyper_PalCycle clears object_control after Palette_timer $F

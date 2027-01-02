@@ -1,5 +1,6 @@
 package com.openggf.editor.share;
 
+import com.openggf.game.GamePoses;
 import com.openggf.i18n.LocaleView;
 import com.openggf.i18n.UiMessages;
 
@@ -89,6 +90,7 @@ public final class ShareUserMessages {
             return messages.text("share.error.unexpected");
         }
         for (Throwable cur = failure; cur != null; cur = cur.getCause()) {
+            if (cur instanceof GamePoses.Unavailable pose) return poseMessage(pose, messages);
             if (cur instanceof LocalizableFailure localizable) {
                 return localizable.userMessage(messages);
             }
@@ -103,6 +105,23 @@ public final class ShareUserMessages {
             }
         }
         return messages.text("share.error.unexpected");
+    }
+
+    private static String poseMessage(GamePoses.Unavailable error, LocaleView messages) {
+        return switch (error.reason()) {
+            case GAME -> messages.text("editor.pose.game", java.util.Map.of(
+                    "game", LevelShareCheck.localizedGameName(error.expected(), messages)));
+            case SOURCE -> messages.text("editor.pose.unavailable");
+            case CHANGED -> messages.text("editor.pose.changed");
+        };
+    }
+
+    /** Look through a failed level launch without exposing exception text or untrusted file data. */
+    public static String poseMessage(Throwable failure, String fallback) {
+        for (Throwable cur = failure; cur != null; cur = cur.getCause()) {
+            if (cur instanceof GamePoses.Unavailable pose) return poseMessage(pose, UiMessages.current());
+        }
+        return fallback;
     }
 
     private static boolean isDiskFull(IOException io) {

@@ -53,6 +53,9 @@ public final class LrzEndBossChild extends AbstractObjectInstance
             }
             case 0x79C1C -> {
                 follow(true); animation.mappingFrame=boss().hitPending()?0x10:boss().defeated()?0x11:0xF;
+                // The pilot turns early. Leave the body, cockpit position
+                // and any airborne mines on their original side.
+                if (boss().signallingSideChange()) flipped = !flipped;
                 if(boss().childrenReleased()) { pendingDelete=true; hidden=true; }
             }
             case 0x79B96 -> {

@@ -44,6 +44,16 @@ public final class DezFinalBossController extends DezFinalBossSprite
     private int savedY;
     /** _unkFA82 is consumed only by this root; each hand writes one byte. */
     private int destroyedHands;
+    private boolean chargeFeint;
+
+    /** The core can be hit before or after a beam is allocated for this opening. */
+    void queueChargeFeint() { chargeFeint = true; }
+
+    boolean takeChargeFeint() {
+        if (!chargeFeint) return false;
+        chargeFeint = false;
+        return true;
+    }
 
     public DezFinalBossController(ObjectSpawn spawn) { super(spawn,"DEZFinalBossController"); codePointer=0x7FD68; }
     public DezFinalBossController() { this(new ObjectSpawn(0x3C0,0xF8,0,0,0,false,0)); }

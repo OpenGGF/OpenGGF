@@ -12637,6 +12637,1062 @@
       "reviewed": false
     }
   },
+  "workshop.title": "ห้องสร้างตัวละคร",
+  "workshop.player": "ผู้เล่น {number}",
+  "workshop.library": "ตัวละครของฉัน",
+  "workshop.name": "ชื่อตัวละคร",
+  "workshop.moves": "ท่าของ",
+  "workshop.reset": "คืนค่า",
+  "workshop.red": "แดง",
+  "workshop.green": "เขียว",
+  "workshop.blue": "น้ำเงิน",
+  "workshop.save": "บันทึก",
+  "workshop.play": "เล่น",
+  "workshop.move": "เลื่อน",
+  "workshop.adjust": "ปรับ",
+  "workshop.select": "เลือก",
+  "workshop.saved": "บันทึกในเครื่องแล้ว",
+  "workshop.play_unsaved": "เล่นโดยไม่บันทึกการเปลี่ยนแปลงไหม",
+  "workshop.discard": "ทิ้งการเปลี่ยนแปลงที่ยังไม่ได้บันทึกไหม",
+  "workshop.leave": "ออก",
+  "workshop.cancel": "ยกเลิก",
+  "workshop.replace": "แทนที่",
+  "workshop.new": "ตัวละครใหม่",
+  "workshop.import": "นำเข้าไฟล์",
+  "workshop.choose_file": "เลือกไฟล์ .ogfoc",
+  "workshop.entry": "{name}   ·   {moves}",
+  "workshop.rename": "เปลี่ยนชื่อ",
+  "workshop.copy": "สร้างสำเนา",
+  "workshop.export": "ส่งออกไฟล์",
+  "workshop.choose_folder": "เลือกโฟลเดอร์เก็บสำเนา",
+  "workshop.exported": "ส่งออกไฟล์ .ogfoc ใหม่แล้ว",
+  "workshop.imported": "บันทึกสำเนาส่วนตัวแล้ว",
+  "workshop.delete": "ลบ",
+  "workshop.delete_prompt": "ลบตัวละครนี้ไหม",
+  "workshop.invalid_name": "ตั้งชื่อให้สั้นและมองเห็นได้",
+  "workshop.file_error": "ใช้ไฟล์หรือโฟลเดอร์นี้ไม่ได้",
+  "workshop.unreadable": "อ่านตัวละครบางตัวไม่ได้",
+  "workshop.packs": "แพ็กไม่ครบ ใช้ชิ้นส่วนที่มีอยู่",
+  "workshop.parts": "ชิ้นส่วนไม่ครบ ใช้ชิ้นส่วนเริ่มต้น",
+  "workshop.fur_group": "ขน · ทุกเฉด",
+  "workshop.eyes": "ตาและเส้นขอบ",
+  "workshop.fur_dark": "เงาขน",
+  "workshop.fur": "ขน",
+  "workshop.fur_light": "ขนสีอ่อน",
+  "workshop.fur_shine": "ประกายขน",
+  "workshop.white": "ถุงมือและตา",
+  "workshop.glove_light": "ถุงมือสีอ่อน",
+  "workshop.glove_mid": "ถุงมือ",
+  "workshop.glove_dark": "ถุงมือสีเข้ม",
+  "workshop.skin": "ผิว",
+  "workshop.skin_dark": "เงาผิว",
+  "workshop.shoe": "รองเท้า",
+  "workshop.shoe_dark": "รองเท้าและเงา",
+  "workshop.buckle": "หัวเข็มขัดสีอ่อน",
+  "workshop.buckle_dark": "หัวเข็มขัด",
+  "workshop.roll": "ประกายตอนกลิ้ง",
+  "workshop.tail_white": "ถุงมือและปลาย",
+  "workshop.unused": "ไม่ได้ใช้",
+  "workshop.fur_trim": "ขนและขอบ",
+  "workshop.outfit": "ชิ้นส่วน",
+  "workshop.colours": "สี",
+  "workshop.original": "ดั้งเดิม",
+  "workshop.head": "หัว",
+  "workshop.body": "ตัว",
+  "workshop.neck": "คอ",
+  "workshop.footwear": "รองเท้า",
+  "workshop.comet": "ดาวหาง",
+  "workshop.lynx": "ลิงซ์",
+  "workshop.rook": "ป้อม",
+  "workshop.scarf": "ผ้าพันคอ",
+  "workshop.jacket": "เสื้อแจ็กเก็ต",
+  "workshop.game": "เลือกเกม",
+  "workshop.needs_knuckles": "นัคเคิลส์ต้องใช้ Sonic 3 & Knuckles",
+  "workshop.needs_tails": "เทลส์ต้องใช้ Sonic 2 หรือ Sonic 3 & Knuckles",
+  "workshop.shoe_trim": "ขอบเขียว",
+  "workshop.stock_look": "ใช้รูปลักษณ์เดิมกับ {players}",
+  "hub.action.coop": "เล่นด้วยกัน",
+  "coop.title": "เล่นด้วยกัน",
+  "coop.summary": "เล่นด้วยกันบนจอเดียว",
+  "coop.join": "กดปุ่มเพื่อเข้าร่วม",
+  "coop.project.changed": "ด่านเปลี่ยนไป เปิดเล่นด้วยกันอีกครั้ง",
+  "coop.project.unreadable": "เปิดและบันทึกด่านในตัวแก้ไข",
+  "coop.project.team": "ลบทีมที่กำหนดไว้ในตัวแก้ไข",
+  "coop.project.media": "เลือกด่านที่ไม่ใช้สื่อภายนอก",
+  "coop.project.scene": "ฉาก Stageplay ต้องเล่นคนเดียว",
+  "coop.project.room": "เพิ่มที่ว่างหลังจุดเริ่ม",
+  "coop.project.ground": "วางพื้นใต้ผู้เล่นทุกคน",
+  "coop.project.load": "ตรวจด่านและไฟล์เกม",
+  "coop.ready": "พร้อม",
+  "coop.choose": "เลือก",
+  "coop.play": "เพื่อเล่น",
+  "coop.wait": "ต้องมีผู้เล่นอย่างน้อยสองคน",
+  "coop.pick.title": "P1   ด่านเริ่มต้น",
+  "coop.pick.mine": "ด่านของฉัน",
+  "coop.pick.level": "ด่าน",
+  "coop.pick.act": "แอ็กต์",
+  "coop.pick.zone": "โซน",
+  "coop.pick.choose": "เลือก",
+  "coop.pick.help": "เลือกโซนแล้วกดซ้ายหรือขวาเพื่อเปลี่ยนแอ็กต์",
+  "coop.pick.local": "เล่นด่านที่บันทึกไว้หนึ่งด่านแล้วกลับมาที่นี่เมื่อถึงเส้นชัย",
+  "coop.camera": "กล้อง",
+  "coop.pace": "ตามคนนำ",
+  "coop.p1": "ตามผู้เล่น 1",
+  "coop.pad": "จอย",
+  "coop.note": "ไม่มีการบันทึก ด่านพิเศษ หรือด่านโบนัส",
+  "coop.sonic": "โซนิค",
+  "coop.tails": "เทลส์",
+  "coop.knuckles": "นัคเคิลส์",
+  "coop.character": "ตัวละคร",
+  "coop.back": "กลับ",
+  "coop.confirm": "เข้าร่วม / พร้อม",
+  "coop.paused": "พักเล่นร่วมกัน",
+  "coop.lost": "จอยหลุด",
+  "coop.connect": "เชื่อมต่ออีกครั้งแล้วกด Start",
+  "coop.resume": "เล่นต่อ",
+  "coop.end": "จบเกม",
+  "coop.drop.any": "ผู้เล่นคนใดก็ยืนยันได้",
+  "coop.drop.only": "ต้องยืนยัน",
+  "coop.wait.hit": "ตี!",
+  "coop.wait.ride": "โดยสาร",
+  "coop.wait.hurt": "เจ็บ",
+  "coop.wait.unsafe": "อันตราย",
+  "coop.drop": "นำผู้เล่นออก",
+  "coop.rejoin": "เชื่อมต่อใหม่",
+  "coop.press": "กด",
+  "coop.choosing": "ยังเลือกอยู่",
+  "coop.stay": "เมื่อแยกกัน ให้ผู้เล่น 1 อยู่ในจอเสมอ",
+  "coop.lead": "ตามผู้เล่นที่นำหน้ากลุ่ม",
+  "coop.controls": "ขึ้น / ลง   กด Start เลือก",
+  "coop.handoff": "ผู้เล่นคนถัดไปนำ",
+  "coop.arrows": "ปุ่มลูกศร",
+  "workshop.play_solo": "เล่นคนเดียว",
+  "workshop.edit": "แก้ไขตัวละคร",
+  "workshop.saved_coop": "บันทึกแล้ว เลือกได้ในโหมดเล่นร่วมกัน",
+  "@workshop.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "efae11bc6dbfe1578b919d86a915aa3207fc26616462685e306e11fe20c81f6c",
+      "reviewed": false
+    }
+  },
+  "@workshop.player": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e056efdcada8020a264cbe3d67c2e49c56ebddfc8e42025b6660259cad9d2169",
+      "reviewed": false
+    }
+  },
+  "@workshop.library": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "53facbce5fbff0bd89185e16ce4278dabcad6f572baa2c67242a508a7a13fa03",
+      "reviewed": false
+    }
+  },
+  "@workshop.name": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d1285208b3758c0f55fca7f4e190999c366abc85e57918ba89fc482511401fc2",
+      "reviewed": false
+    }
+  },
+  "@workshop.moves": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6110048ab336c02a4428891981dfb9c9d2e985f85c102bb855cc0f2b703dfd51",
+      "reviewed": false
+    }
+  },
+  "@workshop.reset": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3edb3b18972e24903bfb6efac29ffe3ce4b5694ad6dab31fe93f7b302969eb46",
+      "reviewed": false
+    }
+  },
+  "@workshop.red": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3b60e6711b2b5dfc40ceeb52c55d67c71d1aa571c39de6371ceddba8726a4295",
+      "reviewed": false
+    }
+  },
+  "@workshop.green": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fc83a632ef9584b3ae4ab16e2cfd11853a2ae253fe9facb9d5fa412c63d7785a",
+      "reviewed": false
+    }
+  },
+  "@workshop.blue": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "af85cf946f01aeccf8a82b61b5069ed3535471f70aaedceb42c3e10ac94308bd",
+      "reviewed": false
+    }
+  },
+  "@workshop.save": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "dea94b23e47fbee5b958403f15817d671df86e847fe186e47275f6cd9a492b95",
+      "reviewed": false
+    }
+  },
+  "@workshop.play": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "75859ec143d54a9d6c6375dde07747bcbe97f7589b2017e563c7f9134227227b",
+      "reviewed": false
+    }
+  },
+  "@workshop.move": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6b68f07c0905f20e95b186660c66d6934457eaeba85a3e65bbb4777d561ace4b",
+      "reviewed": false
+    }
+  },
+  "@workshop.adjust": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "831fb3333f93a34b2c9cf194cd43b558d1d2bab45ae12c73fff8a03a9e24db1b",
+      "reviewed": false
+    }
+  },
+  "@workshop.select": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "283991f15dd158f54cf261c978cb955a30e6b0b0130ad877104d29b507daf568",
+      "reviewed": false
+    }
+  },
+  "@workshop.saved": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4c0fa03789d8579ba1f8d94b30626ca3985f4b6c4ce9bc22f7a56967324c320c",
+      "reviewed": false
+    }
+  },
+  "@workshop.play_unsaved": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b7c3107b178e614e56deac511d9899966733f0901cf5c04be0cdcbca9d585f13",
+      "reviewed": false
+    }
+  },
+  "@workshop.discard": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d7c5a11fd02d3c8d9ea4a807b300a9ea3baf7cd242a9212ebc4d78333014abe7",
+      "reviewed": false
+    }
+  },
+  "@workshop.leave": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6096a8f1b11e5e44d7621121421ddcb077ea64918ab27f5a06be4c3636c08dab",
+      "reviewed": false
+    }
+  },
+  "@workshop.cancel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "85911022854c8ad6a3f6ebbd7b37e9df249e993f5587981ae53cad9863cc7fd7",
+      "reviewed": false
+    }
+  },
+  "@workshop.replace": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c3039038b2ef94fbbd0a357bcd8fefdb066632a02a72d3fe774e61259de1a536",
+      "reviewed": false
+    }
+  },
+  "@workshop.new": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5cabd7da4acae2563e19c00ab44d0a7605aaf385542315ddd10662b2cd4729ed",
+      "reviewed": false
+    }
+  },
+  "@workshop.import": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1003bad16799f793be36fa8ff217d3d001315ba33a3434a99e457cf7e1a4a0e6",
+      "reviewed": false
+    }
+  },
+  "@workshop.choose_file": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e63dbfe2eb569ecf50498ca66b2b574c477474fde071ac7bba2e3bee02cbd65d",
+      "reviewed": false
+    }
+  },
+  "@workshop.entry": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1d5fdb56130b55230d96961e123a4aae0020f0500210b162af8b63c5f885ee45",
+      "reviewed": false
+    }
+  },
+  "@workshop.rename": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "43f35060a0fff081235e0759182d2c3fcc37635a45d5b9f0562599945aa8edb8",
+      "reviewed": false
+    }
+  },
+  "@workshop.copy": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "38c538fc297b9266a0685afdc6359fd8c302aceec5a9cb9a6aae89256bc2a669",
+      "reviewed": false
+    }
+  },
+  "@workshop.export": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5bc3dd3b262e6f3939ecdc4edc4461060d08fff7fb296ca11a84959c6fdbaa5c",
+      "reviewed": false
+    }
+  },
+  "@workshop.choose_folder": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "874fa8a4db3835964173d26a4db1e655285b29dad3cfcb63fd8127235359af7d",
+      "reviewed": false
+    }
+  },
+  "@workshop.exported": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e258e946c48e17c4597e03b7b5deb63b6c19d8e77e963c68eca230462ab7c0a1",
+      "reviewed": false
+    }
+  },
+  "@workshop.imported": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "52f6374104820290e763a6f2ea31dc622c1413ee01c76a26a3c7431d49e61897",
+      "reviewed": false
+    }
+  },
+  "@workshop.delete": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "205b72b74bbae4936e41ebffea576137eb19d9728c1b07f53f98c735a2c2174f",
+      "reviewed": false
+    }
+  },
+  "@workshop.delete_prompt": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a6c81bc6ffdd58f80c7a7fbca6e42b6034854f20560037b0ecffa2680bf3bcc2",
+      "reviewed": false
+    }
+  },
+  "@workshop.invalid_name": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "88eef68d9a47571fc8f6e6815add1a5de36a442007b4637bebd4f5e4e38b6bc3",
+      "reviewed": false
+    }
+  },
+  "@workshop.file_error": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7665ae3d4dcd4bab7abc0c236f9aa13bf953a8019de553488dbc81d86f71c0a1",
+      "reviewed": false
+    }
+  },
+  "@workshop.unreadable": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d435ea3940bdca785f7e9d4210b3a20e04cc571d5a021e4a73acb27b3f64713c",
+      "reviewed": false
+    }
+  },
+  "@workshop.packs": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b8ff2b0910bf7288b8865022097d69a29d87c367e446c72ffa5759c07c832ac7",
+      "reviewed": false
+    }
+  },
+  "@workshop.parts": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c859a6927218deefe37266b12623c3450238820fe6d032ab563cd3b2b6927557",
+      "reviewed": false
+    }
+  },
+  "@workshop.fur_group": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "db8da5ac84fb8acf7edd040aecab147be47b9d71f3a62b92f8c8cb66e7d408d4",
+      "reviewed": false
+    }
+  },
+  "@workshop.eyes": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "91e94e7d62fdba1c87a9d84f6cc967faaccbc9527d80703498b0e66b7e448163",
+      "reviewed": false
+    }
+  },
+  "@workshop.fur_dark": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "17949b1ab7a346b77b73d1ef76600cb159d2d6b1af176c23b33e1e4bfb274aea",
+      "reviewed": false
+    }
+  },
+  "@workshop.fur": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1550e39869a174ce119ee4bfbb229b8db36ac4b6d669ee4b5cda99cdb58f61bf",
+      "reviewed": false
+    }
+  },
+  "@workshop.fur_light": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d344417463c2d9675ea0a7935cc788ab6c137eabe142241b8e66d272126f696",
+      "reviewed": false
+    }
+  },
+  "@workshop.fur_shine": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "27a2c5b7a008465eae3e0bdbad273d19be217a876131780054d646c098690c03",
+      "reviewed": false
+    }
+  },
+  "@workshop.white": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f6cb82983e75abcd88bf42898420ad80b24cbca965c03542723ffea717048f7b",
+      "reviewed": false
+    }
+  },
+  "@workshop.glove_light": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f3ecde124263cf2fbe26b1dd04e146c085d7e27e7853b7a52f751d08d93274cc",
+      "reviewed": false
+    }
+  },
+  "@workshop.glove_mid": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c74b962d500ad8bbd158e72a8975e9c5585e78a10897572a2b929121d69bf228",
+      "reviewed": false
+    }
+  },
+  "@workshop.glove_dark": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "07bb8af59665522cd9778daff33195fb34cb5ee2de2a5f27c3e4bdbdc633784f",
+      "reviewed": false
+    }
+  },
+  "@workshop.skin": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b9ecf3291825c0a5eda161329ef34489972356f079d9c693b2c2050a21e77638",
+      "reviewed": false
+    }
+  },
+  "@workshop.skin_dark": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e6159065ac0c410b72b421ae27d4e5a238a3333c11588cac21a7a9fce7b4710f",
+      "reviewed": false
+    }
+  },
+  "@workshop.shoe": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8db74475c05781607a6150ed7c7298badce760cf7b80c70d411f7b6c2fc9195b",
+      "reviewed": false
+    }
+  },
+  "@workshop.shoe_dark": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "453bdd5c333f3369b45cd35c9e7d109cfceb791caae1e9f74c22df4d9f44ded9",
+      "reviewed": false
+    }
+  },
+  "@workshop.buckle": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ba8afcf952310ca4b1f11fa9949863a55d3c913924ea0c99875f5111b315f8b3",
+      "reviewed": false
+    }
+  },
+  "@workshop.buckle_dark": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d9fc7449e8a30ccfdf9baacca4ec3c5cd53c1cdb4afe86c8a39a05bb8c8a60c9",
+      "reviewed": false
+    }
+  },
+  "@workshop.roll": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fba6587d90536120c778606bd7c720173201996321f4e7da9a2fb7c942c819c1",
+      "reviewed": false
+    }
+  },
+  "@workshop.tail_white": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9758b4738dd1822d9f4c3e15ec5b1c37b1c2a87a054102852f54cbdf65503006",
+      "reviewed": false
+    }
+  },
+  "@workshop.unused": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5cb08ad5e23f7ab44bf6598cdc951a81b56896e07f5084a229d18c9db3bcd46b",
+      "reviewed": false
+    }
+  },
+  "@workshop.fur_trim": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a70b7effd81ebe38abe80aaaa40c098fad013c7a8e205ae7b641296e376f51cc",
+      "reviewed": false
+    }
+  },
+  "@workshop.outfit": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5c1578638dff04537b9fa36f714decd8528b5ddd243ab1338bb1cb4cda7e2b87",
+      "reviewed": false
+    }
+  },
+  "@workshop.colours": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0b56aa4582de72ab02fec6ffdfb6c6b7fc616768193bf4f4ea9db2504b5c8083",
+      "reviewed": false
+    }
+  },
+  "@workshop.original": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9ad23b2aa2779df780451f5f3856b1c6c33ee0b4bf2070b5b1388a9a7d4be263",
+      "reviewed": false
+    }
+  },
+  "@workshop.head": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fd0cdbb20dcdbb5a4a72481d7aae8f4d17fc216ffb0782b94159f7d0a4066a00",
+      "reviewed": false
+    }
+  },
+  "@workshop.body": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a03e357b101c5dbf50980ef58151ef6eb839dad002aa6358b33e6a75a4864a6c",
+      "reviewed": false
+    }
+  },
+  "@workshop.neck": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9cd0a4f6c2d6702fe3832060284b3eabbd1b98b42df464e8969e881051471d3a",
+      "reviewed": false
+    }
+  },
+  "@workshop.footwear": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a19c2e52b6d99e7b181de9bffbc948e4963d12df978c5f78538bbd4f1f04031f",
+      "reviewed": false
+    }
+  },
+  "@workshop.comet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cd6972c4afb2e85c963fe021aafd4ff876b7b9f7bcda4ee5bc1821c58d1c875a",
+      "reviewed": false
+    }
+  },
+  "@workshop.lynx": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2d8978a8338657194d17cb5a95a0aca43238c6d012ed5293f81420c9fca802a1",
+      "reviewed": false
+    }
+  },
+  "@workshop.rook": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4680ec3aaed8c80aa8a0949a8dccc90ba834968488f729e9f3ad06c8ac5e9ce9",
+      "reviewed": false
+    }
+  },
+  "@workshop.scarf": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f792f300cc325b5750e81ae1b05399de0a9a66679aed7bac5cf91c28450a4073",
+      "reviewed": false
+    }
+  },
+  "@workshop.jacket": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "452c787ebff0701a3d26dfd514cd87cac46cc2b490ec701ef287056c821d3645",
+      "reviewed": false
+    }
+  },
+  "@workshop.game": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2fa0a6057ba57e43a3e14a1a8b435a7d714f1fad1703a67f4397d8453f34ea13",
+      "reviewed": false
+    }
+  },
+  "@workshop.needs_knuckles": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a0b37a357ebb07c7138a3140260aa704f1c666763c2252bc37dda44a026a9a72",
+      "reviewed": false
+    }
+  },
+  "@workshop.needs_tails": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1b7d93ae1ae226540a362bcd127bc59db31610917d9a39ecf2dc6ec350bc7d8b",
+      "reviewed": false
+    }
+  },
+  "@workshop.shoe_trim": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ad9a36f2665daaea68d0fd18b1c66fe40d1e3ca867ecb1a787513c9c4cd06cac",
+      "reviewed": false
+    }
+  },
+  "@workshop.stock_look": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ab86fc2421c65e94c59c909e47215d18314474ecf26a16fd23d0102ec466d987",
+      "reviewed": false
+    }
+  },
+  "@hub.action.coop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4476865d283a09126d2fdf646908c6057bc3d772fccf6514db489d994977f5e2",
+      "reviewed": false
+    }
+  },
+  "@coop.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4476865d283a09126d2fdf646908c6057bc3d772fccf6514db489d994977f5e2",
+      "reviewed": false
+    }
+  },
+  "@coop.summary": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ab49da4cf69ff242058d014cdc12ce47f56ca6a1bea57bb55a48521193f82285",
+      "reviewed": false
+    }
+  },
+  "@coop.join": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e80b75f79a93349521fc55b3c4c0622b87a1fa48d502239fdf07de0a79559df5",
+      "reviewed": false
+    }
+  },
+  "@coop.project.changed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9114acde0644dbabf165014fe4f8c08712c1746366cbbda2963b2e55cfa9980f",
+      "reviewed": false
+    }
+  },
+  "@coop.project.unreadable": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "771b7a4735ced42782892166a8679f150f22dab56e12522279be8ae5b124d794",
+      "reviewed": false
+    }
+  },
+  "@coop.project.team": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "917d4e58e76857e6976ffbf5934ba4815a42cb0c95a33a61eef1c9a1896ac8af",
+      "reviewed": false
+    }
+  },
+  "@coop.project.media": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9aa501d237a42fc40a30e490b22ba159e0007c377effce27f84f5c3b55388980",
+      "reviewed": false
+    }
+  },
+  "@coop.project.scene": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9915c5f5df6ac3add8bf96548261b4ea0e7d00da0aedd176f864ed76f312f6b9",
+      "reviewed": false
+    }
+  },
+  "@coop.project.room": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "af9ea82264832d24dd325861eb8a9d399cd268a86bd49eb00a5583950d68bfcd",
+      "reviewed": false
+    }
+  },
+  "@coop.project.ground": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "10f36a1da53496aa06493d4a8c965c9e5996de2febffaf1d3505de1cae713491",
+      "reviewed": false
+    }
+  },
+  "@coop.project.load": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fa74caa48c8a5e14fe27be85b7ce3ab5abc28a9f8027c33b0993d097f554bfe4",
+      "reviewed": false
+    }
+  },
+  "@coop.ready": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e59462cd9469d955cf12fbff74ea43afdccaf74dc20a9744498035c24ff44909",
+      "reviewed": false
+    }
+  },
+  "@coop.choose": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7a2362dc7597d51c2880683d1f6466f453f03933a2ac150879426a0df3cb494e",
+      "reviewed": false
+    }
+  },
+  "@coop.play": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f475c7e0270bb988f29d6934cad1ee45bb5f077c1fdab0db06a886985570709c",
+      "reviewed": false
+    }
+  },
+  "@coop.wait": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a0b1c7401e793566fbf3b1419aece9ccfa4af9b053baa46d00de725ee9ae0c9e",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d4f23b67f643edf8a967d941ad926c12967b369afad169a5dc0c176a1b807986",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.mine": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a49a5fe806c435105995c2e0d4c3b62dd59875183706998d44c1e79511aa8544",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.level": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "947ccb18d18d47d515fde7790e3e4b2404b45c345e12b29e9b527cd6a300bf6b",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.act": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3d0275cd6d478f9bcab5f85c08fb5a1c7feeac77f19a018cd2bc312652a55ac0",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.zone": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b79608e60a9b3429ae825280181affc351516dbc6590deb8a4100383cd0da247",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.choose": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a94e2dd2251522afbec051998955c1b79103edd5917d4953aac17ab8371dcb47",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "23b6c90d155998059e5e3d26b028f65ae8fd48729680716d0bb4730b7fb4ba83",
+      "reviewed": false
+    }
+  },
+  "@coop.pick.local": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0514fbd1b681a453250ac7499a6541c38706179bdb6e9e8e26a60bf019d0a12a",
+      "reviewed": false
+    }
+  },
+  "@coop.camera": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6ae88a7aa55e4c9248a6e7004c6d18c9d5abd20fe2fd376a60f94ffde8260e90",
+      "reviewed": false
+    }
+  },
+  "@coop.pace": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3d83ee5387a0746e980650ce3afec938a45eb2ff67cdc2a57247301600c10767",
+      "reviewed": false
+    }
+  },
+  "@coop.p1": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f365a6c313ab282d6d7ffad268ab827d111f365305ae9b1e6be6f1c7355baab4",
+      "reviewed": false
+    }
+  },
+  "@coop.pad": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a28085575643aa0f00084e4bcf061e5d6bf0017cdbe60b874d3bebafff5db8c8",
+      "reviewed": false
+    }
+  },
+  "@coop.note": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "06f87b353ba5e80fecde81a1b67bc530002bacc8d17d38ae88473bb87a201aa5",
+      "reviewed": false
+    }
+  },
+  "@coop.sonic": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d01a183c00002cd7f56fcbcc608d6c54dcea7e270e2754d0d51e26b4b36251b",
+      "reviewed": false
+    }
+  },
+  "@coop.tails": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c6dbdb14759e1f0b5ef4fc5f80c62d70ee858c480a0d446bde76b3395b383f6e",
+      "reviewed": false
+    }
+  },
+  "@coop.knuckles": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3a94cd3cee4a60a251a3fc984898c4a81eabdf237b911c250b16dfff69490c2c",
+      "reviewed": false
+    }
+  },
+  "@coop.character": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "974d44d317c330faaeab04356757d93431ffba0e60e90da8e1dcd12c7f7a9dc4",
+      "reviewed": false
+    }
+  },
+  "@coop.back": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "50b9a6f1428f029f67bc0704cd433ed612e70b52a6cbde2f014673a883eb8b83",
+      "reviewed": false
+    }
+  },
+  "@coop.confirm": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a9aa24e005361e8a57f3e96a805ec2a2cd94cb22251010d9b926246e1432d009",
+      "reviewed": false
+    }
+  },
+  "@coop.paused": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c9d1fdfda9d598ce1bbd5c251c5b016fc9264921cafff1b17c5722bba0667cb9",
+      "reviewed": false
+    }
+  },
+  "@coop.lost": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f7e06590a101a4a2489c1bb72d320d0d625230b1016cc701f1fa1df29f758bfa",
+      "reviewed": false
+    }
+  },
+  "@coop.connect": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b976c37c58315669a789ca45a535c4e625c15922492a1585d125cd1435209987",
+      "reviewed": false
+    }
+  },
+  "@coop.resume": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b0bfa6d40c88dfa578491553d9cc344aa0c4b81f8b33fd78e7116af54e3c09d6",
+      "reviewed": false
+    }
+  },
+  "@coop.end": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c4b5f16c7591cd2ae17764780904528a0a966fe3d5d823d103b30b5c19fa1c3e",
+      "reviewed": false
+    }
+  },
+  "@coop.drop.any": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "eac55cfffe8a79efabff3446e8d431af9d7136c7e77f23d09ced9843e5347d45",
+      "reviewed": false
+    }
+  },
+  "@coop.drop.only": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c931e322d3b350ab086563ddc9374d1e4a866d7f72bdcbe40eddda7e66da7619",
+      "reviewed": false
+    }
+  },
+  "@coop.wait.hit": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0604ee0075c32261d801bb02eb9359a7e9578f75706f01654a15afcaba1e7c01",
+      "reviewed": false
+    }
+  },
+  "@coop.wait.ride": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "84eb7f90818554acd4138597c24d7d87c20a8fb3f61081ff5fd8e8e0f8bdae5c",
+      "reviewed": false
+    }
+  },
+  "@coop.wait.hurt": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "728d1fb5ebb6f7448cffbb6ec4044178145ed15aee4e5cc20ff2a3dce1f2f887",
+      "reviewed": false
+    }
+  },
+  "@coop.wait.unsafe": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b476afac9190719dbb1512205a59f1ff183ef4c422b83dff67f1d78f12aa989b",
+      "reviewed": false
+    }
+  },
+  "@coop.drop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "80444e2fc9d286b840d262e28fb315cd2942d4c621f9487f5111cc3ddeb4a29c",
+      "reviewed": false
+    }
+  },
+  "@coop.rejoin": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "53fc2f0aa12c6b2a54be9e244d3ece3af417e190b45d9386fc5c7518731b78c5",
+      "reviewed": false
+    }
+  },
+  "@coop.press": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "314f991789af5deecef6ab30fc9e5c2084f729d0ea7c4c4e22da24f5c3346d7d",
+      "reviewed": false
+    }
+  },
+  "@coop.choosing": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "eb032cb360c6a487ed83f526a12c81012160663b765d4a9381964445f845e997",
+      "reviewed": false
+    }
+  },
+  "@coop.stay": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e209cf693fd56cbd81f967a557d1fce36199c0182526eb89353306fda81291bb",
+      "reviewed": false
+    }
+  },
+  "@coop.lead": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6b9dee715080745e563f949bfa83ee573e99716c7d8a472b3f7e44bca988571b",
+      "reviewed": false
+    }
+  },
+  "@coop.controls": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a935e52d098c9be29c5009a6a11d123eb9e57d5cb4bbe769876d35a6af159d45",
+      "reviewed": false
+    }
+  },
+  "@coop.handoff": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cfe89659981253ae28a2f933a68b176f739d69f0c2fd156e76f6122bf7bf500b",
+      "reviewed": false
+    }
+  },
+  "@coop.arrows": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "461b317b133f077deb1a4a4d5d9dd08744c0cac3f793ecff0ae6bd62503acd1b",
+      "reviewed": false
+    }
+  },
+  "@workshop.play_solo": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9e712cbd6aa523cceac4d4ef14c8ce31663b3897c24ae4fe79c43da30e61e57d",
+      "reviewed": false
+    }
+  },
+  "@workshop.edit": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "19192d694c858aa188578ef9f26060216138b9854908a377628bb8951bf6d2f1",
+      "reviewed": false
+    }
+  },
+  "@workshop.saved_coop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e69a31b4550d852c6d5d9ea4393441a56fe0cc5c892061416386ed3cfc5f3f1a",
+      "reviewed": false
+    }
+  },
   "hub.ui.opening_extras_ends_it": "การเปิดส่วนเพิ่มเติมจะจบเกม",
   "@hub.ui.opening_extras_ends_it": {
     "x-openggf": {
@@ -33326,6 +34382,286 @@
       "reviewed": false
     }
   },
+  "settings.touch.editor.move": "ปรับ",
+  "settings.touch.editor.style": "รูปแบบ",
+  "settings.touch.editor.presets": "ค่าที่ตั้งไว้",
+  "settings.touch.editor.jump": "กระโดด",
+  "settings.touch.editor.try": "ลองใช้",
+  "settings.touch.editor.edit": "แก้ไข",
+  "settings.touch.editor.show": "เครื่องมือ",
+  "settings.touch.editor.buttons": "ดูตัวอย่างปุ่ม",
+  "settings.touch.editor.next": "เลือกปุ่มถัดไป",
+  "settings.touch.editor.smaller": "เล็กลง",
+  "settings.touch.editor.bigger": "ใหญ่ขึ้น",
+  "settings.touch.editor.left": "เลื่อนไปซ้าย",
+  "settings.touch.editor.up": "เลื่อนขึ้น",
+  "settings.touch.editor.down": "เลื่อนลง",
+  "settings.touch.editor.right": "เลื่อนไปขวา",
+  "settings.touch.editor.six": "ABC + XYZ",
+  "settings.touch.editor.debug": "ดีบัก",
+  "settings.touch.editor.reset": "รีเซ็ตปุ่มที่เลือก",
+  "settings.touch.editor.reset_all": "รีเซ็ตทั้งหมด",
+  "settings.touch.editor.open": "ย้ายและปรับขนาดปุ่มสัมผัสหรือเลือกค่าที่ตั้งไว้",
+  "settings.touch.editor.undo": "เลิกทำ",
+  "settings.touch.editor.done": "เสร็จสิ้น",
+  "settings.touch.editor.stick": "ก้านควบคุมลอย",
+  "settings.touch.editor.fixed": "ปุ่มทิศทางแบบคงที่",
+  "settings.touch.editor.classic": "คลาสสิก",
+  "settings.touch.editor.outline": "เส้นขอบ",
+  "settings.touch.editor.contrast": "คอนทราสต์สูง",
+  "settings.touch.editor.opacity": "ความทึบ {value}",
+  "settings.touch.editor.vibrate": "เปิดการสั่น",
+  "settings.touch.editor.silent": "ปิดการสั่น",
+  "settings.touch.editor.original": "มาตรฐาน",
+  "settings.touch.editor.mirror": "ถนัดซ้าย",
+  "settings.touch.editor.mobile": "CD มือถือ",
+  "settings.touch.editor.large": "ปุ่มขนาดใหญ่",
+  "settings.touch.editor.overlap": "ปุ่มซ้อนกัน",
+  "@settings.touch.editor.move": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a3b0c1c520515e35a84ad3313fcc09f742308a7613bb3cdc42119fd5f2629378",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.style": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "23495bf189c68c1fd038a2511160029a1fba9f2488b794b41bf5908f86951cf8",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.presets": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "994efae20a0f90bb6dbcbe0d09314118bafdf3d030ec6486ba4503613e725a1e",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.jump": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d688a6c9f161e23c9e1890d35d1563eebd9516ea01f32f89aa6fb6945ff56c7a",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.try": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6a1e4bf1cf5c290613eb08922c3b142fd3ec0ac248204c04dbf4fa3da8fde30a",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.edit": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3af525f84e8988318794bb3c556b564fdf27f6da54310f6340f066d904e65fca",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.show": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "54e75ca0f3ad56c60d52b916fc7652f1aa3db4edecaaa128f27d641f198b6b1b",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.buttons": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bc35f954d5bf0c7b0e04c4a99e311dd42fdbb527ce9462b9f2f3f5a37e1fa432",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.next": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c5eca5ed624367693a29499d553a09d754a138a86b842fdb82e723fcda7ce017",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.smaller": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4093e445aed5965f430016b645c1310def1c51970ea3ac112a31e521ce0620e2",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.bigger": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7e0a3f002291afe02c18e9d06ae3dfe8b03c69f9167bff6cc1aed65de28da3a0",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.left": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "36291bed7492c0f0be13b8ef0f086f2c0f6631972f18d0a77c540cbde2e84146",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.up": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "dc1c9476aaf199cf83d52fabd02bd3dbe03a5048281380c0e89ab59f0d0b334b",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.down": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "df829a04df7a06d4d818c38c6e2dbaa8d66310cb0d36ce042f9643f031315a2f",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.right": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "218e2664cb870dd0d8b61d439c9c4476184c171aa5b019e959003b58213db68f",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.six": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "af840890114f7ec957a41db3ac200bf4ebb3a1192e7a6bf001cb427000539f9f",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.debug": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "312c1731c0b4a34755ff46ceab3c04ea9010743664ab61f0e3452e4dc079aad1",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.reset": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4364495806dd1aec70d40f03bf020be27e899890772a64ec18154563ca62af6d",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.reset_all": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fb8dff9749931265fbf3edf184adaa9ddd0ab02fa726096434295d54d17a919f",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.open": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8b6e795a98e46b7c58ceb9f4585906496081461822659816d3a31887bf642393",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.undo": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1c171189da43f232be80baa713e385e6ac275cf3cff09269cbc9b31afdf42524",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.done": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "50238caf3edb863ec18386f55defdc2d79e0b9c934ecd6acf3d3063c54ded733",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.stick": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8e5c7f823f5596f6249cc6ba568475a3752daa314e0e4dbf69a32d6a07213cfa",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.fixed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a51e66fedd1c0e34c55fd8400c3214060e90a1ac7498c9c20e748e9847e44199",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.classic": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2b5b1ead6ba098b44604b2d2cceef5e0259e3da0e2bf31ade9f333e0e41d9576",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.outline": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3bdaf4c159ce593acf77b333c5fa7b382c1e73056673f1719a0431170dd07594",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.contrast": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c8b565739d8da74bf1736b90117fb9be86b5fc5f70eaf32a5b3fd4db9da42499",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.opacity": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1600cc092bea30b177268849fd7b8a667a168b611f3b88c812bbe8046a4829b2",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.vibrate": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cd911d9251b6a79b03a2e15a4d52e7921290c7fed7b84a96622b34f6da5a0739",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.silent": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "57e52f1f3f7a433d9dc706b0270587c20a8ce2fd9a7a86595c28a463e9205693",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.original": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "42e99cfd3275aa84a9aa2d60cc5e11b23469c6c12989e1e50d5451bee3bb2300",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.mirror": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e7b92c6b475a5dfed63dbae4cc9d6997cffaf1b36bdb43abc8167609e428cac8",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.mobile": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2bed1ab8863321ec8a8f8853f15fd3bd926e922bd0c42fbf8ac963dc2b4e659e",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.large": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "54413b964ae79e5d0fe92c988c8ed8469ec92c588a8b5ffbc21ba9294a1dd1b9",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.overlap": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "65adee18f090d2994c198b1261f7a5080e735637dcf4bada2e4edb530b02c34a",
+      "reviewed": false
+    }
+  },
   "@touch.ok": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
@@ -33468,6 +34804,78 @@
     "x-openggf": {
       "sourceHash": "505e197c46718fa2c6a90ed21061b05f9ab772f1699b03c4620e4fe71a5a34c0",
       "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "achievements.title": "ความสำเร็จ",
+  "achievements.game": "เกม",
+  "achievements.local": "บันทึกไว้ในอุปกรณ์นี้",
+  "achievements.unsaved": "บันทึกความสำเร็จไม่ได้",
+  "achievements.shield": "เก็บโล่",
+  "achievements.shoes": "เก็บรองเท้าความเร็ว",
+  "achievements.hundred": "มีแหวน 100 วงพร้อมกัน",
+  "achievements.finish": "ผ่านหนึ่งด่าน",
+  "achievements.bank": "ผ่านด่านพร้อมแหวนอย่างน้อย 50 วง",
+  "@achievements.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9f8104d991bec5ab00ffad4ae883677ceea85a7cc9969985966d46544d81e010",
+      "reviewed": false
+    }
+  },
+  "@achievements.game": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f54ffbfe2d7e7d6672dad6f52c6f4b5eaafa774f48b07443a90f1e62655a6e88",
+      "reviewed": false
+    }
+  },
+  "@achievements.local": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "59b7c7450128e81cfc0fcde6f20302e5cfe7a8601e876e55f26b13feec6eba73",
+      "reviewed": false
+    }
+  },
+  "@achievements.unsaved": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b1fecfc4467da6321248fa88cf6a48a03f7db2ae0628c98bf3fc1fc36ae74950",
+      "reviewed": false
+    }
+  },
+  "@achievements.shield": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "05c0278f6a84e678edd050b0748d19fb1d447358f0f5fe30cdd95168510ced1a",
+      "reviewed": false
+    }
+  },
+  "@achievements.shoes": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "754dbdf34948ff18c82e7551ad9420a4b8d8526e591231fe8f070ce1098bd0a6",
+      "reviewed": false
+    }
+  },
+  "@achievements.hundred": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2ea318a4857ddac6b40f2f5a136bbaa3881c84bf7bce6a1e29535a7dda986f40",
+      "reviewed": false
+    }
+  },
+  "@achievements.finish": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9e2cac686c02f2c1f710f9dec767fcbd2c35c3774fcb3be2a60e93ca967a2333",
+      "reviewed": false
+    }
+  },
+  "@achievements.bank": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "eef25a5e5e07464b2185df4d369c673ab419cdb9335b67a3e45eba7b7b976f90",
       "reviewed": false
     }
   },
@@ -34671,6 +36079,62 @@
       "reviewed": false
     }
   },
+  "launch.team.special_move": "ท่าพิเศษ",
+  "@launch.team.special_move": {
+    "x-openggf": {
+      "sourceHash": "4c9a76ff0b3b032d7ac863ecaf36e67febc2165ef4b7ac25788fd9357cf555fa",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.drop_dash": "ดรอปแดช",
+  "@launch.team.drop_dash": {
+    "x-openggf": {
+      "sourceHash": "b1befc2e6f9105ff4dd723435410855e46a6c311824dd0d70c099ba90f70639f",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.default_hint": "ใช้ความสามารถในการกระโดดที่ตั้งไว้ในเมนูขั้นสูง",
+  "@launch.team.default_hint": {
+    "x-openggf": {
+      "sourceHash": "753efa4a0fd5ecd6ec40dddffc973daab43c60039f51c0bd8d532015aa582f46",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.drop_dash_hint": "กด {key} ค้างไว้กลางอากาศเพื่อพุ่งเมื่อลงพื้น",
+  "@launch.team.drop_dash_hint": {
+    "x-openggf": {
+      "sourceHash": "5efef2822fa535846cb254304e8047655d79920b8ac0e66ba40bbf8dcd51120b",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.homing_attack": "โจมตีติดตามเป้า",
+  "@launch.team.homing_attack": {
+    "x-openggf": {
+      "sourceHash": "25028523cd764f6d038831a079c330d755d4b5b30e3f7c8129454c1f027d4cf6",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.shield_hint": "กดกระโดดอีกครั้งเพื่อเปิดโล่ชั่วครู่",
+  "@launch.team.shield_hint": {
+    "x-openggf": {
+      "sourceHash": "ee2df76587959d4a2430fe025e33bd33f5f36eeb0b476072a2d03377ac299808",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.homing_hint": "กดกระโดดอีกครั้งเพื่อโจมตีศัตรูที่อยู่ใกล้",
+  "@launch.team.homing_hint": {
+    "x-openggf": {
+      "sourceHash": "6f9a06785f66de9aa51f4d7874e618c9e613fb5821033abfd0f3f99762c16b1c",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "launch.team.charge": "ท่าชาร์จ",
   "@launch.team.charge": {
     "x-openggf": {
@@ -35382,6 +36846,86 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "7213f60c5275e2287566afff1a69b7b9ce1134e3392302f6b53ee13f684d8edd",
+      "reviewed": false
+    }
+  },
+  "editor.pose.heading": "ท่าจากเกมนี้",
+  "@editor.pose.heading": {
+    "x-openggf": {
+      "sourceHash": "bb0c26cd21ac9ccb8edc3286042872ae0948386686c71ade14f804bf09e7bfb7",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.birdFish": "นกและปลา",
+  "@editor.pose.birdFish": {
+    "x-openggf": {
+      "sourceHash": "e9adfa8122fccb28861c7db998dbf92990bbbb082ba53d42beeecf2310b923e6",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.chopper": "ชอปเปอร์",
+  "@editor.pose.chopper": {
+    "x-openggf": {
+      "sourceHash": "333535a80bbe5b4dadc4a15c906efc8226284918807866b80d7844385125cf11",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.hint": "สร้างศัตรูจากท่าเหล่านี้ วาดทับแต่ละเฟรมแล้วกำหนดท่าเคลื่อนไหวเอง",
+  "@editor.pose.hint": {
+    "x-openggf": {
+      "sourceHash": "706dbc434d6a200d78e596265076d44ef9bdf092e85c87a3c1daa6840b94c633",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.started": "เลือกเฟรมที่จะวาด ผู้รับต้องมีเกมเดียวกัน",
+  "@editor.pose.started": {
+    "x-openggf": {
+      "sourceHash": "b4ab2bd12a23fe6015dafb64035db907639febf5d183f5740ee4cfdfa1136995",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.share": "สำหรับท่าจากเกม ให้ใช้ “แชร์สไปรต์นี้” ภาพต้นฉบับจะมาจากตัวเกม",
+  "@editor.pose.share": {
+    "x-openggf": {
+      "sourceHash": "fc3aec0104ae4f589dbb5e396251cd300c2adcd174b45582f4d5348dad33ef14",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.fixed": "ท่าจากเกมอยู่กับที่ คุณย้ายหรือหมุนภาพที่วางทับได้",
+  "@editor.pose.fixed": {
+    "x-openggf": {
+      "sourceHash": "bcd182f361c70878434aa8ead8829ab5f233e1994c5b5d8b1e6a90a2295bc346",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.unavailable": "ใช้ท่านี้ไม่ได้ ตรวจสอบ ROM และเวอร์ชัน OpenGGF",
+  "@editor.pose.unavailable": {
+    "x-openggf": {
+      "sourceHash": "046e1d975d9799a7f92c91a97d7353211742d474afcfb74c5efcf89b3c8a5fb3",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.game": "สไปรต์นี้ต้องใช้ {game} เปิดโปรเจกต์ของเกมนั้น",
+  "@editor.pose.game": {
+    "x-openggf": {
+      "sourceHash": "dfe1aff09bcb9ff4131aabc04f7d557ab7dfb4daf880dd615d50de1550f130e1",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.changed": "ภาพในเกมไม่ตรงกัน ตรวจสอบเวอร์ชัน ROM",
+  "@editor.pose.changed": {
+    "x-openggf": {
+      "sourceHash": "b33b9cd67f15820d5808b65f53197fc87ffa6ac54a875a4a0f9c88a3c448d0d1",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   },
@@ -38678,6 +40222,246 @@
     "x-openggf": {
       "sourceHash": "180813ac37279808bb9834848cb2646a911c14f4df75e7cafc1d67b6fa6e067a",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "share.effects.title": "เอฟเฟกต์เสียง",
+  "@share.effects.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "94d13a29dfd31ec8fe3c9412dc09b0ba27e2cfb905cfac4c27f2c7be903e73a4",
+      "reviewed": false
+    }
+  },
+  "share.effects.note": "เลือกเสียงของผู้เล่นและสไปรต์",
+  "@share.effects.note": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c337ed353f5e6e5928cbf032a289728e2c476728ce96001c517dfb5618f9c793",
+      "reviewed": false
+    }
+  },
+  "share.effects.subtitle": "เลือกว่าจะให้เสียงดังเมื่อใด",
+  "@share.effects.subtitle": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "790e18eb8d8399e52dea2c33d7c21310b81fa71308a4179ed6a63492b8f40efb",
+      "reviewed": false
+    }
+  },
+  "share.effects.player": "ผู้เล่น",
+  "@share.effects.player": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c00cb23af2a559edb26ab6b9b096a152ba582e0157d79b7d9bae781b61834c2d",
+      "reviewed": false
+    }
+  },
+  "share.effects.level": "ด่าน",
+  "@share.effects.level": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e79c4bfbfb2d7743ce5abb91551e834b943ea13afac19204886b1b387a489822",
+      "reviewed": false
+    }
+  },
+  "share.effects.jump": "กระโดด",
+  "@share.effects.jump": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9d57f0481cd57c4ae1ee859ba1de1ba99b4b5bf5a56a035b12a9c0084a8fa3f7",
+      "reviewed": false
+    }
+  },
+  "share.effects.ring": "เก็บริง",
+  "@share.effects.ring": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a93fc31015d0b7f2460b42592877cf13155bf0b03915d06e226e66969cab765e",
+      "reviewed": false
+    }
+  },
+  "share.effects.spill": "เสียริง",
+  "@share.effects.spill": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "eed88a403f96c65bf3512a9a077396abc7518ef83a8a0682e35315df88ae992c",
+      "reviewed": false
+    }
+  },
+  "share.effects.roll": "กลิ้ง",
+  "@share.effects.roll": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "71341658d43b5d1cefbf2351c05ef581e93594162370b0fea71e70c726a2b058",
+      "reviewed": false
+    }
+  },
+  "share.effects.skid": "เบรก",
+  "@share.effects.skid": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a90dc0e16c7e8dcb55970812e7a44b985f711c8d78b3b59188302892d6b3d044",
+      "reviewed": false
+    }
+  },
+  "share.effects.hurt": "ได้รับความเสียหาย",
+  "@share.effects.hurt": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0eec04a821680e49ef62d4ad1c272fa09b4338562bd9a6468f7b7862b64e5aa3",
+      "reviewed": false
+    }
+  },
+  "share.effects.spike": "โดนหนาม",
+  "@share.effects.spike": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3920198ecb1ae653749045b2690040f3c57beb26e9dfcc245695086858e6e856",
+      "reviewed": false
+    }
+  },
+  "share.effects.checkpoint": "ผ่านจุดเช็กพอยต์",
+  "@share.effects.checkpoint": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9304646c1df564cc5753b49494a3f49c28bb80b83e6e9d957d555ec19f5330ed",
+      "reviewed": false
+    }
+  },
+  "share.effects.spring": "เด้งบนสปริง",
+  "@share.effects.spring": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "35acbe59b0ebbebbec417ae89b2f2d8abbea21cfff0011f9c8f3dd3fa3ceac45",
+      "reviewed": false
+    }
+  },
+  "share.effects.badnik": "กำจัดศัตรู",
+  "@share.effects.badnik": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5a3209ca285b48e79ed84ade3691bd1510c1873630f3fed171133c2f736402d3",
+      "reviewed": false
+    }
+  },
+  "share.effects.boss": "บอส · {name}",
+  "@share.effects.boss": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "02b9592d558eddbb6041ef6ce4b60a9da2f12d781aac2f79441b5b3eae1a9402",
+      "reviewed": false
+    }
+  },
+  "share.effects.enemy": "ศัตรู · {name}",
+  "@share.effects.enemy": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "43da9d20ce39a2100201bd532c60a89d35ca8563ff7464df60a78049d376aefa",
+      "reviewed": false
+    }
+  },
+  "share.effects.hit": "เมื่อถูกโจมตี",
+  "@share.effects.hit": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "15c1ecb7a2852cb5e0aefc7a1c77e614b26840f54e8fa043cb5324bd67448f77",
+      "reviewed": false
+    }
+  },
+  "share.effects.unused": "เสียงที่ไม่ได้ใช้",
+  "@share.effects.unused": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a30ce9bb21d6cea952a309fc6c5bb99a4c4cab5be7f0fec5906fa97cf81e09b4",
+      "reviewed": false
+    }
+  },
+  "share.effects.usual": "เสียงเดิม",
+  "@share.effects.usual": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "25279213cdc02d2457020a70f9a0dfa2d6daf92ef843801046edf6b622f7eef0",
+      "reviewed": false
+    }
+  },
+  "share.effects.custom": "ไฟล์",
+  "@share.effects.custom": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5819858636a894ced6970c1795ed267925568edbb4f56203b3ef20fb797ffe4e",
+      "reviewed": false
+    }
+  },
+  "share.effects.choose": "เลือกไฟล์เสียง",
+  "@share.effects.choose": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "194ae104993711e55e43cf4b3f04cf73044bf29cbbdb3320774bc43771beb2e4",
+      "reviewed": false
+    }
+  },
+  "share.effects.hint": "WAV หรือ Ogg Vorbis ไม่เกิน 30 วินาที",
+  "@share.effects.hint": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "acd3657b4ecd1c175ce0c1cf665bee49377c764b1b1967cbdf9201ce9327107f",
+      "reviewed": false
+    }
+  },
+  "share.effects.listen": "ฟัง",
+  "@share.effects.listen": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "95360f1e1411b852b97cc0dd66de1615f5662a428219bffd8c6c20ff60d8d27f",
+      "reviewed": false
+    }
+  },
+  "share.effects.restore": "ใช้เสียงเดิม",
+  "@share.effects.restore": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c4d4592fa8b1eb7fd0df0e9140ecc304798b4b44b0617f947014c9e17bc46214",
+      "reviewed": false
+    }
+  },
+  "share.effects.keep": "ไฟล์ยังอยู่ในโฟลเดอร์โปรเจกต์",
+  "@share.effects.keep": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "472113d84d5eae1d971e9ec8b741397063c5f64f16eb977f6c729c43b8a03709",
+      "reviewed": false
+    }
+  },
+  "share.effects.save": "บันทึกโปรเจกต์ก่อนเพิ่มเสียง",
+  "@share.effects.save": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "173351fd14dd3a39bb395ea0e2306be209e27a1129b28f22d767093d281c3308",
+      "reviewed": false
+    }
+  },
+  "share.effects.checking": "กำลังตรวจสอบเสียง…",
+  "@share.effects.checking": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "04e7f8e3449fb1867f1d3c66a57830842773e304f4d41fb5b6a3b5796364297d",
+      "reviewed": false
+    }
+  },
+  "share.effects.invalid": "เลือกไฟล์ WAV แบบ 16 บิตหรือ Ogg Vorbis ความยาวไม่เกิน 30 วินาที",
+  "@share.effects.invalid": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "666f3124e234f42ad6baa5ae48926549f8b24a6b5ccc4c3dcb6543f479184a61",
+      "reviewed": false
+    }
+  },
+  "share.effects.playtest_fallback": "เล่นบางไฟล์ไม่ได้ จึงใช้เพลงและเสียงเดิมของด่าน",
+  "@share.effects.playtest_fallback": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "945ba621a381d374a166aa356b7e581aa551550cf13e8c2024ad9886d93d7a72",
       "reviewed": false
     }
   },
@@ -42786,6 +44570,78 @@
     "x-openggf": {
       "sourceHash": "f28ca49e51453b5052fc7123a5395ff9d7afb5db66d59b4228d3d10fd867d39e",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "editor.creation.attack5": "โฉบแล้วยิง",
+  "@editor.creation.attack5": {
+    "x-openggf": {
+      "sourceHash": "94e3808c226f7cb93ad360c186675f1d33bed0897a8d3a9c2cbd9c0bdb0ef0c2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.left_volley": "จากทางซ้าย",
+  "@editor.creation.left_volley": {
+    "x-openggf": {
+      "sourceHash": "8fe4bdd0e50533ffe8c290533c109dd7fea650f84f73dd987585649225fe04cd",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.right_volley": "จากทางขวา",
+  "@editor.creation.right_volley": {
+    "x-openggf": {
+      "sourceHash": "e764ebe1232d4457680f6fbfa5803c47165d74401fc331ba7f20366dd19a318d",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.dive_leap": "ดำลงแล้วกระโดด",
+  "@editor.creation.dive_leap": {
+    "x-openggf": {
+      "sourceHash": "26721ec160cde5dcefabc0a50180d89ae25f6166a0acfe2c8c138a429956739d",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.fly_across": "บินข้าม",
+  "@editor.creation.fly_across": {
+    "x-openggf": {
+      "sourceHash": "edd58ecec51573234001d783484e6c48b7f117e2346f9c9efa076ea4e6390610",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.reversed_pose": "ท่าสุดท้ายหันซ้าย",
+  "@editor.creation.reversed_pose": {
+    "x-openggf": {
+      "sourceHash": "10becd073bb576b60e2bfeed3dd4de7b0b9d1a1c68677d9f1f25fb38bcd1bc52",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.miniature": "ร่างจิ๋ว",
+  "@editor.creation.miniature": {
+    "x-openggf": {
+      "sourceHash": "07072ae168def7b7b303f423cd7deb800d47e9cae60df19d946e4d246b057275",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.left_drop": "ลดระดับด้านซ้าย",
+  "@editor.creation.left_drop": {
+    "x-openggf": {
+      "sourceHash": "3b7f9274d5b3167101e0ece6fbd087a9a807c7c94801ac9fb0dafffdb4c9fb18",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.creation.right_drop": "ลดระดับด้านขวา",
+  "@editor.creation.right_drop": {
+    "x-openggf": {
+      "sourceHash": "d98cedb85c4350f73b8d0671a14ff83d60924f4954d16fab389d223064f4fd87",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   },

@@ -58,6 +58,11 @@ and are part of this branch too. Add entries under the matching area heading; se
   show each picture twice. The counters stay sharp and play carries on at
   the same speed. On a Galaxy S21 Ultra every display ran at 60 frames a
   second in all three games. <!-- update:performance -->
+- On Android, open **Settings > Touch controls** to drag each button into
+  reach or move it with the arrows. You can change each size, use a fixed
+  D-pad, switch styles and try the layout before saving. Moving Jump
+  leaves the six-button layout alone. Thanks to
+  SuperSpongy, Jayden, Abdouxgo and wertyisbusiness23-afk for the suggestions! <!-- update:feature -->
 - On Android the game waits less often for a processor, so fewer pictures come
   late. <!-- update:performance -->
 - The **performance panel** (press P) now covers special stages in all three
@@ -75,6 +80,32 @@ and are part of this branch too. Add entries under the matching area heading; se
   same moment as in **Original**. The stage carries on while a new display gets
   ready. **Original** is still the default, and now fills the whole screen in
   widescreen. Thanks to moomeow96 for asking! <!-- update:feature -->
+
+- A developer preview of **Extras > Character Workshop** lets you recolour
+  and dress up to four players in Sonic 1, Sonic 2, Sonic 3 & Knuckles and
+  Sonic CD. Mix helmets, shoes, a jacket and a scarf in the live preview.
+  The life counter wears the first player’s helmet. Save a private design
+  or share an `.ogfoc` file. Play solo in the Workshop or pick a saved look
+  when joining **Co-op**. The same design works in any game that offers
+  its moves, including Knuckles in Sonic 3 & Knuckles. The name stays in
+  the saved file and on this machine’s display. Start with
+  `-Dopenggf.characterWorkshop=true` to try it. <!-- update:feature -->
+- Fixed a stall on the Angel Island title card when starting a game directly
+  from the hub. <!-- update:fix -->
+- An opt-in shared-screen co-op prototype lets two to four people control
+  their own characters in story play. Start with `-Dopenggf.sharedScreen=true`
+  to enable it. Pick **Co-op** under a game, join with
+  controllers or two sets of keys, then choose characters and a camera.
+  Once ready, player 1 can pick a zone and act with the keyboard or pad.
+  On platforms with the editor, **My levels** lets the team play a
+  saved editor project together and return to Co-op after the goal.
+  If player 1 leaves, the next player leads with their own character.
+  Where Tails can fly, each player flying as Tails or a Tails-based design
+  can pick up one teammate. The passenger presses jump to let go.
+  Everyone keeps their own rings. Co-op skips saves, special and bonus stages.
+  A returning player can rejoin on a teammate’s moving platform.
+  If nobody can get back to safe ground within two seconds, the team
+  restarts at the checkpoint. A recall alone costs no life. <!-- update:feature -->
 - **Linux on 64-bit ARM** has its own download, `OpenGGF-linux-arm64.zip`.
   Linux now tries OpenGL ES 3.0 if it can’t open an OpenGL 3.3 core window.
   Thanks to MILES for asking about the Anbernic RG40XX H. We haven’t tested
@@ -88,8 +119,19 @@ and are part of this branch too. Add entries under the matching area heading; se
   manual checks. Thanks to MILES and Wave3prime15_YT for
   [suggesting this](https://github.com/OpenGGF/OpenGGF/issues/1539). <!-- update:feature -->
 
+- Choose **Hard** in **Extras > Boss Rush** for tougher fights on any
+  preset or custom route. Watch for changes near the last hit, including
+  a feint from the Emerald Hill drill car. You have three lives, no supply
+  stops and no rings or shields to absorb a hit. Sonic starts The Doomsday
+  with 50 fuel rings. Hard keeps its own times for each runner and route. <!-- update:feature -->
+- On ultrawide screens, a rotating platform could block the run into
+  Flying Battery. The path now stays clear on both difficulties. <!-- update:fix -->
 - In **Sonic & Knuckles** on its own, ordinary giant rings now take Sonic and
   Knuckles to the cartridge’s own Special Stages to earn Chaos Emeralds. <!-- update:feature -->
+- In **Game Setup → Team**, choose **Special move** on Sonic's card. Keep
+  the usual move, choose Insta-Shield or Homing Attack, or try Drop Dash.
+  Hold A after jumping to hear the spin and roll forward when you land.
+  Let go before landing to cancel. <!-- update:feature -->
 - Both players can bind **X, Y and Z** in **Settings > Controls**. Mods can use
   all six buttons. In Heroes mode, press X or Z to switch to the previous or
   next team member. On touchscreens the extra buttons appear in mod scenes,
@@ -110,6 +152,12 @@ and are part of this branch too. Add entries under the matching area heading; se
   240 Hz for a 60 Hz game, and leaves frames as they were there. In a window on a
   Wayland desktop with several monitors, the **Auto** frame rate limit follows the
   fastest one. <!-- update:performance -->
+- Earn [achievements](docs/guide/playing/getting-started.md#achievements)
+  in Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD. For example, try
+  finishing an act with 50 rings. **Extras → Achievements** keeps a separate
+  checklist for each game on this device. Select a goal to see a scene
+  made with art from your game. Thanks to Ralsei peluche for the
+  suggestion ([#1662](https://github.com/OpenGGF/OpenGGF/issues/1662)). <!-- update:feature -->
 - With interpolation on, shields, invincibility stars and other player effects
   move with the player on every draw path. The picture shows whole frames while the
   Angel Island Act 2 battleship or the fire curtain is on screen, so the ship,
@@ -140,7 +188,14 @@ and are part of this branch too. Add entries under the matching area heading; se
     blocks, moving platforms, springs, switches, keys, friends who talk and more.
     Enemies walk on your blocks and turn at them. Pick what each sprite sounds like
     from a list you can listen to.
+  - Flying bosses can change form as they swoop across the screen. Give each
+    side a different height and attack. Throw mini copies that dive under
+    the floor and leap up or fly across the arena. Bosses flash when hit.
   - Give characters, enemies and objects a new look by drawing over them.
+  - In Sonic 1, start an enemy with Chopper or the birds and fish from the
+    special stage. Draw on each pose and give your enemy its own moves.
+    Friends who play your level get the original pictures from their copy
+    of the game.
   - Draw ground that joins up by itself and looks like its zone, with slopes or
     ledges. Place loops, hills, bridges and other ready-made pieces, or paint the
     ground and pull its shape up or down by hand.
@@ -196,6 +251,13 @@ and are part of this branch too. Add entries under the matching area heading; se
   A.I.R. mods still can't be played in OpenGGF directly. <!-- update:feature -->
 - `ggfmod validate` and `package` warn when a mod's music would need too much
   memory. OpenGGF switches such a mod off at launch, which packaging never showed. <!-- update:feature -->
+- [Replace the jump, ring and other sounds](docs/modding/music-packs.md#replace-a-sound-effect)
+  in Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD with a WAV or Ogg Vorbis
+  file. A pack needs no code. In the level editor, choose **Projects and files →
+  Sound effects** to give the player, a badnik or a boss your own sounds.
+  The recordings travel with the level when you share it.
+  Thanks to tomeddsworld453 for the suggestion
+  ([#1946](https://github.com/OpenGGF/OpenGGF/issues/1946)). <!-- update:feature -->
 - Mod API `0.9.0` is the candidate for this branch. Mods built for the published `0.8.0`
   still load.
 
@@ -205,7 +267,7 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Maintenance and release preparation
 
-- Brought `next` up to 0.8.20261229.1 and the fixes on `develop` after it. The entries
+- Brought `next` up to 0.8.20270102 and the fixes on `develop` after it. The entries
   previously listed here shipped in 0.8 and are in [its changelog](CHANGELOG.0.8.md).
 - A failed scan for Sonic 3 & Knuckles level data no longer leaves the
   wrong table addresses in memory for the next cartridge. <!-- update:fix -->

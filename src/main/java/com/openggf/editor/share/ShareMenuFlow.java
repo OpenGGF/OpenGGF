@@ -96,11 +96,13 @@ public final class ShareMenuFlow {
             }
         }
         default Optional<AudioTiming> probeAudioTiming(Path audioFile) { return Optional.empty(); }
+        default void previewSoundEffect(Path audioFile, Consumer<String> onError) { }
         default void stopMusicPreview() { }
         default void saveProjectFirst(Runnable afterSaved) { afterSaved.run(); }
     }
 
     private final Host host;
+    private final SoundEffectMenu soundEffects;
     private final LevelShareService shareService;
     private final BooleanSupplier canShowFile;
     private final Predicate<Path> revealFile;
@@ -114,10 +116,14 @@ public final class ShareMenuFlow {
     ShareMenuFlow(Host host, LevelShareService shareService,
                   BooleanSupplier canShowFile, Predicate<Path> revealFile) {
         this.host = Objects.requireNonNull(host, "host");
+        this.soundEffects = new SoundEffectMenu(host);
         this.shareService = Objects.requireNonNull(shareService, "shareService");
         this.canShowFile = Objects.requireNonNull(canShowFile, "canShowFile");
         this.revealFile = Objects.requireNonNull(revealFile, "revealFile");
     }
+
+    public void openSoundEffects() { soundEffects.open(); }
+    public void pollSoundImport() { soundEffects.poll(); }
 
     /** One-step "Share level": runs the level check first, then opens the share form with live cover preview. */
     public void openShareLevel() {

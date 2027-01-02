@@ -1,7 +1,10 @@
 package com.openggf.game.sonic1.events;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.rewind.snapshot.NemesisPlcQueueSnapshot;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.sonic1.resources.Sonic1PlcService;
@@ -14,7 +17,9 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -23,6 +28,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -56,6 +62,48 @@ class TestSonic1PlcProducerOwnerCoverage {
     @AfterEach
     void tearDown() {
         SessionManager.clear();
+    }
+
+    @Test
+    void wideCampaignFloorsUseTheCentreWindowAndRecordedRunsKeepTheirOriginalTriggers(@TempDir Path temp) {
+        var camera = GameServices.camera();
+        var config = SonicConfigurationService.createStandalone(temp);
+        config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, 800);
+        short originalMax = camera.getMaxX();
+        try {
+            camera.refreshViewportDimensions(config);
+            assertEquals(800, camera.getWidth());
+            // The native 320-pixel window starts 240 pixels inside an 800-pixel view.
+            // In Scrap Brain the signpost also has to release the corridor.
+            camera.setMaxX((short) 0x1EAF);
+            var blocked = new Sonic1SBZEvents();
+            blocked.init();
+            blocked.setEventRoutine(2);
+            camera.setX((short) (0x1EB0 - 240));
+            blocked.update(1);
+            assertEquals(2, blocked.getEventRoutine(), "the signpost still holds the corridor");
+            camera.setMaxX((short) 0x2C00);
+            checkFloorBoundary(new Sonic1SYZEvents(), 2, 0, 0x2AC0 - 240);
+            checkFloorBoundary(new Sonic1SBZEvents(), 1, 2, 0x1EB0 - 240);
+
+            GameplayRunRouting.beginOriginalRecordingReplay(SessionManager.getCurrentGameplayMode().getWorldSession());
+            checkFloorBoundary(new Sonic1SYZEvents(), 2, 0, 0x2AC0);
+            checkFloorBoundary(new Sonic1SBZEvents(), 1, 2, 0x1EB0);
+        } finally {
+            camera.setMaxX(originalMax);
+            camera.refreshViewportDimensions(GameServices.configuration());
+        }
+    }
+
+    private static void checkFloorBoundary(Sonic1ZoneEvents owner, int act, int routine, int trigger) {
+        owner.init();
+        owner.setEventRoutine(routine);
+        GameServices.camera().setX((short) (trigger - 1));
+        owner.update(act);
+        assertEquals(routine, owner.getEventRoutine(), "the floor must not appear one pixel early");
+        GameServices.camera().setX((short) trigger);
+        owner.update(act);
+        assertEquals(routine + 2, owner.getEventRoutine(), "the floor is in place at the trigger");
     }
 
     @ParameterizedTest(name = "{0}")

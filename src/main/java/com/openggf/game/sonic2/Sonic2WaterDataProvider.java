@@ -119,7 +119,7 @@ public class Sonic2WaterDataProvider implements WaterDataProvider, CharacterWate
     }
 
     @Override
-    public Palette replaceDonorWater(int zone, int act, Palette sonicWater) {
+    public Palette replaceDonorWater(int zone, int act, String donorGameId, Palette sonicWater) {
         if (zone != ZONE_CPZ || act != 1) return null;
         // Mega Mack replaces even the water rows supplied by Sonic 1 and CD.
         // Their Sonics share slots 1-13 with Sonic 2, including the four blues.

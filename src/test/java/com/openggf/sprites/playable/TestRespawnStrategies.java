@@ -15,6 +15,8 @@ import com.openggf.level.LevelManager;
 import com.openggf.level.SolidTile;
 import com.openggf.level.WaterSystem;
 import com.openggf.physics.Direction;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
+import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.trace.TraceCharacterState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +30,8 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TestRespawnStrategies {
@@ -43,11 +47,8 @@ class TestRespawnStrategies {
         GameModuleRegistry.reset();
     }
 
-    static class TestableSprite extends AbstractPlayableSprite {
-        TestableSprite(String code) { super(code, (short) 0, (short) 0); }
-        @Override public void draw() {}
-        @Override public void defineSpeeds() {}
-        @Override protected void createSensorLines() {}
+    static class TestableSprite extends SidekickTestSprite {
+        TestableSprite(String code) { super(code); }
         public void setGameRulesForTest(GameRules featureSet) {
             super.setGameRulesForTest(featureSet);
         }
@@ -762,6 +763,65 @@ class TestRespawnStrategies {
 
         assertEquals(0x0510, strategy.diagnosticTargetY(0),
                 "TailsCPU_Respawn clamps target_y to Water_Level_1-$10, not the non-oscillated base level");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void walkingPartnerWaitsOnPausedSupportWithoutTouchingItemsUntilTheLeaderReturns(boolean rolling) {
+        var leader = new Sonic("sonic", (short) 120, (short) 80);
+        var partner = new Sonic("sonic_p2", (short) 80, (short) 80);
+        partner.setCpuControlled(true);
+        var cpu = new SidekickCpuController(partner, leader);
+        var flyIn = SidekickRespawnStrategy.tails(cpu);
+        cpu.setRespawnStrategy(flyIn);
+        cpu.update(1);
+        partner.setAir(false);
+        partner.setOnObject(true);
+        var profile = new ScriptedVelocityAnimationProfile().setIdleAnimId(17).setWalkAnimId(3).setRollAnimId(6);
+        partner.setAnimationProfile(profile);
+        partner.setAnimationId(profile.getWalkAnimId());
+        if (rolling) {
+            partner.setRolling(true);
+            partner.setY((short) (partner.getY() + partner.getRollHeightAdjustment()));
+        } else {
+            partner.setSpindash(true);
+            partner.setSpindashCounter((short) 0x400);
+        }
+        partner.setGSpeed((short) 0x300);
+        partner.getAnimationManager().captureGroundMovementAnimSpeed((short) 1);
+        int feet = partner.getCentreY() + partner.getYRadius();
+        int x = partner.getCentreX();
+        var level = mock(LevelManager.class);
+        leader.applyCrushDeath();
+
+        for (int frame = 2; frame <= 3; frame++) {
+            cpu.update(frame);
+            SpriteManager.tickPlayablePhysics(partner, false, false, false, false, false, false,
+                    false, false, level, frame);
+        }
+
+        assertAll(
+                () -> assertEquals(SidekickCpuController.State.NORMAL, cpu.getState()),
+                () -> assertEquals(x, partner.getCentreX(), "the paused solid cannot release a rider at its edge"),
+                () -> assertTrue(partner.isOnObject()),
+                () -> assertFalse(partner.getAir()),
+                () -> assertEquals(0, partner.getGSpeed()),
+                () -> assertFalse(partner.getRolling()),
+                () -> assertEquals(partner.getStandXRadius(), partner.getXRadius()),
+                () -> assertEquals(partner.getStandYRadius(), partner.getYRadius()),
+                () -> assertEquals(feet, partner.getCentreY() + partner.getYRadius()),
+                () -> assertEquals(0, partner.getAnimationManager().getGroundMovementAnimSpeed()),
+                () -> assertEquals(profile.getIdleAnimId(), partner.getAnimationId()),
+                () -> assertFalse(partner.getSpindash()),
+                () -> assertEquals(0, partner.getSpindashCounter()),
+                () -> verify(level, never()).applyTouchResponses(partner),
+                () -> assertSame(flyIn, cpu.getRespawnStrategy()));
+
+        leader.setDead(false);
+        cpu.update(4);
+        SpriteManager.tickPlayablePhysics(partner, false, false, false, false, false, false,
+                false, false, level, 4);
+        verify(level).applyTouchResponses(partner);
     }
 
     @Test

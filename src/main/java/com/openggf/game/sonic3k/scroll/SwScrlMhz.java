@@ -70,7 +70,7 @@ public class SwScrlMhz extends AbstractZoneScrollHandler
         composer.fillPackedScrollWords(0, VISIBLE_LINES, fgScroll, negWord(bgCameraX));
         if (state != null && state.isShipSequenceActive()) {
             applyShipHIntOverride(state);
-        } else if (!com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())) {
+        } else if (!com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(GameServices.levelOrNull())) {
             applyEndBossArenaHIntOverride(state, cameraX);
         }
         composer.copyPackedScrollWordsTo(horizScrollBuf);
@@ -166,7 +166,7 @@ public class SwScrlMhz extends AbstractZoneScrollHandler
         int shipScroll = state == null ? 0 : state.shipPrimaryHScroll();
         int shipLines = state == null ? 0 : state.shipHIntCounter() & 0xffff;
         boolean arena = state != null && state.isEndBossArenaBackgroundActive()
-                && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull());
+                && !com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(GameServices.levelOrNull());
         boolean pillars = state != null && state.isEndBossArenaForegroundRefreshActive();
         int inset =
                 state != null && state.centerNativeArenaCamera()

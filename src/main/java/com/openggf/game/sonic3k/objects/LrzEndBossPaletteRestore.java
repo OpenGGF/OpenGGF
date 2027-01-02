@@ -1,21 +1,38 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.internal.HostedEncounterEntry;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.*;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 
-/** loc_7A100/7A12A: word_78EAA rotation, started by the capsule's FACD publication. */
-public final class LrzEndBossPaletteRestore extends AbstractObjectInstance implements ZeroArgRewindRecreatable {
+/**
+ * loc_7A100/7A12A: word_78EAA rotation, started by the capsule's FACD publication.
+ * A positioned encounter admits no capsule, so there the winning hit opens it instead.
+ * The lava belongs to the whole level, so the script outlives the room a runway retires.
+ */
+public final class LrzEndBossPaletteRestore extends AbstractObjectInstance
+        implements ZeroArgRewindRecreatable, HostedEncounterEntry.CarriedEffect {
     private boolean initialized,finished;
     private int cursor,header,delay,iteration;
     public LrzEndBossPaletteRestore() { super(new ObjectSpawn(0,0,0,0,0,false,0),"LRZEndBossPaletteRestore"); }
+
+    /** Whether {@code services} plays a fight which runs on into the next one without a capsule. */
+    public static boolean coolsWithTheWin(ObjectServices services) {
+        return LevelFrameRuntimeAccess.enteringEncounter(services.levelManager());
+    }
+
+    @Override public void rebaseWorldX(int delta) { }
+
     @Override public void update(int vIntRunCount,PlayableEntity player) {
-        var state=S3kRuntimeStates.currentLrz(services().zoneRuntimeRegistry()).orElseThrow().bossAct();
+        var zone=S3kRuntimeStates.currentLrz(services().zoneRuntimeRegistry()).orElseThrow();
+        var state=zone.bossAct();
         if(!initialized && !state.capsuleOpened()) return;
         try {
             var rom=services().rom();
@@ -50,7 +67,8 @@ public final class LrzEndBossPaletteRestore extends AbstractObjectInstance imple
                 }
             }
             // loc_7A130 keeps this word at $7FFF even after the custom callback.
-            state.writePrimaryPaletteTimer(0x7FFF);
+            if(zone.zoneIndex()==Sonic3kZoneIds.ZONE_LRZ) zone.writePrimaryPaletteTimer(0x7FFF);
+            else state.writePrimaryPaletteTimer(0x7FFF);
         } catch(IOException failure) { throw new UncheckedIOException(failure); }
     }
     // These ROM routines own their deletion; none calls placement-range unloading.

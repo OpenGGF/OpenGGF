@@ -3,7 +3,9 @@ package com.openggf.level;
 import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.AudioManagerInternalAccess.DriverPreparation;
 import com.openggf.audio.AudioManagerInternalAccess.PreparedDriver;
+import com.openggf.audio.GameSound;
 import com.openggf.data.Rom;
+import com.openggf.game.CharacterKey;
 import com.openggf.game.Game;
 import com.openggf.game.GameDataSource;
 import com.openggf.game.GameId;
@@ -30,12 +32,14 @@ import com.openggf.graphics.PreparedLevelGraphics;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpriteSheet;
+import com.openggf.level.objects.PowerUpSheet;
 import com.openggf.level.render.ScenePresentationPass;
 import com.openggf.level.resources.PreparableLevelLoader;
 import com.openggf.level.resources.PreparedLevelBuild;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.CrossingMoves;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -58,6 +62,7 @@ public final class HostedGameHandoff {
     private boolean audioPublished;
     private ObjectSpriteSheet shieldArt;
     private RunwayActor actor;
+    private java.util.Map<GameSound, Integer> movesSounds = java.util.Map.of();
     private boolean reserved;
     private volatile boolean installing;
     private int departureX;
@@ -263,6 +268,7 @@ public final class HostedGameHandoff {
                 com.openggf.audio.session.SmpsFadeOutEffects.class,
                 com.openggf.game.render.SpecialRenderEffectContext.class,
                 com.openggf.sprites.playable.PlayableSpriteInternalAccess.class,
+                CrossingMoves.class,
                 com.openggf.sprites.playable.PlayableSpriteInternalAccess.DetachedAnimation.class,
                 com.openggf.sprites.playable.NativePlayableRoutine.class,
                 com.openggf.game.profiles.touchresponse.TouchResponseProfileMapper.class,
@@ -328,6 +334,9 @@ public final class HostedGameHandoff {
         }
         var frames = new java.util.ArrayList<com.openggf.level.render.SpriteMappingFrame>(source.getFrameCount());
         for (int i = 0; i < source.getFrameCount(); i++) frames.add(source.getFrame(i));
+        if (source instanceof PowerUpSheet shield) {
+            return new PowerUpSheet(patterns, frames, shield);
+        }
         return new ObjectSpriteSheet(patterns, frames, source.getPaletteIndex(), source.getFrameDelay());
     }
 
@@ -532,7 +541,7 @@ public final class HostedGameHandoff {
         }
         if (!advancing || player.getGSpeed() < player.getMax() || shield == 0
                 || undulating && !track.bank.canDepart(
-                        player.getCentreX() - track.foregroundStrip().recipe().left(), player)) return false;
+                        player.getCentreX() - track.ground().recipe().left(), player)) return false;
         var pose = new Stride(player.getMappingFrame(), player.getAnimationFrameIndex(),
                 player.getAnimationTick(), shield, cursor);
         if (departure != null && !departure.equals(pose)) return false;
@@ -603,8 +612,18 @@ public final class HostedGameHandoff {
     /** Validate the output under the host's fault boundary, before moving any world resources. */
     public void publishAudio() {
         if (pending(GameServices.level()) != this) throw new IllegalStateException("Unreserved cartridge change");
+        var audio = GameServices.audio();
+        var missing = new java.util.EnumMap<GameSound, Integer>(GameSound.class);
+        if (audio.getAudioProfile() != null) missing.putAll(audio.getAudioProfile().getSoundMap());
+        missing.keySet().removeAll(sampled.entry().module().getAudioProfile().getSoundMap().keySet());
+        var keep = AudioManagerInternalAccess.keepDepartingEffects(audio);
         audioPublished = sound.tryInstall(sampled.publishSource());
-        if (!audioPublished) replaceSound();
+        if (!audioPublished) {
+            replaceSound();
+        } else if (!missing.isEmpty()) {
+            keep.run();
+            movesSounds = missing;
+        }
     }
 
     /** No sprites, native services, event routines or palette owners survive the change. */
@@ -618,6 +637,7 @@ public final class HostedGameHandoff {
             installing = true;
             sampled.graphics().claim();
             var carry = Carry.from(previous, departureX);
+            var moves = departingMoves(previous);
             var landing = landingAfterInput(previous.camera.getFocusedSprite());
             if (actor != null) sampled.approach().retainBank(previous.runway);
             if (actor != null) actor.capture(previous);
@@ -635,10 +655,10 @@ public final class HostedGameHandoff {
             sampled.installMap().run();
             level.audioManager.setSpeedShoes(false);
             level.audioManager.playMusic(arrival.musicId());
-            LevelPreparedLoads.publishHostedEntry(level);
             var approach = sampled.approach();
-            approach.transferAfterTargetInit();
+            LevelPreparedLoads.publishHostedEntry(level, approach);
             carry.apply(level, approach, landing);
+            giveMoves(level, moves, approach.joinX);
             if (actor != null) {
                 actor.rebase(level.camera.getFocusedSprite());
                 approach.actor = actor;
@@ -657,9 +677,30 @@ public final class HostedGameHandoff {
         }
     }
 
+    /** Every character keeps its own copy until it passes the bar itself. */
+    private java.util.Map<CharacterKey, CrossingMoves> departingMoves(LevelManager level) {
+        var moves = new java.util.HashMap<CharacterKey, CrossingMoves>();
+        if (GameServices.module().getGameId() == destination) return moves;
+        for (var sprite : level.spriteManager.getAllSprites()) {
+            if (sprite instanceof AbstractPlayableSprite player) {
+                moves.put(player.characterKey(), CrossingMoves.of(player, movesSounds));
+            }
+        }
+        return moves;
+    }
+
+    private static void giveMoves(LevelManager level, java.util.Map<CharacterKey, CrossingMoves> departing, int bar) {
+        for (var sprite : level.spriteManager.getAllSprites()) {
+            if (sprite instanceof AbstractPlayableSprite player) {
+                var moves = departing.get(player.characterKey());
+                if (moves != null) moves.give(player, bar);
+            }
+        }
+    }
+
     private record Carry(int screenX, int screenY, int subX, int subY, short groundSpeed, short speedX, short speedY,
                          boolean airborne, boolean jumping, boolean rolling, boolean underwater, Direction direction,
-                         int rings, ShieldType shield,
+                         int rings, ShieldType shield, int doubleJump, byte doubleJumpTime,
                          CarriedShieldAnimation.Cursor shieldCursor, int heightAboveFloor, int motion, int period) {
         static Carry from(LevelManager level, int departureX) {
             var camera = level.camera;
@@ -669,6 +710,7 @@ public final class HostedGameHandoff {
                     player.getXSpeed(), player.getYSpeed(), player.getAir(), player.isJumping(), player.getRolling(),
                     player.isInWater(), player.getDirection(),
                     player.getRingCount(), player.getShieldType(),
+                    player.getDoubleJumpFlag(), player.getDoubleJumpProperty(),
                     player.getShieldObject() instanceof CarriedShieldAnimation animated ? animated.shieldCursor() : null,
                     level.runway.standingFloor() - player.getCentreY(), camera.getX() + level.runway.distance() - departureX,
                     level.runway.sourcePeriod());
@@ -680,6 +722,9 @@ public final class HostedGameHandoff {
             player.setRolling(rolling);
             player.setAir(airborne);
             player.setJumping(jumping);
+            // A flight continues, and a used double jump stays used until the landing.
+            player.setDoubleJumpFlag(doubleJump);
+            player.setDoubleJumpProperty(doubleJumpTime);
             player.setDirection(direction);
             int y = approach.floorY - heightAboveFloor;
             // Banks like Lava Reef need not contain a long straight.

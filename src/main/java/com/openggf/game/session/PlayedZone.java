@@ -27,6 +27,12 @@ public final class PlayedZone {
         return owner(world, world.getCurrentZone());
     }
 
+    /** One-based campaign act number while playing, or zero outside the level session. */
+    public static int actNumber() {
+        var world = SessionManager.getCurrentWorldSession();
+        return world != null && world.zonePlayed ? world.getCurrentAct() + 1 : 0;
+    }
+
     /** The mod whose last zone was just played to its end, or null elsewhere and after a stock zone. */
     public static String finishedOwner() {
         var world = SessionManager.getCurrentWorldSession();

@@ -18,6 +18,8 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /** Obj_LRZEndBoss: damage comes exclusively from the floating mines' status-bit publication. */
 public final class LrzEndBossObjectInstance extends AbstractObjectInstance
         implements com.openggf.level.objects.observe.HitPointSource, ZeroArgRewindRecreatable, TouchResponseProvider, RomObjectCodePointerProvider,
@@ -31,6 +33,13 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
     private final SubpixelMotion.State motion = new SubpixelMotion.State(0,0,0,0,0,0);
     private int entry, routine, timer, callback, shots, shotInterval, hits, flash;
     private boolean hitPending, defeated, childrenReleased, flipped;
+    // Indexed by mines left to launch. Hard fires at 112, 224 and 352
+    // updates instead of 128, 240 and 336. Both patterns spend 416 updates
+    // before the last rest so the $80-spaced raft stream keeps its phase.
+    private static final int[] HARD_MINE_WAITS = {0x3F, 0x7F, 0x6F, 0x6F};
+    private boolean hard;
+    private boolean finalSideSignalled;
+    private boolean delayFinalMine;
     private long bossArtOrdinal = -1, debrisArtOrdinal = -1;
 
     public LrzEndBossObjectInstance() {
@@ -68,7 +77,7 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
             services().gameState().setEndOfLevelActive(true);
             services().gameState().setCurrentBossId(0);
             spawnFreeChild(LrzEndBossEggCapsule::new);
-            spawnFreeChild(LrzEndBossPaletteRestore::new);
+            if (!state().capsuleOpened()) spawnFreeChild(LrzEndBossPaletteRestore::new);
             loadRawPlc(0x83D74);
             return;
         }
@@ -85,14 +94,18 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
         if (entry == 6) return;
         switch (routine) {
             case 0 -> {
-                routine = 2; motion.x = 0xB10; motion.y = 0x640; motion.yVel = -0x580; hits = 14;
+                hard = hardBosses(services());
+                routine = 2; motion.x = 0xB10; motion.y = 0x640; motion.yVel = riseSpeed(); hits = 14;
                 services().playSfx(Sonic3kSfx.BOSS_MAGMA.id);
                 spawnTable(0x7A18C, 2);
             }
             case 2 -> {
-                SubpixelMotion.moveSprite(motion,0x38);
+                // Raise launch speed and gravity together. Both arcs peak
+                // at the same height, with Hard surfacing two steps sooner.
+                SubpixelMotion.moveSprite(motion, hard ? 0x3E : 0x38);
                 if (motion.yVel >= 0 && (getY() & 65535) >= 0x600) {
-                    motion.y = 0x600; routine = 4; shots = 3; timer = shotInterval = 0x7F; callback = 0;
+                    motion.y = 0x600; routine = 4; shots = 3; shotInterval = 0x7F; callback = 0;
+                    timer = nextMineWait();
                     int direction = flipped ? 1 : 0xFFFF;
                     state().setStreamDirection(direction); state().setLavaDirection(direction);
                     spawnFreeChild(LrzEndBossPlatformStream::new);
@@ -112,6 +125,20 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
         }
         consumeMineHit();
     }
+    private int riseSpeed() {
+        return hard ? -0x5C6 : -0x580;
+    }
+    private int nextMineWait() {
+        if (!hard) return shotInterval;
+        int wait = HARD_MINE_WAITS[shots];
+        // The second mine is already airborne when the first normally
+        // hits. Delay the expected last launch once, never an actual contact.
+        if (delayFinalMine && shots == 4 - hits) {
+            delayFinalMine = false;
+            wait += 64;
+        }
+        return wait;
+    }
     private void waitCallback() {
         timer = (short)(timer - 1);
         if (timer >= 0) return;
@@ -120,16 +147,21 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
                 shots = (byte)(shots - 1);
                 if (shots < 0) { timer = 0xF7; callback = 1; }
                 else {
-                    shotInterval = (short)(shotInterval - 0x10); timer = shotInterval;
+                    shotInterval = (short)(shotInterval - 0x10); timer = nextMineWait();
                     services().playSfx(Sonic3kSfx.BOSS_PROJECTILE.id); spawnTable(0x7A19A,2);
                 }
             }
             case 1 -> {
+                if (hard && hits <= 2 && !finalSideSignalled) {
+                    finalSideSignalled = true;
+                    delayFinalMine = true;
+                    services().playSfx(Sonic3kSfx.CHARGING.id);
+                }
                 routine = 6; state().setLavaDirection(state().lavaDirection() & 0xFF00); state().setDriftClock(0);
             }
             case 2 -> { routine = 10; timer = 0x3F; callback = 3; }
             case 3 -> {
-                routine = 2; motion.yVel = -0x580; flipped = !flipped;
+                routine = 2; motion.yVel = riseSpeed(); flipped = !flipped;
                 motion.x = flipped ? 0xA30 : 0xB10; services().playSfx(Sonic3kSfx.BOSS_MAGMA.id);
             }
             default -> throw new IllegalStateException("LRZ callback " + callback);
@@ -157,6 +189,11 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
                 state().setLavaDirection(state().lavaDirection() & 0xFF00);
                 if (services().levelGamestate()!=null) services().levelGamestate().pauseTimer();
                 services().gameState().addScore(1000);
+                if (LrzEndBossPaletteRestore.coolsWithTheWin(services())) {
+                    // Opening the capsule also ends the heat haze and the burn (loc_5A0AC).
+                    state().setCapsuleOpened(true);
+                    spawnFreeChild(LrzEndBossPaletteRestore::new);
+                }
                 return;
             }
             flash = 0x20; services().playSfx(Sonic3kSfx.BOSS_HIT.id);
@@ -230,6 +267,7 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
         queue.claim(handle); return -1;
     }
     boolean flipped() { return flipped; }
+    boolean signallingSideChange() { return delayFinalMine && routine >= 6; }
     boolean hitPending() { return hitPending; }
     /** Route observation: the owner's own defeat flag (set when its hit count reaches zero). */
     @Override public boolean defeated() { return defeated; }

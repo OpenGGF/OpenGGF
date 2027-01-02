@@ -1,11 +1,13 @@
 package com.openggf.game.sonic1.objects.badniks;
 
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.level.objects.AbstractBadnikInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.game.PlayableEntity;
+import com.openggf.level.objects.PlayerTouchDamage;
 
 import com.openggf.level.objects.DestructionEffects.DestructionConfig;
 import com.openggf.level.objects.ObjectArtKeys;
@@ -460,12 +462,10 @@ public class Sonic1YadrinBadnikInstance extends AbstractBadnikInstance
             return;
         }
 
-        boolean hadRings = player.getRingCount() > 0;
         ObjectServices svc = tryServices();
-        if (hadRings && !player.hasShield() && svc != null) {
-            svc.spawnLostRings(player, frameCounter);
-        }
-        player.applyHurtOrDeath(currentX, false, hadRings);
+        PlayerTouchDamage.hurt(player, currentX, GameplayRunRouting.usesLegacyPartnerTouches(svc), () -> {
+            if (svc != null) svc.spawnLostRings(player, frameCounter);
+        });
     }
 
     @Override

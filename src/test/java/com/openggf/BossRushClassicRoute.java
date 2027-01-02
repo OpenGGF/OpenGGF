@@ -161,11 +161,19 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
         int ringsAtOpening = -1;
         boolean raisedOilOceanView = false;
         boolean drawn = false;
+        boolean climbLip = id.equals("HTZ") && player().getCentreY() > 0x500;
         RgbaImage previous = null;
         for (int i = 0; i < 1650; i++) {
             if (linked && expectedStop && driver.startsRunway()) input.handleKeyEvent(jump, GLFW_PRESS);
-            if (id.equals("HTZ") && start < 0 && !player().getAir() && player().getCentreX() >= 0x2FEC) {
-                input.handleKeyEvent(jump, GLFW_PRESS);
+            if (start < 0 && screenWidth > 426 && id.equals("CNZ")) {
+                // Clear the right flipper instead of running back down the bowl.
+                input.handleKeyEvent(jump, i % 90 >= 30 && i % 90 < 70 ? GLFW_PRESS : GLFW_RELEASE);
+            }
+            if (id.equals("HTZ") && start < 0) {
+                // The wide lock can leave the runner against the first lip.
+                // Hop onto it, then use the island as the run-up across the gap.
+                if (climbLip && i < 12) input.handleKeyEvent(jump, i < 3 ? GLFW_PRESS : GLFW_RELEASE);
+                if (!player().getAir() && player().getCentreX() >= 0x2FEC) input.handleKeyEvent(jump, GLFW_PRESS);
             }
             tick();
             assertTrue(driver.handle.isActive(), id + " keeps the run");
@@ -191,7 +199,9 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                     : !linked && (source != GameServices.level() || LevelFrameRuntimeAccess.onRunwayStrip(source));
             if (opened && start < 0) {
                 assertEquals(id, driver.restStopSplitId());
-                if (!linked && source == GameServices.level()) com.openggf.level.RunwayGroundCheck.departure(id);
+                if (!linked && source == GameServices.level()) {
+                    com.openggf.level.RunwayGroundCheck.departure(id, driver.exitExtensionX());
+                }
                 input.handleKeyEvent(jump, GLFW_RELEASE);
                 start = i;
                 ringsAtOpening = driver.handle.playerRings();
@@ -199,7 +209,8 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
             if (start < 0) continue;
             if (!linked && source == GameServices.level()) {
                 assertEquals(ringsAtOpening, driver.handle.playerRings(), id + " no pickups while waiting");
-                assertTrue(source.getRingManager().getActiveSpawns().isEmpty(), id + " arena rings retire with the floor");
+                assertTrue(!LevelFrameRuntimeAccess.runwayOwnsPicture(source)
+                        || source.getRingManager().getActiveSpawns().isEmpty(), id + " arena rings leave with the room");
             }
             int since = i - start;
             if (output != null && driver.restStopVisible()) verifyMovingSupplies(id);

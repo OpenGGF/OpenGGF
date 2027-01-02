@@ -5,6 +5,8 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState;
 import com.openggf.level.objects.*;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /** loc_80B22: one tracking hand and its three separately damageable finger SSTs. */
 final class DezFinalHand extends DezFinalBossSprite implements RewindRecreatable {
     interface Owner extends ObjectInstance {
@@ -17,6 +19,7 @@ final class DezFinalHand extends DezFinalBossSprite implements RewindRecreatable
     private int timer;
     private int callback;
     private int offsetX;
+    private int trackingFraction;
     private int destroyedMask;
     private int animationCursor;
     private int animationTimer;
@@ -67,6 +70,15 @@ final class DezFinalHand extends DezFinalBossSprite implements RewindRecreatable
         if (magnitude >= 0x80 || magnitude <= 4) return;
         int anchor = spawn.subtype() == 0 ? -0x80 : 0x80;
         int speed = 2 + 2 * Integer.bitCount(destroyedMask & 7);
+        if (hardBosses(services())) {
+            // Add one pixel per twenty pixels of tracking. Clamp the inward
+            // travel so the faster surviving fingers cannot close the gap.
+            trackingFraction += speed;
+            speed += trackingFraction / 20;
+            trackingFraction %= 20;
+            offsetX = Math.clamp(offsetX + (distance >= 0 ? speed : -speed), anchor - 0x40, anchor + 0x40);
+            return;
+        }
         if (distance >= 0) { if (offsetX < anchor + 0x40) offsetX = (short) (offsetX + speed); }
         else if (offsetX >= anchor - 0x40) offsetX = (short) (offsetX - speed);
     }

@@ -850,9 +850,12 @@ public final class ObjectSolidContactController {
             SolidContactResultMap perPlayer,
             boolean compatibilityCallbacks, SolidEntryRegisters registers) {
         var initialDispatch = InitialObjectDispatchController.currentReservation(objectManager);
-        if (player == null) {
-            return;
-        }
+        if (player == null) return;
+        // Use the same participants as ObjectPlayerQuery. A returning body
+        // cannot stand on a platform or contribute a transition impulse.
+        var services = objectManager.services();
+        var coop = services == null ? null : com.openggf.game.coop.CoopRoster.from(services.worldSession());
+        if (coop != null && coop.returning(player)) return;
 
         currentPlayer = player;
         preContactXSpeed = player.getXSpeed();

@@ -174,7 +174,7 @@ public final class CataloguePack {
 
     private static Kind inventory(SnapshotModAssetRoot assets, ModManifest manifest, Set<String> allowed)
             throws IOException, ModManifestException {
-        boolean music = !manifest.audioOverrides().isEmpty();
+        boolean music = !manifest.audioOverrides().isEmpty() || !manifest.sfxOverrides().isEmpty();
         boolean art = !manifest.artOverrides().isEmpty();
         if (manifest.campaign() != null) {
             if (music || art || !manifest.campaign().equals("campaign.json"))

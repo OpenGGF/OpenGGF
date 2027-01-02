@@ -24,6 +24,7 @@ import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.NativeLevelExitInternalAccess;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -39,6 +40,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * DEZ Death Egg Robot (Object 0xC7).
@@ -136,6 +139,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
     static final int COLLISION_HEAD = 0x2A;
     /** HP = 12 (final boss, NOT the usual 8) */
     private static final int DEATH_EGG_ROBOT_HP = 12;
+    private static final int HARD_HIT_COUNT = 14;
 
     /** Per-child collision flags from ObjC7_ChildCollision (s2.asm:83968-83978)
      *  Order matches ROM spawn order at loc_3D52A: Shoulder, FrontForearm, FrontLowerLeg, ... */
@@ -463,8 +467,22 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
     // Targeting sensor (transient child)
     private SensorChild sensorChild;
 
+    private boolean hard;
+    private int walkTempo;
+    private boolean finalStomp;
+    private boolean finalStompUsed;
+
     public Sonic2DeathEggRobotInstance(ObjectSpawn spawn) {
         super(spawn, "DeathEggRobot");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        if (!hard && hardBosses(services)) {
+            hard = true;
+            state.hitCount = HARD_HIT_COUNT;
+        }
     }
 
     // ========================================================================
@@ -679,7 +697,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             bodyRoutine = BODY_WAIT_READY;
             state.yVel = 0;
             actionTimer = WAIT_READY_TIMER;
-            state.hitCount = DEATH_EGG_ROBOT_HP;
+            state.hitCount = hard ? HARD_HIT_COUNT : DEATH_EGG_ROBOT_HP;
             initChildCollisions();
             if (jet != null) {
                 jet.setJetRoutine(6);
@@ -718,10 +736,17 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
     private void updateSelectAttack() {
         checkHit();
         bodyRoutine = BODY_EXECUTE_ATTACK;
-        actionTimer = ATTACK_SELECT_PAUSE;
+        actionTimer = hard ? 28 : ATTACK_SELECT_PAUSE;
 
         // ROM: angle(a0) incremented, then andi #3
         attackIndex = (attackIndex + 1) & 3;
+        finalStomp = hard && state.hitCount == 1 && !finalStompUsed;
+        if (finalStomp) {
+            // Take the next jet slot once. The following selection is a
+            // ground attack, so missing the opening never chains two drops.
+            finalStompUsed = true;
+            attackIndex &= ~1;
+        }
         currentAttack = ATTACK_PATTERN[attackIndex];
         attackPhase = 0;
 
@@ -757,9 +782,9 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                 }
             }
             case 2 -> { // Walk forward (ROM: off_3E40C walk cycle with hammer sounds)
-                if (stepGroupAnimation(SCRIPT_WALK_ATTACK_FWD)) {
+                if (stepWalk(SCRIPT_WALK_ATTACK_FWD)) {
                     attackPhase = 4;
-                    actionTimer = 0x40;
+                    actionTimer = hard ? 56 : 0x40;
                 }
             }
             case 4 -> { // Pause $40 frames
@@ -770,7 +795,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                 }
             }
             case 6 -> { // Walk backward (ROM: off_3E42C reversed walk cycle)
-                if (stepGroupAnimation(SCRIPT_WALK_ATTACK_BWD)) {
+                if (stepWalk(SCRIPT_WALK_ATTACK_BWD)) {
                     bodyRoutine = BODY_SELECT_ATTACK;
                     actionTimer = 0x40;
                 }
@@ -872,6 +897,13 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             case 0x0A -> { // Stand up (ROM: off_3E30A full walk cycle)
                 if (stepGroupAnimation(SCRIPT_FULL_WALK)) {
                     positionChildren();
+                    if (finalStomp) {
+                        // Leave a full opening with both arms at rest and
+                        // no bombs across the runner's escape or approach.
+                        attackPhase = 0x0C;
+                        actionTimer = 112;
+                        return;
+                    }
                     boolean playerOnSameSide = isPlayerOnFacingSide(player);
                     // ROM: d0!=0 (player on facing side) -> spawn bombs (phase 0x0C)
                     //      d0==0 (player behind) -> return to select
@@ -909,7 +941,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                 }
             }
             case 2 -> { // Walk toward player (ROM: off_3E2F6 half-step forward)
-                if (stepGroupAnimation(SCRIPT_HALF_WALK_FWD)) {
+                if (stepWalk(SCRIPT_HALF_WALK_FWD)) {
                     boolean playerOnSameSide = isPlayerOnFacingSide(player);
                     // ROM loc_3D856: d0!=0 (player on facing side) -> bombs and retreat
                     //                d0==0 (player behind) -> punch forward
@@ -961,7 +993,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                 }
             }
             case 14 -> { // prev_anim $A walk backward — ROM loc_3D8B8 (off_3E300)
-                if (stepGroupAnimation(SCRIPT_HALF_WALK_BWD)) {
+                if (stepWalk(SCRIPT_HALF_WALK_BWD)) {
                     bodyRoutine = BODY_SELECT_ATTACK;
                 }
             }
@@ -973,7 +1005,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                 }
             }
             case 12 -> { // Walk backward before returning (ROM: loc_3D8B8 at prev_anim=$A)
-                if (stepGroupAnimation(SCRIPT_HALF_WALK_BWD)) {
+                if (stepWalk(SCRIPT_HALF_WALK_BWD)) {
                     bodyRoutine = BODY_SELECT_ATTACK;
                 }
             }
@@ -1245,6 +1277,8 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         if (state.defeated) return;
         // ObjC7_CheckHit (s2.asm:83863-83877) branches to ObjC7_Beaten (s2.asm:83899-83908).
         services().gameState().setBossDefeatConfirmedThisStep(true);
+        // The escape from the exploding Death Egg leads into the ending.
+        com.openggf.game.NativeGameStateOps.continueBossFight(services().gameState());
         state.defeated = true;
         services().gameState().addScore(1000);
         bodyRoutine = BODY_DEFEAT;
@@ -1267,6 +1301,20 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         groupAnimScript = -1;
         groupAnimFrameIdx = 0;
         groupAnimSubStep = 0;
+        walkTempo = 0;
+    }
+
+    // One extra walking substep per ten updates. Apply every keyframe
+    // delta to the entire assembly, including both fists. Crouch, stomp
+    // and landing recovery still take their full native time.
+    private boolean stepWalk(int scriptId) {
+        if (hard && ++walkTempo == 10) {
+            walkTempo = 0;
+            if (stepGroupAnimation(scriptId)) {
+                return true;
+            }
+        }
+        return stepGroupAnimation(scriptId);
     }
 
     /**
@@ -2381,7 +2429,12 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                     // ROM: subq.w #1,objoff_2A(a0) / bmi.s — fires when result goes negative
                     if (countdown < 0) {
                         sensorRoutine = 4;
-                        countdown = 0x40; // 64 frames for lock-on
+                        // Hold the one committed target for an extra beat.
+                        // The snap below is the last read of the player's X.
+                        countdown = boss.finalStomp ? 0x50 : 0x40;
+                        if (boss.finalStomp) {
+                            services().playSfx(Sonic2Sfx.LASER_BEAM.id);
+                        }
                         beepCounter = 4;
                         // Activate lock-on visual (ROM: spawns ObjC7_TargettingLock child)
                         lockOnActive = true;

@@ -73,6 +73,10 @@ public final class GameplaySessionFactory {
         GameModule sessionModule = gameplayMode.getWorldSession() != null
                 ? gameplayMode.getWorldSession().getGameModule()
                 : null;
+        var party = com.openggf.game.coop.CoopRoster.from(gameplayMode.getWorldSession());
+        if (party != null && !SessionManager.preparing(gameplayMode)) {
+            party.startCampaign(sessionModule, EngineTiming.vIntRunCounter(services));
+        }
         if (sessionModule != null) {
             gameState.configureSpecialStageProgress(
                     sessionModule.getSpecialStageCycleCount(),
@@ -123,12 +127,12 @@ public final class GameplaySessionFactory {
                 advancedRenderModeController, zoneLayoutMutationPipeline);
         gameplayMode.attachBackgroundPlaneCollisionProvider(
                 gameplayMode.createDefaultBackgroundPlaneCollisionProvider());
-        if (roster == null) {
+        if (roster == null && party == null) {
             HeroesModeRuntime heroes = new HeroesModeRuntime(gameplayMode, services.configuration(), services.audio());
             gameplayMode.attachHeroesMode(heroes);
             SpriteManagerInternalAccess.setFrameBoundaryHook(spriteManager, heroes::onFrameBoundary);
             SpriteManagerInternalAccess.setPlayableDrawHook(spriteManager, heroes::drawMember);
-            SpriteManagerInternalAccess.setTeamSwitchSource(spriteManager, heroes::enabled);
+            SpriteManagerInternalAccess.setTeamSwitchSource(spriteManager, heroes::enabled, heroes::active);
         }
         com.openggf.game.competition.NativeCompetitionCameras.register(gameplayMode);
         WorldSessionPolicyAccess.bindGameplay(gameplayMode);

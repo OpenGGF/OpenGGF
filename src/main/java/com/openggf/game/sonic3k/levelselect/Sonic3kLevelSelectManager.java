@@ -4,6 +4,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.control.NativeTouchMenu;
+import com.openggf.control.TouchControlContext;
 import com.openggf.game.BonusStageType;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.EmeraldRewardKind;
@@ -56,6 +57,9 @@ import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeTouchMenu, NativeLevelSelectLaunch, TitleReturningLevelSelect {
     private static final Logger LOGGER = Logger.getLogger(Sonic3kLevelSelectManager.class.getName());
 
+    private static final int CHARACTER_COLUMN = 14;
+    private static final int CHARACTER_ROW = 3;
+
     private static Sonic3kLevelSelectManager instance;
 
     private final SonicConfigurationService configService = GameServices.configuration();
@@ -69,11 +73,23 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeTou
     private final RowTap rowTap = new RowTap();
 
     @Override
+    public TouchControlContext touchContext() {
+        // The locked-on menu needs C on the act rows too, plus a separate Start for A + Start.
+        return dataLoader.isLockedOn() ? TouchControlContext.LEVEL_SELECT_ABC : TouchControlContext.MENU;
+    }
+
+    @Override
     public Tap tapChoice(int x, int y) {
         if (state != State.ACTIVE || x < xOffset() || y < 0) return Tap.IGNORED;
         int column = (x - xOffset()) / 8;
         int tileRow = y / 8;
         boolean lockedOn = dataLoader.isLockedOn();
+        if (lockedOn && tileRow == CHARACTER_ROW
+                && (column == CHARACTER_COLUMN || column == CHARACTER_COLUMN + 1)) {
+            rowTap.clear();
+            cycleCharacter();
+            return Tap.CONFIRMED;
+        }
         int count = lockedOn ? Sonic3kLockedOnLevelSelect.COUNT : Sonic3kLevelSelectConstants.MARK_TABLE.length;
         for (int row = 0; row < count; row++) {
             if (lockedOn ? !hitsLockedOnRow(row, column, tileRow) : !hitsLegacyRow(row, column, tileRow)) continue;
@@ -247,10 +263,7 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeTou
             if ((player.pressedMask() & (INPUT_LEFT | INPUT_RIGHT)) != 0) {
                 selectedIndex = Sonic3kLockedOnLevelSelect.otherColumn(selectedIndex);
             }
-            // LevelSelect_PickCharacterNumber (sonic3k.asm:10422-10430).
-            if ((player.actionPressedMask() & ACTION_C) != 0) {
-                characterNumber = (characterNumber + 1) % 4;
-            }
+            if ((player.actionPressedMask() & ACTION_C) != 0) cycleCharacter();
         }
         if (player.startPressed() || buttons.player2().startPressed()) {
             if (!debugCheatEnabled() && isCharacterDenied()) {
@@ -259,6 +272,11 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeTou
                 state = State.EXITING;
             }
         }
+    }
+
+    // LevelSelect_PickCharacterNumber (sonic3k.asm:10422-10430).
+    private void cycleCharacter() {
+        characterNumber = (characterNumber + 1) % 4;
     }
 
     // LevSelControls_CheckLR (sonic3k.asm:10327-10364).
@@ -561,8 +579,9 @@ public class Sonic3kLevelSelectManager implements LevelSelectProvider, NativeTou
         if (dataLoader.isLockedOn()) {
             // LevelSelect_DrawCharacterNumber (sonic3k.asm:10499-10502): $19C on a 64-tile-wide plane.
             int characterPalette = isSoundTestSelected() ? 0 : Sonic3kLevelSelectConstants.HIGHLIGHT_PALETTE_INDEX;
-            drawHexDigit(gm, 0, xOffset() + 14 * 8, 3 * 8, characterPalette);
-            drawHexDigit(gm, characterNumber, xOffset() + 15 * 8, 3 * 8, characterPalette);
+            int x = xOffset() + CHARACTER_COLUMN * 8;
+            drawHexDigit(gm, 0, x, CHARACTER_ROW * 8, characterPalette);
+            drawHexDigit(gm, characterNumber, x + 8, CHARACTER_ROW * 8, characterPalette);
         } else {
             drawZoneIcon(gm);
         }

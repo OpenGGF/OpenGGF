@@ -607,6 +607,118 @@ class TestLaunchConfigPanel {
     }
 
     @Test
+    void soloDropDashNeedsNoDonorAndSurvivesTheSetupSaveBoundary() {
+        var config = configuredWasd();
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var game = MasterTitleScreen.GameEntry.SONIC_1;
+        var original = LaunchProfile.stockFor(game);
+        var store = new LaunchProfileStore(config);
+        var font = new RecordingFont();
+        var panel = new LaunchConfigPanel(game, original, store, config, font, null);
+        panel.setTeamMedia(null, java.util.Set.of(GameId.S1));
+        panel.focus(MAIN_CHARACTER);
+        keys(panel, input, GLFW_KEY_ENTER, GLFW_KEY_S, GLFW_KEY_S, GLFW_KEY_S, GLFW_KEY_D);
+        panel.render(320);
+        assertTrue(font.texts.contains("Special move"));
+        assertTrue(font.texts.contains("Drop Dash"));
+        assertTrue(font.texts.contains("Hold Space in the air. Dash on landing."), font.texts.toString());
+        keys(panel, input, GLFW_KEY_D, GLFW_KEY_TAB);
+        var homing = panel.currentProfileForTest().donations();
+        assertEquals("s1+special=homing_attack", homing.encode());
+        assertTrue(homing.donors().isEmpty());
+        pressFrame(panel, input, GLFW_KEY_BACKSPACE);
+        assertEquals(original, panel.currentProfileForTest());
+        keys(panel, input, GLFW_KEY_ENTER, GLFW_KEY_S, GLFW_KEY_S, GLFW_KEY_S, GLFW_KEY_D, GLFW_KEY_ESCAPE);
+        assertEquals(original, panel.currentProfileForTest());
+
+        InputHandlerInternalAccess.noteTouch(input);
+        click(panel, input, 80, panel.rowY(LaunchConfigPanel.Item.TEAM) + 4);
+        click(panel, input, 280, 151);
+        click(panel, input, 260, 190);
+        assertTrue(panel.changeSummaryLines().contains("Default -> Drop Dash"));
+        assertEquals(original, store.load(game));
+        keys(panel, input, GLFW_KEY_ESCAPE, GLFW_KEY_ENTER);
+        assertEquals(LaunchConfigPanel.Result.CLOSED, panel.consumeResult());
+        var saved = panel.currentProfileForTest();
+        assertTrue(saved.donations().donors().isEmpty());
+        assertEquals("s1+special=drop_dash", saved.donations().encode());
+        store.save(game, saved);
+        var fresh = SonicConfigurationService.createStandalone(tempDir);
+        var reloaded = new LaunchProfileStore(fresh).load(game);
+        assertEquals(saved, reloaded);
+        new com.openggf.game.launch.LaunchProfileApplier(fresh).apply(reloaded, game);
+        assertEquals(saved.donations(), DonationPlan.configured(GameId.S1, fresh));
+
+        var reset = new LaunchConfigPanel(game, reloaded, store, config, null, null);
+        reset.focus(MAIN_CHARACTER);
+        pressFrame(reset, input, GLFW_KEY_BACKSPACE);
+        assertEquals(original, reset.currentProfileForTest());
+    }
+
+    @Test
+    void explicitShieldUsesS3kAndRestoresTheAdvancedOverrideOnDefault() {
+        var config = configuredWasd();
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var game = MasterTitleScreen.GameEntry.SONIC_1;
+        var original = LaunchProfile.stockFor(game).withDonations(
+                DonationPlan.parse(GameId.S1, List.of("sonic"), "s1+shield=s2"));
+        var font = new RecordingFont();
+        var panel = new LaunchConfigPanel(game, original, new TrackingStore(config), config, font, null);
+        panel.focus(MAIN_CHARACTER);
+        pressFrame(panel, input, GLFW_KEY_ENTER);
+        click(panel, input, 280, 151);
+        panel.render(320);
+        assertTrue(font.texts.contains("Insta-Shield"));
+        click(panel, input, 60, 190);
+        font.texts.clear();
+        panel.render(320);
+        assertTrue(font.texts.contains("Moves"));
+        assertFalse(font.texts.contains("Insta-Shield"));
+        keys(panel, input, GLFW_KEY_ESCAPE, GLFW_KEY_TAB);
+        var shield = panel.currentProfileForTest().donations();
+        assertEquals("s1+shield=s2+special=insta_shield", shield.encode());
+        assertEquals(java.util.Set.of(GameId.S3K), shield.donors());
+        assertEquals(GameId.S3K, shield.members().getFirst().instaShield());
+        assertEquals(shield, DonationPlan.parse(GameId.S1, shield.teamCodes(), shield.encode()));
+        keys(panel, input, GLFW_KEY_ENTER, GLFW_KEY_S, GLFW_KEY_S, GLFW_KEY_S, GLFW_KEY_A,
+                GLFW_KEY_S, GLFW_KEY_ENTER);
+        font.texts.clear();
+        panel.render(320);
+        assertTrue(font.texts.contains("Insta-Shield"));
+        pressFrame(panel, input, GLFW_KEY_TAB);
+        assertEquals(original, panel.currentProfileForTest());
+    }
+
+    @Test
+    void padChangesOnlyTheSecondSonicsSpecialMoveAndKeepsItsDonors() {
+        var config = configuredWasd();
+        config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
+        config.setConfigValue(SonicConfiguration.CONTROLLER_PLAYER1, "auto");
+        var source = new FakeGamepadStateSource();
+        var input = new InputHandler(InputBindingFactory.supplier(config), source);
+        var team = List.of("sonic", "sonic");
+        String raw = "s3k,s1+moves=s2+charge=scd+shield=s3k";
+        var original = LaunchProfile.stockFor(SONIC_3K).withDonations(DonationPlan.parse(GameId.S3K, team, raw));
+        var panel = panel(config, original, new TrackingStore(config));
+        panel.focus(MAIN_CHARACTER);
+        int confirm = org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_A;
+        for (int button : new int[] {confirm, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT,
+                GLFW_GAMEPAD_BUTTON_DPAD_DOWN, GLFW_GAMEPAD_BUTTON_DPAD_DOWN, GLFW_GAMEPAD_BUTTON_DPAD_DOWN,
+                GLFW_GAMEPAD_BUTTON_DPAD_LEFT, GLFW_GAMEPAD_BUTTON_DPAD_LEFT, GLFW_GAMEPAD_BUTTON_DPAD_DOWN,
+                GLFW_GAMEPAD_BUTTON_DPAD_RIGHT, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT, confirm}) {
+            pressGamepadFrame(panel, input, source, button);
+        }
+        var draft = panel.currentProfileForTest();
+        assertEquals(raw + "+special=drop_dash", draft.donations().encode());
+        assertEquals(List.of("2 · Special move", "Default -> Drop Dash"), panel.changeSummaryLines());
+        assertEquals(DonationPlan.SpecialMove.ORIGINAL, draft.donations().members().getFirst().specialMove());
+        assertEquals(DonationPlan.SpecialMove.DROP_DASH, draft.donations().members().getLast().specialMove());
+        keys(panel, input, GLFW_KEY_ENTER, GLFW_KEY_D, GLFW_KEY_S, GLFW_KEY_S, GLFW_KEY_S,
+                GLFW_KEY_ENTER, GLFW_KEY_ENTER, GLFW_KEY_TAB);
+        assertEquals(original, panel.currentProfileForTest());
+    }
+
+    @Test
     void changesToOneOfTwoIdenticalCharactersShowUpInTheLeavePrompt() {
         var config = configuredWasd();
         var input = new InputHandler(InputBindingFactory.supplier(config));
@@ -614,7 +726,7 @@ class TestLaunchConfigPanel {
                 List.of("sonic", "sonic"), "s2,s2"));
         var panel = panel(config, original, new TrackingStore(config));
         panel.focus(MAIN_CHARACTER);
-        keys(panel, input, GLFW_KEY_ENTER, GLFW_KEY_D, GLFW_KEY_S, GLFW_KEY_S, GLFW_KEY_S,
+        keys(panel, input, GLFW_KEY_ENTER, GLFW_KEY_D, GLFW_KEY_S, GLFW_KEY_S, GLFW_KEY_S, GLFW_KEY_S,
                 GLFW_KEY_ENTER, GLFW_KEY_D, GLFW_KEY_ESCAPE, GLFW_KEY_TAB);
         assertEquals("s2,s2+sprites=s3k", panel.currentProfileForTest().donations().encode());
         assertEquals(1, panel.unsavedCount());
@@ -632,11 +744,11 @@ class TestLaunchConfigPanel {
         var panel = panel(config, original, new TrackingStore(config));
         panel.focus(MAIN_CHARACTER);
         keys(panel, input, GLFW_KEY_ENTER, GLFW_KEY_D);
-        click(panel, input, 60, 164);
+        click(panel, input, 60, 190);
         click(panel, input, 60, 162); // Move the CD player to the front.
-        click(panel, input, 60, 164);
+        click(panel, input, 60, 190);
         click(panel, input, 250, 162); // Remove the same player.
-        click(panel, input, 150, 190);
+        click(panel, input, 260, 190);
         assertEquals(List.of("sonic", "tails"), panel.currentProfileForTest().teamCodes());
         assertEquals("s2+sound=s1,s3k+sprites=s2", panel.currentProfileForTest().donations().encode());
     }
@@ -671,6 +783,34 @@ class TestLaunchConfigPanel {
     }
 
     @Test
+    void anExplicitHostSpeedSurvivesEditingTheTeamAndCanBeResetToAutomatic() {
+        var config = configuredWasd();
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var game = MasterTitleScreen.GameEntry.SONIC_1;
+        var profile = LaunchProfile.stockFor(game).withDonations(
+                DonationPlan.parse(GameId.S1, List.of("sonic"), "s1+charge=scd"));
+        var panel = new LaunchConfigPanel(game, profile, new TrackingStore(config), config, null, null);
+        panel.setTeamMedia(null, java.util.Set.of(GameId.S1, GameId.SCD));
+        // The team page has a dedicated special-move row and three footer buttons.
+        for (int key : new int[]{GLFW_KEY_A, GLFW_KEY_D}) {
+            click(panel, input, 178, 181); // portrait strip
+            click(panel, input, 150, 190); // Gameplay
+            keys(panel, input, key, GLFW_KEY_ESCAPE);
+            click(panel, input, 260, 190); // Done
+            assertEquals(key == GLFW_KEY_A ? "s1+charge=scd;speed=s1" : "s1+charge=scd",
+                    panel.currentProfileForTest().donations().encode());
+        }
+        click(panel, input, 178, 181);
+        click(panel, input, 150, 190);
+        keys(panel, input, GLFW_KEY_A, GLFW_KEY_ESCAPE);
+        click(panel, input, 280, 151); // Drop Dash
+        click(panel, input, 260, 190);
+        var selected = panel.currentProfileForTest().donations();
+        assertEquals("s1+charge=scd+special=drop_dash;speed=s1", selected.encode());
+        assertEquals(selected, DonationPlan.parse(GameId.S1, List.of("sonic"), selected.encode()));
+    }
+
+    @Test
     void pointerCanChooseSharedRulesAndReturnToTheDraftWithoutATeamChange() {
         var config = configuredWasd();
         var input = new InputHandler(InputBindingFactory.supplier(config));
@@ -678,12 +818,12 @@ class TestLaunchConfigPanel {
         var panel = new LaunchConfigPanel(game, LaunchProfile.stockFor(game), new TrackingStore(config), config, null, null);
         panel.setTeamMedia(null, java.util.Set.of(GameId.S1, GameId.S3K));
         click(panel, input, 178, 181); // portrait strip
-        click(panel, input, 212, 163); // gameplay
+        click(panel, input, 150, 190); // gameplay
         click(panel, input, 280, 40);
         click(panel, input, 280, 70);
         click(panel, input, 280, 100);
         pressFrame(panel, input, GLFW_KEY_ESCAPE);
-        click(panel, input, 150, 190);
+        click(panel, input, 260, 190);
         var draft = panel.currentProfileForTest();
         assertEquals("s1;speed=s3k;steer=s3k;save=s3k", draft.donations().encode());
         assertEquals("sonic", draft.mainCharacter());

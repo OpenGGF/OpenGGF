@@ -207,6 +207,11 @@ public class HudRenderManager {
     /** Private palette line for a borrowed face or the current Heroes leader, if any. */
     private java.util.function.IntUnaryOperator lifeIconPaletteLine;
 
+    void setFaceLine(java.util.function.IntUnaryOperator line) {
+        lifeIconPaletteLine = line;
+        tileCacheValid = false;
+    }
+
     /**
      * Heroes mode: shows another character's life icon. The replacement static art is cached over
      * the current static art's patterns at the same base (it must not be larger), and the icon's
@@ -1219,9 +1224,9 @@ public class HudRenderManager {
                 && staticHudArt.livesFrame() != null) {
             int first = staticHudPatternIndex + staticHudArt.livesFrame().pieces().getFirst().tileIndex();
             if (patternId >= first && patternId < first + 4) {
-                int line = characterLifeIcon
-                        ? com.openggf.game.presentation.CharacterIconPalette.activeLine(paletteIndex) : lookLine(paletteIndex);
-                staticPieceDesc.setPaletteIndex(lifeIconPaletteLine != null ? lifeIconPaletteLine.applyAsInt(line) : line);
+                staticPieceDesc.setPaletteIndex(lifeIconPaletteLine != null ? lifeIconPaletteLine.applyAsInt(paletteIndex)
+                        : characterLifeIcon ? com.openggf.game.presentation.CharacterIconPalette.activeLine(paletteIndex)
+                        : lookLine(paletteIndex));
             } else if (patternId >= first) {
                 // The name follows too where it shares the character's line, as in Sonic 1.
                 staticPieceDesc.setPaletteIndex(lookLine(paletteIndex));

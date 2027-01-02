@@ -11,6 +11,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
+import com.openggf.game.sonic3k.events.Sonic3kHCZEvents;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.bosses.S3kBossFlickerMove;
@@ -47,6 +48,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * Hydrocity Act 1 miniboss (object 0x99).
@@ -320,7 +323,8 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         END_VORTEX,
         START_POST_VORTEX_PAUSE,
         START_SLOW_RISE_FROM_VORTEX,
-        START_ASCEND_TO_ANCHOR
+        START_ASCEND_TO_ANCHOR,
+        RESUME_MARKED_DIVE
     }
 
     private enum AscendCallback {
@@ -331,6 +335,9 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
     }
 
     private boolean counterCadence;
+    private boolean hard;
+    private boolean reverseNextDive;
+    private boolean brakeAtWater;
 
     public HczMinibossInstance(ObjectSpawn spawn) {
         this(spawn, false);
@@ -387,6 +394,7 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
     @Override
     protected void onHitTaken(int remainingHits) {
         customFlashDirty = true;
+        reverseNextDive = hard && remainingHits == 1;
     }
 
     @Override
@@ -533,6 +541,8 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         if (!isCameraInTriggerWindow()) {
             return;
         }
+        hard = hardBosses(services());
+        if (hard && state.hitCount == HIT_COUNT) state.hitCount = 8;
         state.routine = ROUTINE_WAIT_TRIGGER;
         NativeViewportFraming.approachArena(services().camera(), ARENA_LOCK_X, ARENA_LOCK_X);
         services().camera().setMinY((short) TRIGGER_MIN_Y);
@@ -651,7 +661,7 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
     private void finishRise() {
         state.routine = ROUTINE_WAIT;
         state.yVel = 0;
-        setWait(WAIT_TIME, WaitCallback.SELECT_ATTACK_PATTERN);
+        setWait(hard ? 51 : WAIT_TIME, WaitCallback.SELECT_ATTACK_PATTERN);
     }
 
     /**
@@ -681,9 +691,23 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
      * when the floor is hit, bypassing Obj_Wait entirely.
      */
     private void startDive() {
+        if (reverseNextDive) {
+            // Change banks only at the hidden upper anchor. A single return
+            // strafe now leads into the ordinary surfacing arc. Recall all
+            // four rockets early, letting the existing rearm angles retire
+            // their exhaust before the marked dive reaches the player.
+            reverseNextDive = false;
+            brakeAtWater = true;
+            passCounter = 0;
+            storedHorizontalVelocity = -storedHorizontalVelocity;
+            int bank = storedHorizontalVelocity < 0 ? 0x100 : 0x40;
+            setBossPosition(NativeViewportFraming.nativeX(services().camera()) + bank, state.y);
+            setFacingLeft(storedHorizontalVelocity < 0);
+            setFlag38(FLAG38_ROCKETS_ACTIVE, false);
+        }
         state.routine = ROUTINE_DIVE;
         state.xVel = 0;
-        state.yVel = DIVE_VEL;
+        state.yVel = hard ? 0x466 : DIVE_VEL;
         // HCZMinibossLoop_StartRollDive: bset #6,$38(a0) (sonic3k.asm:139432-139441).
         setFlag38(FLAG38_BODY_CLOSED, true);
         crossedWaterThisPass = false;
@@ -749,7 +773,7 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         // HCZMinibossLoop_StartDoorCloseWait: bclr #3,$38(a0) (sonic3k.asm:139530-139538).
         setFlag38(FLAG38_ROCKETS_ACTIVE, false);
         services().playSfx(Sonic3kSfx.DOOR_CLOSE.id);
-        setWait(0x9F, WaitCallback.BEGIN_VORTEX_SEQUENCE);
+        setWait(hard ? 0x8F : 0x9F, WaitCallback.BEGIN_VORTEX_SEQUENCE);
     }
 
     private void beginVortexSequence() {
@@ -785,7 +809,7 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         // loc_6A636 deletion release even if the players land in the meantime.
         releaseTrackedVortexPlayers();
         state.routine = ROUTINE_COOLDOWN;
-        setWait(COOLDOWN_TIME, WaitCallback.START_POST_VORTEX_PAUSE);
+        setWait(hard ? 0x6F : COOLDOWN_TIME, WaitCallback.START_POST_VORTEX_PAUSE);
     }
 
     private void releaseVortexPlayers() {
@@ -852,6 +876,14 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
      * when floor is hit. No Obj_Wait, no timer ticking during the dive.
      */
     private void updateDive() {
+        if (brakeAtWater && state.y >= ARENA_LOCK_Y + 32) {
+            brakeAtWater = false;
+            state.routine = ROUTINE_WAIT;
+            state.yVel = 0;
+            services().playSfx(Sonic3kSfx.ALARM.id);
+            setWait(27, WaitCallback.RESUME_MARKED_DIVE);
+            return;
+        }
         if (!crossedWaterThisPass) {
             if (state.y >= waterLevelY) {
                 triggerWaterSplash();
@@ -1028,6 +1060,7 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
             case START_POST_VORTEX_PAUSE -> startPostVortexPause();
             case START_SLOW_RISE_FROM_VORTEX -> startSlowRiseFromVortex();
             case START_ASCEND_TO_ANCHOR -> startAscendToAnchor();
+            case RESUME_MARKED_DIVE -> startDive();
             case NONE -> {
             }
         }
@@ -1130,7 +1163,7 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
     private void releaseVortexPlayer(PlayableEntity entity) {
         if (entity instanceof AbstractPlayableSprite sprite
                 && sprite.isObjectControlled()
-                && sprite.getForcedAnimationId() == Sonic3kAnimationIds.FLOAT2.id()) {
+                && Sonic3kHCZEvents.wearsFloatPose(sprite)) {
             ObjectControlState.none().applyTo(sprite);
             sprite.setForcedAnimationId(-1);
         }

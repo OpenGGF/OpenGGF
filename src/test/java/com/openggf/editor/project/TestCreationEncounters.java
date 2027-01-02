@@ -332,6 +332,99 @@ class TestCreationEncounters {
         }, act);
     }
 
+    private EditorProjectDocument swoopAct() {
+        var actions = Actions.NONE.set(BOSS, 1).set(ATTACK, SwoopVolley.ATTACK_ID)
+                .set(LIMIT, 2).set(SECONDS, 2).set(REVERSED_POSE, 1).set(LEFT_DROP, 2);
+        var fly = new Enemy(Movement.FLY, 384, 84, false, 3, actions);
+        var frames = new ArrayList<CreationDefinition.Frame>();
+        for (int ink = 1; ink <= 2; ink++) {
+            var pixels = new byte[32 * 32];
+            java.util.Arrays.fill(pixels, (byte) ink);
+            frames.add(new CreationDefinition.Frame(pixels));
+        }
+        var strip = new CreationDefinition.Animation(CreationDefinition.Role.IDLE, CreationDefinition.Loop.LOOP,
+                List.of(new CreationDefinition.Step(0, 3), new CreationDefinition.Step(1, 3)));
+        var sprite = new CreationDefinition("wing", "Wing", 32, 32, 5, frames, List.of(strip),
+                new CreationDefinition.Hitbox(0, 0, 24, 32), fly);
+        var colours = new CreationPalette("Wing", new int[16]).with(1, 0xe00).with(2, 0x00e);
+        var act = act(GameId.S2, ModLevelSettings.DEFAULT);
+        act.setCreations(new CreationLibrary(List.of(new CreationPalette("Other", new int[16]), colours), List.of(sprite)));
+        place(act, "wing", 248, 108);
+        return act;
+    }
+
+    @Test void swoopChangesFormAndFiresTwoDistinctVolleysWithPrivateColours() throws Exception {
+        var act = swoopAct();
+        play(GameId.S2, () -> {
+            step(1);
+            var boss = bosses().getFirst();
+            int first = centrePixel(boss);
+            assertTrue((first & 255) > 170 && (first >> 16 & 255) < 30, "blue bird");
+            for (int i = 0; i < 130 && shots() == 0; i++) step(1);
+            assertEquals(1, shots());
+            var shot = actors().stream().filter(actor -> actor != boss).findFirst().orElseThrow();
+            assertTrue(boss.getX() < 160);
+            assertEquals(124, boss.getY(), "the left perch is 16 pixels lower");
+            assertEquals(boss.getX() + 4, boss.getCollisionX(), "the reversed pose also flips the touch area");
+            assertEquals(6, shot.touchWidth(), "miniatures have small hitboxes");
+            assertEquals(8, shot.getOnScreenHalfWidth());
+            assertEquals(shot.getX() + 2, shot.getCollisionX());
+            step(10);
+            int second = centrePixel(boss);
+            assertTrue((second >> 16 & 255) > 170 && (second & 255) < 30, "red fish");
+            assertEquals(second, centrePixel(shot));
+            boss.onPlayerAttack(session.player(), null);
+            assertEquals(2, boss.hitsLeft());
+            step(1); // present the impact through the next gameplay picture
+            int white = centrePixel(boss);
+            assertTrue((white & 255) > 170 && (white >> 8 & 255) > 170 && (white >> 16 & 255) > 170,
+                    () -> "visible hit flash, got " + Integer.toHexString(white));
+            assertEquals(second, centrePixel(shot), "the shared palette is still red");
+            step(18);
+            assertEquals(second, centrePixel(boss), "the fish keeps its form after a hit");
+            assertTrue(shot.getY() > boss.getY() + 56);
+            assertEquals(0, shot.getCollisionFlags(), "cannot hurt from under the ground");
+            var registry = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            var save = registry.capture();
+            step(36);
+            assertTrue(shot.getY() < boss.getY() && shot.getCollisionFlags() == 0x81, "leaps above its perch");
+            var airborne = state();
+            registry.restore(save);
+            step(36);
+            assertEquals(airborne, state());
+            for (int i = 0; i < 180 && (shots() == 0 || bosses().getFirst().getX() <= 190); i++) step(1);
+            var right = bosses().getFirst();
+            assertTrue(right.getX() > 190 && shots() > 0);
+            assertEquals(108, right.getY(), "the other perch retains the placement height");
+            var wing = actors().stream().filter(actor -> actor != right).findFirst().orElseThrow();
+            step(12);
+            assertEquals(first, centrePixel(right));
+            assertEquals(first, centrePixel(wing));
+            assertTrue(wing.getX() < right.getX());
+            for (int i = 0; i < 42; i++) {
+                assertEquals(0x81, wing.getCollisionFlags(), "the fly-across volley stays in the air");
+                assertTrue(shots() <= 2);
+                step(1);
+            }
+            right.onPlayerAttack(session.player(), null);
+            assertEquals(1, right.hitsLeft());
+            for (int i = 0; i < 200 && (right.getCollisionFlags() == 0 || right.getY() != 124); i++) step(1);
+            assertEquals(124, right.getY(), "finish on the lower perch");
+            assertNotEquals(0, right.getCollisionFlags());
+            int lastX = right.getX();
+            beat(right);
+            assertNull(progress().arena());
+            assertEquals(lastX, right.getX(), "release the arena without moving the final explosion");
+            assertEquals(124, right.getY());
+        }, act);
+    }
+
+    private int centrePixel(CreationInstance actor) {
+        var scene = session.render();
+        var camera = GameServices.camera();
+        return scene.argb(actor.getX() - camera.getX(), actor.getY() - camera.getY()) & 0xffffff;
+    }
+
     // ---- Rewind and act changes ----
 
     @Test void rewindingAFightWithShotsInTheAirReplaysItExactly() throws Exception {
@@ -519,6 +612,112 @@ class TestCreationEncounters {
         }
     }
 
+    @Test
+    void exportedPlayerBadnikAndBossRecordingsPlayOnlyForTheirEvents() throws Exception {
+        var act = act(GameId.S2, ModLevelSettings.DEFAULT,
+                enemy("aim", 16, Movement.STILL, 0, 0, 1,
+                        new Actions(Map.of(ATTACK, 2, SECONDS, 1, LIMIT, 1), "", "")),
+                enemy("king", 16, Movement.STILL, 0, 0, 2, Actions.NONE.set(BOSS, 1)),
+                enemy("snail", 16, Movement.STILL, 0, 0, 1, Actions.NONE));
+        place(act, "king", 220, 150);
+        place(act, "snail", 40, 150);
+        act.setMedia(EditorProjectMedia.EMPTY.withSoundEffect("sprite/king/hit", "hit.wav")
+                .withSoundEffect("sprite/king/defeat", "end.wav").withSoundEffect("jump", "hit.wav")
+                .withSoundEffect("ring", "end.wav").withSoundEffect("sprite/aim/action", "hit.wav"));
+        playWithRecordings(act, packed -> {
+            var audio = GameServices.audio();
+            var sounds = manager.getGameModule().getGameService(CreationSounds.class);
+            assertEquals(List.of(sounds.id(CreationSound.POP)),
+                    heardWhile(() -> named("snail").onPlayerAttack(session.player(), null)));
+            stand("king", -70);
+            step(4);
+            int before = audio.commandTimeline().entries().size();
+            com.openggf.sprites.playable.PlayerAbilityAudio.play(session.player(), com.openggf.audio.GameSound.JUMP);
+            audio.playSecondarySfx(com.openggf.audio.GameSound.RING);
+            var thrower = new CreationInstance(spawn("aim", 16, 16, 160, 110, -1));
+            manager.getObjectManager().addDynamicObject(thrower);
+            for (int tick = 0; tick < 70; tick++) thrower.update(tick, session.player());
+            manager.getObjectManager().removeDynamicObject(thrower);
+            var heard = heardWhile(() -> beat(named("king")));
+            assertFalse(heard.contains(sounds.id(CreationSound.HIT)), "no second hit sound");
+            assertFalse(heard.contains(sounds.id(CreationSound.BOOM)), "no repeating explosion over the recording");
+            var names = recordedAfter(before);
+            var bindings = packed.manifest().sfxOverrides();
+            assertEquals(List.of("jump", "ring", "sprite/aim/action", "sprite/king/hit", "sprite/king/defeat")
+                    .stream().map(cue -> bindings.get(new com.openggf.game.SfxTarget(1, cue))).toList(), names);
+        });
+    }
+
+    @Test void aSharedSwoopingBossPlaysItsOwnShotHitAndDefeatSounds() throws Exception {
+        var act = swoopAct();
+        act.setMedia(EditorProjectMedia.EMPTY.withSoundEffect("sprite/wing/action", "shot.wav")
+                .withSoundEffect("sprite/wing/hit", "hit.wav").withSoundEffect("sprite/wing/defeat", "end.wav"));
+        playWithRecordings(act, packed -> {
+            var bindings = packed.manifest().sfxOverrides();
+            var shot = bindings.get(new com.openggf.game.SfxTarget(1, "sprite/wing/action"));
+            var hit = bindings.get(new com.openggf.game.SfxTarget(1, "sprite/wing/hit"));
+            var end = bindings.get(new com.openggf.game.SfxTarget(1, "sprite/wing/defeat"));
+            int before = GameServices.audio().commandTimeline().entries().size();
+            for (int i = 0; i < 130 && shots() == 0; i++) step(1);
+            assertEquals(1, shots());
+            var boss = bosses().getFirst();
+            assertTrue(boss.getX() < 160);
+            assertEquals(List.of(shot), recordedAfter(before));
+            boss.onPlayerAttack(session.player(), null);
+            assertEquals(2, boss.hitsLeft());
+            assertEquals(List.of(shot, hit), recordedAfter(before));
+            for (int i = 0; i < 240 && (boss.getX() <= 190 || shots() == 0); i++) step(1);
+            assertTrue(boss.getX() > 190 && shots() > 0);
+            assertEquals(shot, recordedAfter(before).getLast());
+            beat(boss);
+            var heard = recordedAfter(before);
+            assertEquals(2, java.util.Collections.frequency(heard, hit));
+            assertEquals(1, java.util.Collections.frequency(heard, end));
+            assertEquals(end, heard.getLast());
+        });
+    }
+
+    private List<String> recordedAfter(int before) {
+        return GameServices.audio().commandTimeline().entries().stream().skip(before)
+                .map(entry -> entry.command())
+                .filter(com.openggf.audio.rewind.AudioCommand.PlayNamespacedSfx.class::isInstance)
+                .map(com.openggf.audio.rewind.AudioCommand.PlayNamespacedSfx.class::cast)
+                .map(command -> command.sfx().name()).toList();
+    }
+
+    private void playWithRecordings(EditorProjectDocument act,
+                                    java.util.function.Consumer<com.openggf.mods.ModDescriptor> check) throws Exception {
+        var folder = directory.resolve("recordings");
+        java.nio.file.Files.createDirectories(folder);
+        for (String name : List.of("hit", "end", "shot")) {
+            byte[] impulse = {(byte) (name.equals("hit") ? 64 : name.equals("end") ? 96 : 32), 32, 0, 0};
+            var format = new javax.sound.sampled.AudioFormat(22050, 16, 1, true, false);
+            try (var sound = new javax.sound.sampled.AudioInputStream(new java.io.ByteArrayInputStream(impulse), format, 2)) {
+                javax.sound.sampled.AudioSystem.write(sound, javax.sound.sampled.AudioFileFormat.Type.WAVE,
+                        folder.resolve(name + ".wav").toFile());
+            }
+        }
+        playIn(folder, GameId.S2, () -> {
+            // The capture harness installs the level separately. Install its real packed audio as the launcher does.
+            var limits = com.openggf.io.ModInputLimits.production();
+            var catalog = new com.openggf.mods.ModCatalogValidator(folder, limits, com.openggf.StockMusicDomains::containsSupported)
+                    .validate(new com.openggf.mods.DefaultModRepositoryScanner().scan(folder));
+            var packed = assertInstanceOf(com.openggf.mods.ModDescriptor.class, catalog.entries().getFirst());
+            assertFalse(packed.hasErrors(), () -> packed.findings().toString());
+            var audio = GameServices.audio();
+            var factory = com.openggf.ModSubsystem.preparedAudioFactory(new com.openggf.mods.ModAudioPreparer(folder,
+                    limits, new com.openggf.mods.ModRuntimeFindingStore(), failed -> fail(failed.toString())),
+                    new com.openggf.mods.EffectiveModCatalog(List.of(packed)), catalog.registry(), catalog.sfxRegistry());
+            var view = factory.prepare(audio.outputSampleRate(), "s2");
+            audio.installStreamedMusicPort(view.streamedMusicPort());
+            try {
+                check.accept(packed);
+            } finally {
+                audio.resetStreamedMusicPort();
+            }
+        }, act);
+    }
+
     private static CreationDefinition sounding(String id, CreationBehaviour behaviour, CreationSound sound) {
         return CreationDefinition.blank(id, id, 16, 16, 0, behaviour.withActions(behaviour.actions().set(SOUND, sound.ordinal())));
     }
@@ -547,13 +746,16 @@ class TestCreationEncounters {
     // ---- Harness ----
 
     private void play(GameId game, Play body, EditorProjectDocument... acts) throws Exception {
+        playIn(java.nio.file.Files.createTempDirectory(directory, "act"), game, body, acts);
+    }
+
+    private void playIn(Path folder, GameId game, Play body, EditorProjectDocument... acts) throws Exception {
         var rom = switch (game) {
             case S1 -> RomTestUtils.ensureSonic1RomAvailable();
             case S3K -> RomTestUtils.ensureSonic3kRomAvailable();
             default -> RomTestUtils.ensureSonic2RomAvailable();
         };
         assumeTrue(rom != null, "Configured host ROM required");
-        var folder = java.nio.file.Files.createTempDirectory(directory, "act");
         var files = new ArrayList<Path>();
         for (var act : acts) {
             files.add(folder.resolve("act-" + files.size() + ".ogfproject"));

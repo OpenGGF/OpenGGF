@@ -3,6 +3,7 @@ package com.openggf.game.sonic1.objects;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic1.audio.Sonic1Sfx;
+import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -80,6 +81,8 @@ public class Sonic1GargoyleObjectInstance extends AbstractObjectInstance
     /** Head mapping frame index (frames 0 and 1 are identical in Map_Gar). */
     private static final int HEAD_FRAME = 0;
 
+    private static final int CHASE_WARNING_TICKS = 24;
+
     /** Debug color for gargoyle head (dark stone gray). */
     private static final DebugColor DEBUG_COLOR = new DebugColor(128, 128, 96);
 
@@ -92,6 +95,8 @@ public class Sonic1GargoyleObjectInstance extends AbstractObjectInstance
 
     /** Countdown timer. Stored in obTimeFrame. */
     private int timer;
+
+    private int chaseShots;
 
     /** Whether gargoyle faces right (obStatus bit 0: 0=left, 1=right). */
     private boolean facingRight;
@@ -116,6 +121,18 @@ public class Sonic1GargoyleObjectInstance extends AbstractObjectInstance
         this.facingRight = (spawn.renderFlags() & 1) != 0;
     }
 
+    /** Called by the Hard LZ ship only as Sonic approaches this ledge. */
+    public boolean cueChaseVolley(boolean burst) {
+        if (isDestroyed() || !isChkObjectVisible()) return false;
+        // Rephase this head's own timer. Leave at least half a cycle after
+        // its preceding shot. A later slot may already tick this frame,
+        // so reserve one more than the 24 visible warning ticks.
+        timer = Math.max(CHASE_WARNING_TICKS + 1, timer - spitDelay / 2);
+        chaseShots = burst ? 2 : 1;
+        services().playSfx(Sonic1Sfx.WARNING.id);
+        return true;
+    }
+
     // ========================================================================
     // Update Logic
     // ========================================================================
@@ -123,6 +140,10 @@ public class Sonic1GargoyleObjectInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
+        if (chaseShots > 0 && services().gameState().getCurrentBossId() != Sonic1ObjectIds.LZ_BOSS) {
+            chaseShots = 0;
+            timer = spitDelay;
+        }
         // ROM: Gar_MakeFire (Routine 2)
         // subq.b #1,obTimeFrame(a0)
         timer--;
@@ -133,6 +154,15 @@ public class Sonic1GargoyleObjectInstance extends AbstractObjectInstance
 
         // move.b obDelayAni(a0),obTimeFrame(a0) ; reset timer
         timer = spitDelay;
+
+        if (chaseShots > 0) {
+            if (--chaseShots > 0) timer = spitDelay / 2;
+            // No extra point-blank shot on the stair beside the mouth.
+            if (player != null && Math.abs(player.getCentreX() - spawn.x()) < 40
+                    && Math.abs(player.getCentreY() - (spawn.y() + Fireball.FIREBALL_Y_OFFSET)) < 32) {
+                return;
+            }
+        }
 
         // Gar_MakeFire (_incObj/62 LZ Gargoyle.asm:37-42) calls
         // ChkObjectVisible, which uses exact screen bounds with no act-width margin.
@@ -169,6 +199,11 @@ public class Sonic1GargoyleObjectInstance extends AbstractObjectInstance
         // Head uses frame 0. Gargoyle art is authored facing left by default, so apply
         // H-flip when obStatus bit 0 is set (facing right).
         renderer.drawFrameIndex(HEAD_FRAME, spawn.x(), spawn.y(), facingRight, false);
+        if (chaseShots > 0 && timer <= CHASE_WARNING_TICKS && (timer & 4) == 0) {
+            // Flicker a harmless ember in the mouth before the actual projectile.
+            renderer.drawFrameIndex(Fireball.FIREBALL_FRAME_1, spawn.x(),
+                    spawn.y() + Fireball.FIREBALL_Y_OFFSET, false, false, 0);
+        }
     }
 
     @Override

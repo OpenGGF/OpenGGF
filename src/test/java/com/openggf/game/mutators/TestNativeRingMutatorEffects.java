@@ -4,12 +4,14 @@ import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameSound;
 import com.openggf.game.*;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic1.objects.Sonic1MonitorObjectInstance;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic2.objects.MonitorObjectInstance;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.Sonic3kRingAwardService;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.Sonic3kMonitorObjectInstance;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.*;
@@ -26,6 +28,61 @@ class TestNativeRingMutatorEffects {
     private static final LevelMutatorPolicy NO_RINGS = new LevelMutatorPolicy(Set.of(), true, false, false, false);
     @BeforeEach void setup() { TestEnvironment.resetAll(); }
     @AfterEach void cleanup() { SessionManager.clear(); }
+
+    @Test void hardWithholdsTheBoxEvenBeforeItsFirstUpdate() {
+        var services = new CountingServices(new Sonic1GameModule()) {
+            @Override public GameplayRunPolicy runPolicy() { return GameplayRunPolicy.isolatedAct().withHardBosses(); }
+        };
+        var player = mock(AbstractPlayableSprite.class);
+        var monitor = BoundMutatorObjectTestAccess.construct(services, () -> new S1Reward(6));
+        assertEquals(0, monitor.getCollisionFlags());
+        assertFalse(monitor.isSolidFor(player));
+        assertNull(monitor.homingTarget(player));
+        monitor.update(1, player);
+        assertTrue(monitor.isDestroyed());
+        assertEquals(0, services.sounds);
+    }
+
+    @Test void hardDeniesArenaRingsButBothFlightPickupPathsRefuelWithoutAnExtraLife() {
+        var services = new CountingServices(new Sonic3kGameModule()) {
+            int zone = Sonic3kZoneIds.ZONE_AIZ;
+            @Override public GameModule gameModule() { return module(); }
+            @Override public GameplayRunPolicy runPolicy() { return GameplayRunPolicy.isolatedAct().withHardBosses(); }
+            @Override public int currentZone() { return zone; }
+        };
+        var player = mock(AbstractPlayableSprite.class);
+        var objectManager = new ObjectManager(List.of(), null, 0, null, null, null, null, services);
+        var level = mock(LevelManager.class);
+        when(level.getObjectManager()).thenReturn(objectManager);
+        when(level.getLevelGamestate()).thenReturn(services.state);
+        var audio = mock(AudioManager.class);
+        var ring = new RingSpawn(160, 112);
+        var arena = new RingManager(List.of(ring), null, level, null, audio);
+        arena.reset(0);
+        assertFalse(arena.collectPlacedRing(ring, player, 1));
+        assertTrue(arena.getActiveSpawns().isEmpty());
+        Sonic3kRingAwardService.giveOne(services, player);
+        assertEquals(0, services.state.getRings());
+        assertEquals(0, services.sounds);
+        assertEquals(0, LevelMutatorPolicyAccess.mainLevelRingRestore(services, 50));
+
+        services.zone = Sonic3kZoneIds.ZONE_DDZ;
+        int lives = services.gameState.getLives();
+        services.state.setRings(99);
+        Sonic3kRingAwardService.giveOne(services, player);
+        assertEquals(100, services.state.getRings());
+        assertEquals(1, services.sounds);
+        assertEquals(0, services.state.getRingExtraLifeFlags());
+        assertEquals(lives, services.gameState.getLives());
+        var flight = new RingManager(List.of(ring), null, level, null, audio);
+        flight.reset(0);
+        when(player.getRingCount()).thenReturn(199);
+        assertTrue(flight.collectPlacedRing(ring, player, 2));
+        verify(player).setRingCount(200);
+        verify(player, never()).addRings(anyInt());
+        verify(audio).playSecondarySfx(GameSound.RING);
+        assertFalse(arena.collectPlacedRing(ring, player, 3), "the old inventory is still suppressed");
+    }
 
     @Test void allNativeMonitorRewardsDenyGrantAndSoundButStockStillAwardsTen() {
         for (int game = 1; game <= 3; game++) {

@@ -1,6 +1,10 @@
 package com.openggf.game.internal;
 
+import com.openggf.game.CharacterPresentation;
+import com.openggf.level.Pattern;
 import com.openggf.level.objects.HudStaticArt;
+
+import java.io.IOException;
 
 /**
  * Heroes mode presentation: the HUD's static art with another character's life icon, so the lives
@@ -10,12 +14,13 @@ import com.openggf.level.objects.HudStaticArt;
 public interface TeamLifeIconArt {
     /**
      * Static HUD art whose lives frame shows {@code characterCode}'s life icon, or {@code null}
-     * when this ROM has no life icon for that character (the HUD then keeps its current icon).
+     * when neither this ROM nor {@code donor} has one (the HUD then keeps its starting icon).
+     *
+     * @param donor     the full bank of the game this character is borrowed from, or {@code null}
+     * @param donorGame that game's code, or {@code null}
      */
-    HudStaticArt hudStaticArtForLifeIcon(String characterCode);
+    HudStaticArt hudStaticArtForLifeIcon(String characterCode, Pattern[] donor, String donorGame);
 
-    /** Use the full donor bank when the host lacks the character's name. */
-    default HudStaticArt hudStaticArtForLifeIcon(String characterCode, com.openggf.level.Pattern[] donor) {
-        return hudStaticArtForLifeIcon(characterCode);
-    }
+    /** Static HUD art with a creator character's icon and name, composed as at a level load. */
+    HudStaticArt hudStaticArtForCreator(CharacterPresentation presentation) throws IOException;
 }

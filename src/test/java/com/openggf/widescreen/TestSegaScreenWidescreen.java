@@ -219,6 +219,65 @@ class TestSegaScreenWidescreen {
         assertTrue(failures.isEmpty(), String.join("\n", failures));
     }
 
+    /**
+     * Pal_FadeToBlack and the first Pal_FadeFromBlack VSync show black (sonic3k.asm:4935-4946, 5074-5084);
+     * the logo only becomes visible with the first colour step after that.
+     *
+     * <p>After the hold, loc_3FF0 (sonic3k.asm:5533-5544) waits for a VSync and then writes the next seven
+     * colours of Pal_Title, so each block shows one VSync after it is written. The backdrop is colour 0 and
+     * the logo's outline is colour 6 of the same block.
+     */
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void sonic3kSegaLogoAndBackdropFollowTheRomPaletteIntoAndOutOfTheLogo() throws Exception {
+        // Colours 0 and 6 of Pal_Title, first as the hold leaves them. The last block, black, never reaches
+        // CRAM: the first VInt_4 replaces it with the running animation's first palette (:701-703, 5775-5785).
+        int[] backdrop = {0xEEE, 0xEEE, 0xEEE, 0xCCC, 0xAAA, 0x888, 0x666, 0x444, 0x222};
+        int[] outline = {0xEA6, 0xEA6, 0xEA6, 0xEA6, 0xE84, 0xC84, 0xC62, 0xC62, 0xC40};
+        Path rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
+        int width = 400;
+        var settings = new GameplayCaptureSession.Settings(width, "sonic", "", "off",
+                null, null, null, null, false, false);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(rom, 0, 0, settings);
+            for (int step = 1; step <= 24; step++) {
+                session.step(null);
+                RgbaImage frame = session.render();
+                boolean black = true;
+                for (int y = 0; y < 224 && black; y++) {
+                    for (int x = 0; x < width && black; x++) black = rgb(frame, x, y) == 0;
+                }
+                assertEquals(step < 24, black, "S3K SEGA screen black at step " + step);
+            }
+            // 22 + 22 fade steps, then the 180-frame hold ends at step 224.
+            for (int step = 25; step < 224; step++) session.step(null);
+            int outlineX = -1;
+            int outlineY = -1;
+            for (int i = 0; i < backdrop.length; i++) {
+                session.step(null);
+                RgbaImage frame = session.render();
+                String at = " at step " + (224 + i);
+                for (int x : new int[]{0, 44, width - 1}) {
+                    assertEquals(segaRgb(backdrop[i]), rgb(frame, x, 4), "backdrop x=" + x + at);
+                }
+                for (int p = 0; i == 0 && outlineX < 0 && p < width * 224; p++) {
+                    if (rgb(frame, p % width, p / width) == segaRgb(outline[0])) {
+                        outlineX = p % width;
+                        outlineY = p / width;
+                    }
+                }
+                assertEquals(segaRgb(outline[i]), rgb(frame, outlineX, outlineY), "logo outline" + at);
+            }
+        }
+    }
+
+    private static int segaRgb(int word) {
+        var colour = new com.openggf.level.Palette.Color();
+        colour.fromSegaFormat(new byte[]{(byte) (word >> 8), (byte) word}, 0);
+        return (colour.r & 0xFF) << 16 | (colour.g & 0xFF) << 8 | colour.b & 0xFF;
+    }
+
     private static int countSonicPixelsInBand(RgbaImage img, int x0, int x1, int y0, int y1, int bgRgb) {
         int count = 0;
         for (int y = y0; y < y1; y++) {

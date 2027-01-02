@@ -27,9 +27,16 @@ down to bind B, C, X, Y and Z. They start unbound on the keyboard. A, B and C
 all jump during platforming. The original games ignore X, Y and Z. Mods can
 use all six buttons, and [Heroes mode](#heroes-mode) uses X and Z.
 
-On a touchscreen, mod scenes, modded levels and Heroes mode show six action
-buttons on the side you chose for Jump. Regular levels keep the large Jump
-button. The [input visualiser](configuration.md#how-do-i-show-which-buttons-im-holding)
+With **Drop Dash** selected on Sonic's [team card](configuration.md#how-do-i-enable-cross-game-features),
+hold A (Space by default) after jumping. Keep it held through the spin sound
+to roll forward on landing. Release A before landing to cancel. Holding B or
+C alone still gives an ordinary jump.
+
+On Android, open [Settings → Touch controls](../../../android/README.md#arrange-the-touch-controls)
+to move and resize the buttons, try a fixed D-pad or pick a left-handed layout.
+Use the button preview to arrange the six action buttons for mod scenes,
+modded levels and Heroes mode. Regular levels keep the large Jump button.
+The [input visualiser](configuration.md#how-do-i-show-which-buttons-im-holding)
 shows player one's held buttons, including X, Y and Z.
 
 In Sonic 2, outside Competition, these Player 2 bindings control the configured
@@ -116,7 +123,14 @@ If you play **01, 01, 02, 04** for 15 continues first, Oil Ocean keeps
 playing until reset, just as on the cartridge. You can still unlock
 level select, but you won't hear the ring.
 
-In **Sonic 3 & Knuckles**, the **MICA and TALON** example includes the
+On the **Sonic 3 & Knuckles** level select, highlight an act and press
+**C** to cycle through **00** (Sonic and Tails), **01** (Sonic), **02**
+(Tails) and **03** (Knuckles). On a touchscreen you can also tap the
+number below Angel Island. Press **Start** to play the selected act.
+On **Sound Test**, **A** adds 10 in hexadecimal, **B** silences the
+sound and **C** plays the selected number.
+
+The **MICA and TALON** example for **Sonic 3 & Knuckles** includes the
 full version of *Run Into the Sunshine*. Enable the mod, set MICA or TALON
 as your default leader and open Level Select. With debug tools enabled,
 press **F9** (the default Level select key) during a level. Press **Up** from the first row to reach
@@ -217,15 +231,20 @@ X, Y and Z for the input visualiser. Heroes switching stays off while recording,
 playing a movie or replaying a trace. It's also off during demos, in Competition
 and Time Attack, and in special and bonus stages.
 
+Most boss fights turn switching off until the boss is beaten. It stays off after that
+if the act's results, a cutscene or another fight has started. Several fights in
+Sonic 3 & Knuckles and every boss in Sonic CD leave it on.
+
 A switch skips members that cannot take over right now, such as one that is hurt,
 respawning or riding an object. If nobody can, the press waits about a third of a
 second and then gives up with the game's error sound. The camera pans to the new
 leader, or cuts when it is far away.
 
-Rings, lives and score belong to the team. In Sonic 2 and Sonic 3 & Knuckles
-the lives counter follows Sonic, Tails or Knuckles when you switch. Sonic 2
-borrows Knuckles’ portrait from Sonic 3 & Knuckles. If no icon is available,
-you keep the one you started with.
+Rings, lives and score belong to the team. In every game the lives counter shows
+whoever you control. Borrowed characters bring the icon from their own game, and
+mod or Character Workshop characters use theirs. Sonic CD’s icon isn’t lent to
+other games, so its Sonic shows the icon of the game you’re playing. If no icon is
+available, you keep the one you started with.
 
 In Sonic 2 the signpost, act results and Continue icons also follow the leader.
 Sonic and Tails still appear together on the Continue screen. If Tails leads
@@ -242,8 +261,9 @@ If anyone stayed behind, the first of those teammates in team order
 pilots the Tornado. Otherwise Super Tails lands in the empty cockpit and
 turns back to normal. If Tails wasn't on the team, he flies in to meet you.
 
-A shield moves to the member you control. Invincibility and speed shoes stay
-with the member who collected them.
+A shield always belongs to the member you control. Invincibility and speed shoes
+stay with the member who received them. If you switch while an item is still
+rising from its monitor, the member you control now gets it.
 Air countdowns follow their bodies when you switch.
 
 When the member you control turns Super, the whole team joins in. A follower

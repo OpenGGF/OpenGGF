@@ -183,7 +183,8 @@ class TestBossRushSharedStock {
     }
 
     private static RunStep step(boolean active, boolean defeated, boolean dead) {
-        var player = new PlayerPose(0x5200, 0x400, 0, false, false, 0, false);
+        // The simulated runner and camera have crossed even Sandopolis 2's 0x5280 exit.
+        var player = new PlayerPose(0x60a0, 0x400, 0, false, false, 0, false);
         return new RunStep(0, 0, false, player, false, -1, false,
                 RaceClock.ACT, RaceSignal.NONE, RaceEventResult.NONE, 0, 0, active, defeated, dead);
     }
@@ -365,6 +366,42 @@ class TestBossRushSharedStock {
         assertEquals(List.of(1, 2, 3), fixture.run.splits().stream().map(BossRushRun.Split::frames).toList());
     }
 
+    @Test
+    void hardHasNoSupplyStopsAndRestoresOnlyFuelAtTheFlightBoundary() {
+        var games = BossRushGames.SONIC_3K;
+        var all = games.route(BossRushSettings.Character.SONIC);
+        var flight = all.getLast();
+        var rules = BossRushSettings.defaults().withGames(games).hardMode();
+        var fixture = new RunFixture(rules, all);
+        for (int i = 1; i < all.size(); i++) {
+            fixture.handle.setPlayerLoadout(87, ShieldType.BASIC);
+            fixture.advanceDirectly();
+            assertEquals(all.get(i), fixture.run.currentEncounter());
+            assertEquals(i == all.size() - 1 ? 50 : 0, fixture.handle.rings, all.get(i).id());
+            assertNull(fixture.handle.shield);
+        }
+        assertEquals(0, fixture.handle.stopsOpened);
+        assertEquals("DDZ", flight.id());
+        var solo = rules.withCustomRoute(List.of(flight));
+        var finale = new RunFixture(solo, solo.route());
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            assertEquals(50, finale.handle.rings);
+            finale.handle.setPlayerLoadout(0, null);
+            finale.run.afterStep(step(true, false, false));
+            finale.run.afterStep(step(true, false, true));
+            if (attempt < 3) {
+                assertNull(finale.run.result());
+                finale.levelReady(0);
+            }
+        }
+        var result = finale.run.result();
+        assertTrue(result.hard());
+        assertFalse(result.cleared());
+        assertEquals(3, result.deaths());
+        assertEquals(2, result.retries());
+        assertEquals(3, result.totalFrames());
+    }
+
     private static List<Integer> playRouteAndRecordStopIndices(List<BossRushEncounter> route,
                                                                BossRushSettings.PitStops pitStops) {
         var settings = BossRushSettings.defaults().withPitStops(pitStops);
@@ -443,7 +480,7 @@ class TestBossRushSharedStock {
         }
 
         void levelReady(int encounter) {
-            run.onLevelReady(new RunLevelStart(route.get(encounter).spec(settings.character()), "", false, 0, 0,
+            run.onLevelReady(new RunLevelStart(route.get(encounter).spec(settings.character(), settings.hard()), "", false, 0, 0,
                     encounter != 0));
         }
 
@@ -509,7 +546,7 @@ class TestBossRushSharedStock {
 
         @Override public int playerRings() { return rings; }
         @Override public ShieldType playerShield() { return shield; }
-        @Override public Viewport viewport() { return new Viewport(0x5000, 0x380, 320, 224); }
+        @Override public Viewport viewport() { return new Viewport(0x6000, 0x380, 320, 224); }
         @Override public void extendRunway(Runway runway, int firstColumnX) { }
         @Override public void startRunway(Runway runway) { }
         @Override public boolean encounterReady() { return true; }

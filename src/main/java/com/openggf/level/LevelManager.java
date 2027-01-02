@@ -776,7 +776,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                     : game.loadLevel(levelIndex);
         }
         loaded = gameModule == null ? loaded : java.util.Objects.requireNonNull(gameModule.transformDecodedLevel(loaded), "Decoded level transform");
-        moduleLevelLoads.installPlacements(gameModule, levelIndex, loaded, stockDecoded);
+        moduleLevelLoads.installPlacements(gameModule, worldDataSource(), levelIndex, loaded, stockDecoded);
         if (activeModZoneRuntimeContribution != null) {
             LevelGraphicsPublisher.publish(loaded, graphicsManager);
         }
@@ -867,7 +867,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         var data = preparedLoads.loadActData(this, levelIndex, mutationKey, activeDeferredResources, encounter);
         Level loaded = data.level();
         loaded = gameModule == null ? loaded : java.util.Objects.requireNonNull(gameModule.transformDecodedLevel(loaded), "Decoded level transform");
-        moduleLevelLoads.installPlacements(gameModule, levelIndex, loaded, data.stockDecoded());
+        moduleLevelLoads.installPlacements(gameModule, worldDataSource(), levelIndex, loaded, data.stockDecoded());
         writeCurrentLevel(loaded);
         installHudProfile();
         rebuildLevelDerivedState();
@@ -1794,6 +1794,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void resetLevelGamestate(LevelState newState) {
         this.levelGamestate = newState;
+        var coop = com.openggf.game.coop.CoopRoster.from(worldSession);
+        if (coop != null) coop.resetRingBalances();
         AuthoredRules.start(level, newState);
     }
 
@@ -1925,7 +1927,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 graphicsManager.getUiRenderPipeline().setHudRenderManager(hudRenderManager);
             }
 
-            LevelHudArtPatterns.cache(provider, graphicsManager, hudRenderManager, HUD_PATTERN_BASE, level);
+            LevelHudArtPatterns.cache(provider, graphicsManager, hudRenderManager, HUD_PATTERN_BASE, level, gameModule);
             }
 
         } catch (IOException e) {
@@ -2269,7 +2271,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     boolean applyBackgroundTilemapWindowSelection(int bgCameraX) {
         if (tilemapManager == null) return false;
-        return applyBackgroundTilemapWindowSelection(tilemapManager, bgCameraX,
+        return BackgroundTilemapWindow.select(tilemapManager, bgCameraX,
                 parallaxManager != null ? parallaxManager.getBgTilemapUpdateMode() : BgTilemapUpdateMode.STATIC_WINDOW,
                 zoneFeatureProvider != null && zoneFeatureProvider.useFullWidthBackgroundTilemapWindow(
                         currentZone, currentAct, bgCameraX, cachedBgContiguousWidthPx),
@@ -2279,48 +2281,22 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 zoneFeatureProvider != null ? zoneFeatureProvider.backgroundLoopBandBaseY(currentZone, currentAct) : -1);
     }
 
-    /** One window policy for both live native providers and their immutable directed captures. */
-    static boolean applyBackgroundTilemapWindowSelection(LevelTilemapManager tiles, int bgCameraX,
-            BgTilemapUpdateMode updateMode, boolean fullWidth, boolean persistentPlane, boolean wraps,
-            int periodWidth, int contiguousWidth, int loopBandBaseY) {
-        if (fullWidth) {
-            if (tiles.getBgTilemapBaseX() != 0) {
-                tiles.setBgTilemapBaseX(0);
-                tiles.setBackgroundTilemapDirty(true);
-            }
-            periodWidth = contiguousWidth;
-        } else if (updateMode == BgTilemapUpdateMode.STATIC_WINDOW && !persistentPlane
-                && bgCameraX != Integer.MIN_VALUE && wraps) {
-            int newBase = Math.floorDiv(bgCameraX, 16) * 16;
-            if (newBase != tiles.getBgTilemapBaseX()) tiles.requestBgWindowBaseX(newBase);
-        } else if (updateMode == BgTilemapUpdateMode.STATIC_WINDOW && tiles.getBgTilemapBaseX() != 0) {
-            tiles.setBgTilemapBaseX(0);
-            tiles.setBackgroundTilemapDirty(true);
-        }
-        if (periodWidth != tiles.getCurrentBgPeriodWidth()) {
-            tiles.setCurrentBgPeriodWidth(periodWidth);
-            tiles.setBackgroundTilemapDirty(true);
-        }
-        // CNZ1BGE_Boss loops its retained band without exposing the room floor.
-        if (loopBandBaseY != tiles.getBgLoopBandBaseY()) {
-            tiles.setBgLoopBandBaseY(loopBandBaseY);
-            tiles.setBackgroundTilemapDirty(true);
-        }
-        return fullWidth;
-    }
-
     private static boolean usesPersistentBackgroundVdpPlane() {
         var registry = GameServices.zoneRuntimeRegistryOrNull();
         return registry != null && registry.current() != null
                 && registry.current().usesPersistentBackgroundVdpPlane();
     }
 
-    void ensureForegroundTilemapData() {
+    void ensureForegroundTilemapData() { ensureForegroundTilemapData(runway.foregroundStrip()); }
+
+    void ensureForegroundTilemapData(LevelRunway.Strip drawn) {
         if (tilemapManager != null) {
             boolean linked = runway.showingLinkedStop();
             if (camera != null) tilemapManager.setForegroundStreamFocus(linked ? 0 : camera.getX(), cachedScreenWidth);
-            tilemapManager.setForegroundStrip(runway.foregroundStrip());
-            tilemapManager.ensureForegroundTilemapData(this::getBlockAtPosition,
+            tilemapManager.setForegroundStrip(drawn);
+            tilemapManager.ensureForegroundTilemapData(drawn == runway.foregroundStrip() ? this::getBlockAtPosition
+                            : (layer, x, y) -> layoutLookup.getBlockAtPosition(layer, x, y,
+                                    layer == 0 && drawn != null && drawn.test(x) ? drawn : null),
                     linked ? null : zoneFeatureProvider, currentZone, parallaxManager, verticalWrapEnabled);
             // The render-side ensure draws one slice of a streamed foreground; gameplay
             // readers of single tiles go to the tilemap manager and never advance it.
@@ -3216,6 +3192,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // driver receives this command when the entry is published.
         if (!preparedLoads.assemblingHostedEntry()) audioManager.setSpeedShoes(false);
         LevelContinuationCarry.restoreShield(transitions, playable);
+        var coop = com.openggf.game.coop.CoopRoster.from(worldSession);
+        if (coop != null) coop.placePartners(playable, worldSession);
     }
 
     /**
@@ -3406,16 +3384,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         placeSidekicks(xOffset, yOffset, true);
     }
 
-    /** Entry provenance determines whether native spawn side effects are already complete. */
-    void repositionSidekicks(int xOffset, int yOffset,
-                                   com.openggf.game.session.LevelEntryProvenance provenance) {
-        java.util.Objects.requireNonNull(provenance, "provenance");
-        if (!provenance.isPositioned()) return;
-        placeSidekicks(xOffset, yOffset,
-                provenance == com.openggf.game.session.LevelEntryProvenance.UNCLASSIFIED_ENTRY);
-    }
-
-    private void placeSidekicks(int xOffset, int yOffset, boolean initializeLeaderHistory) {
+    void placeSidekicks(int xOffset, int yOffset, boolean initializeLeaderHistory) {
         spriteManager.removeTemporarySidekicks();
         Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         if (player == null) {
@@ -3435,7 +3404,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                     (short) (leaderInit.getCentreX() - 0x20),
                     (short) (leaderInit.getCentreY() + 4));
         }
+        var coop = com.openggf.game.coop.CoopRoster.from(worldSession);
         for (AbstractPlayableSprite sidekick : spriteManager.getSidekicks()) {
+            if (coop != null && coop.slotOf(sidekick) >= 0) continue;
             // Intentional positioned entries re-anchor the whole team. Native
             // entries bypass this operation through their explicit provenance.
             // ROM writes only the x_pos/y_pos words here (S2 InitPlayers

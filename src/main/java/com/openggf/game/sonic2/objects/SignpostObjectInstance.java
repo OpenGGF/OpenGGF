@@ -445,7 +445,7 @@ public class SignpostObjectInstance extends BoxObjectInstance implements Sonic2N
         }
         var levelGamestate = services().levelGamestate();
         int elapsedSeconds = levelGamestate != null ? levelGamestate.getElapsedSeconds() : 0;
-        int ringCount = player.getRingCount();
+        int ringCount = com.openggf.game.coop.CoopRoster.resultsRings(services().worldSession(), levelGamestate, player);
         int actNumber = services().currentAct() + 1; // 1-indexed for display
         boolean allRingsCollected = services().areAllRingsCollected();
 

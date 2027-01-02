@@ -411,6 +411,22 @@ public final class SpriteSatMaskPostProcessor {
         return scratch.processed;
     }
 
+    /** What {@code masks} and the masks among {@code added} leave of it. New masks join {@code masks}. */
+    static List<SpriteSatEntry> unmasked(List<SpriteSatEntry> masks, List<SpriteSatEntry> added, LogicalViewport picture) {
+        var table = new ArrayList<>(masks);
+        table.addAll(added);
+        for (int i = 0; i < added.size(); i++) {
+            int companion = maskCompanion(added, i);
+            if (companion < 0) continue;
+            masks.add(added.get(i));
+            masks.add(added.get(companion));
+        }
+        if (masks.isEmpty()) return added;
+        // The camera can still move up or down. Keep the lines just outside the picture.
+        var raster = LogicalViewport.h40(picture.x(), picture.y() - picture.height(), picture.width(), 3 * picture.height());
+        return List.copyOf(processLogicalReusable(table, true, raster, false));
+    }
+
     private static int clampRow(long row, int height) {
         return (int) Math.max(0L, Math.min(height, row));
     }

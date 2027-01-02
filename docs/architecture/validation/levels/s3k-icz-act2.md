@@ -5,6 +5,40 @@ The test follows the boss through the cockpit handoff, the button's first
 solid contact and results exit. The score sign and capsule button cannot
 share the parent's update.
 
+## Knuckles boss comparison
+
+1 January 2027. The locked-on `s3k-knuckles-complete-superemeralds` run
+passed `TestS3kKnucklesSuperEmeraldRunChain` before and after the change.
+Separately, BizHawk 2.11 with Genesis Plus GX ran the same movie from
+power-on. A read-only observer compared IceCap rows 0–19988 with a
+standalone 320-pixel OpenGGF replay. The movie starts this segment at
+input 176962. The standalone run carries the recorded clocks, seed,
+emerald progress and hardware work timings. Score and lives start fresh.
+No observed object state feeds the engine.
+
+| Measured after each update | Inclusive local rows | Result |
+| --- | --- | --- |
+| Player and camera, 15 fields | 0–19988 | 299,835 equal values |
+| [Sign](s3k-icz-act1.md#signpost-animation) and EggRobo, X/Y, mapping, cursor and timer | 8669–9592 and 17878–19085 | 924 and 1,208 matching rows |
+| Ship and active base, X/Y and mapping | 17878–19085 and 17878–18790 | 1,208 and 913 matching rows |
+| Fragments $16, $17, $18, X/Y and mapping through pending deletion | 18791–18853, 18791–18853 and 18791–18845 | 63, 63 and 55 matching rows |
+
+The ship and fragments draw independently once `loc_71D80` installs
+the wait for the capsule. The recorded picture presents the previous
+object update. From picture 18792 through 18911 the old base left
+97,033 extra pixels across the 120 pictures. The replacement has zero
+extra or missing pixels for the three tested colours (#cc8800, #884400,
+#002200) in x=40…111, y=79…149. This check covers the base in this shot.
+It cannot certify the entire frame.
+
+`TestS3kEndBossCameraGateRewind` checks the original head decision,
+single art request, blink, last intact base draw, three flickering
+trajectories and unchanged capsule delay across a destructive restore.
+`TestSonic3kPlcArtRegistry` checks the four resident EggRobo mappings.
+The wider route check includes [Marble Garden](s3k-mgz-act2.md#knuckles-cockpit),
+[Launch Base](s3k-lbz-act2.md#knuckles-cockpit), [Mushroom Hill](s3k-mhz-act2.md#knuckles-cockpit)
+and [Flying Battery](s3k-fbz-act2.md#knuckles-cockpit).
+
 ## Results exit animation — 2026-12-02
 
 `loc_71DE2` (sonic3k.asm:150818-150827) restores the native player pair

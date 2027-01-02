@@ -1,6 +1,7 @@
 package com.openggf.mods;
 
 import com.openggf.catalog.StockGameCatalog;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -37,7 +38,15 @@ public final class ModMusicResolver {
     }
 
     /** Metadata of actual prepared publication; obtaining it never starts playback. */
-    public java.util.List<PreparedModMusic.OverrideTarget> overrideReport() {
-        return music.overrideReport();
+    public record OverrideReport(List<PreparedModMusic.OverrideTarget> tracks,
+                                 List<PreparedModMusic.EffectConflict> effects) {
+        public OverrideReport {
+            tracks = List.copyOf(tracks);
+            effects = List.copyOf(effects);
+        }
+    }
+
+    public OverrideReport overrideReport() {
+        return new OverrideReport(music.overrideReport(), music.effectConflicts());
     }
 }

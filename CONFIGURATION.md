@@ -1,6 +1,6 @@
 # Configuration Reference
 
-This reference follows **0.8 on develop**, which matches 0.8.20261231. Published 0.7 packages may
+This reference follows **0.8 on develop**, which matches 0.8.20270102. Published 0.7 packages may
 have fewer settings and different menus.
 
 The native build keeps `config.yaml` beside the executable. On macOS
@@ -430,10 +430,25 @@ different artwork. Order matters even when the character codes match.
 | `+moves=` | Abilities including flight and powered forms | Player source |
 | `+sound=` | Movement and ability cues | Player source, with missing cues taken from the ability when available |
 | `+charge=` | Spin dash model and Sonic CD's super peel-out | Moves |
-| `+shield=` | Sonic's Insta-Shield | Moves |
-| `;speed=` | Keeping excess ground speed while holding a direction | Host |
+| `+shield=` | Sonic's Insta-Shield source for the default move | Moves |
+| `+special=` | Sonic's jump ability on this team card | `original` |
+| `;speed=` | Keeping excess speed on the ground and in the air while holding a direction | Automatic |
 | `;steer=` | Steering after jumping from a roll | Host |
 | `;save=` | Save screen, either the host or `s3k` | Host |
+
+Omit `;speed` for **Automatic**. Sonic uses Sonic CD's ground rule when
+borrowing its charge moves. Other players and air movement keep the host
+rules. An explicit choice applies to the whole team, even if it names the
+host. Sonic 1 caps both speeds, Sonic 2 and CD preserve excess speed on the
+ground, and Sonic 3&K preserves it in the air too. Recorded runs retain
+the earlier ground-only setting and host defaults.
+
+For Sonic, choose `original`, `insta_shield`, `drop_dash` or `homing_attack`.
+Omitting `+special` keeps the default ability, including any `+shield` choice.
+An explicit Insta-Shield needs Sonic 3&K. With `s2+special=drop_dash,s2`,
+the leader has Drop Dash and the partner keeps the usual Sonic 2 moves.
+Drop Dash uses the first spin dash speed on landing. If the game and
+selected sources lack the release sound, the rolling sound plays instead.
 
 For example, `s1+sprites=s2+charge=scd+shield=s3k;steer=scd` gives one
 Sonic the Sonic 2 look, Sonic CD charge moves and roll-jump steering, and
@@ -772,6 +787,88 @@ fit.
 A refused launch offers to keep
 the team's first sidekicks that fit and saves that shorter team where it was
 chosen.
+
+### Character Workshop developer preview
+
+Start the JVM with `-Dopenggf.characterWorkshop=true` to show **Extras >
+Character Workshop**. The preview is off by default and hidden in test mode.
+Choose an installed game and a design. **Moves like** offers Sonic in all four
+games, Tails in Sonic 2 and Sonic 3 & Knuckles, and Knuckles in Sonic 3 & Knuckles. A saved design works in any game that offers
+its moves. The library explains unavailable moves and leaves the file alone.
+
+Choose a colour and adjust its three channels.
+The striped swatch changes all fur shades together. The next fifteen swatches
+edit individual colours. Select the name to edit it. **Reset** restores the
+selected swatch or the whole fur group when the striped swatch is active. **Save**
+writes the design on the current device. **Play solo** also works with unsaved
+changes.
+
+### Shared-screen co-op developer preview
+
+Start the JVM with `-Dopenggf.sharedScreen=true` to show **Co-op** on each
+supported game card. It is off by default and hidden in test mode. The
+same switch enables the `-Dopenggf.coop=sonic,tails` direct launch.
+Stock characters and saved levels work without the Character Workshop.
+Enable both previews to use saved character designs.
+
+To play together, choose **Co-op** on the game's card. Each player joins with
+a controller or one of the two keyboard layouts. Use left and right to choose
+a stock character or a compatible saved design, then confirm. Player 1 can
+change the camera with up and down. Once ready, player 1 can press left or
+right to open the level list. Use up and down for the zone, left and right
+for the act and confirm to return to the lobby. Back cancels. Everyone sees
+the chosen start before player 1 presses Start. Each game remembers the last
+confirmed choice until you quit OpenGGF.
+Two to four players can join. Choosing the same move set or design more than
+once is fine. If player 1 leaves, the next player leads with their own
+character. A boss or scripted sequence can delay the change of leader.
+
+The lobby uses a 320-pixel play area and keeps your display aspect. On a
+wide display the extra scenery is outside the play area. The experimental
+400-pixel session uses the full 16:9 view for play. Returning to the main
+menu restores your display settings.
+
+Where Tails can fly, fly just above a teammate to pick them up. The same
+move works with Tails-based designs. Each flyer can carry one passenger.
+If two players are in reach, the nearer player number wins, then the lower
+number on a tie. The passenger presses jump to let go. Hold a direction
+while jumping for a longer delay before the same pair can reconnect.
+Sonic 2's own Tails cannot fly.
+
+On platforms with the editor, **My levels** lists this game's saved
+editor projects. Select the row above the first zone, then choose a level
+with left or right. A project plays as a single act. Finishing it or ending
+the run returns to Co-op. Open the editor again to make changes.
+
+Use a stock copy or a new level in the cartridge games. Sonic CD offers
+stock copies only. Leave clear space over solid ground for the team behind
+the start, with 24 pixels per additional player. Remove fixed teams, external
+media and Stageplay triggers. Resolve blocking Level Check findings. If the
+project changes while the lobby is open, reopen Co-op to see the new version.
+Only a digest of the project goes in the session. The local project stays
+on this device.
+
+Select **Parts** to try Comet shoes, a Lynx or Rook helmet, a jacket and
+a scarf. Use left and right on a row to change one piece or return it to
+**Original**. The walking and running previews show each change. Select
+**Colours** to return to the swatches. Outfits use the same moves, hitboxes
+and timing as the original character. Balls, miniature poses and some scripted
+poses retain their original shape. The life counter wears the lead player's
+helmet. Short names appear where the native display has room.
+
+Each player can have a separate palette. If private palettes run out, a HUD
+message names the players using their original look. In Sonic 3 & Knuckles
+the fourth Sonic fur shade becomes shoe trim. The game keeps control of
+underwater colours, fades and temporary changes such as Super forms. Results and endings retain
+their own artwork.
+
+**My characters** can rename, copy, delete, import and export designs. The library
+lives in the host's private machine state under `characters/`. Import makes a new
+copy. Export writes a fresh `.ogfoc` file to the chosen folder. Files contain
+the name, choices and colour edits. The session carries only the appearance
+and move set. The life counter reads the name separately on this machine.
+External packs and unsupported attachments are kept as
+unavailable references. The preview makes no downloads and rejects badges.
 
 ---
 
@@ -1445,13 +1542,11 @@ that is X/A/B respectively; on a PlayStation controller that is
 Square/Cross/Circle respectively. The left trigger maps to X, pressing the
 right stick maps to Y and the right trigger maps to Z on either player's pad.
 
-On Android, open [Settings → Touch controls](android/README.md#choose-a-side-for-each-control)
-to choose the side of the movement pad, Jump, Pause and Rewind independently.
-By default the pad and Rewind are on the left, and Jump and Pause are on the
-right. The six-button layout in mod scenes, modded levels and Heroes mode
-uses the Jump side for the action buttons. **Swap sides** mirrors the layout.
-Android saves these choices, control
-size, opacity and vibration in the app's device preferences.
+On Android, open [Settings → Touch controls](android/README.md#arrange-the-touch-controls)
+to move and resize each control or pick a preset. You can switch between a
+floating stick and a fixed D-pad, change the style and opacity, and turn
+vibration on or off. Use the button preview to arrange Jump, the six action
+buttons and the debug controls. The tick saves these choices on this device.
 
 | Key | YAML path | Default | Key Name | Description |
 |-----|-----------|---------|----------|-------------|

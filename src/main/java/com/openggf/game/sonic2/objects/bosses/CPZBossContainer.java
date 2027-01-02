@@ -150,8 +150,10 @@ public class CPZBossContainer extends AbstractObjectInstance implements RewindRe
             anim = 8;
         }
 
-        // Cap speed at -0x58
-        if (xVel <= -0x58) {
+        // xVel is the arm's horizontal displacement. Hard stops at the
+        // tracking distance so the marked drop and actual release coincide.
+        int limit = mainBoss.usesHardPour() ? -Sonic2CPZBossInstance.FOLLOW_DISTANCE : -0x58;
+        if (xVel <= limit) {
             if (!mainBoss.isContainerReturning()) {
                 return; // At cap and not reversing
             }
@@ -161,6 +163,13 @@ public class CPZBossContainer extends AbstractObjectInstance implements RewindRe
 
     private void updateContainerDropTrigger(AbstractPlayableSprite player) {
         if (mainBoss.isContainerDropTriggered() || mainBoss.isContainerReturning()) {
+            return;
+        }
+
+        if (mainBoss.usesHardPour()) {
+            if (xVel == -Sonic2CPZBossInstance.FOLLOW_DISTANCE && mainBoss.readyForHardPour(player)) {
+                startContainerDump(); // Keep the full 18-frame opening animation.
+            }
             return;
         }
 

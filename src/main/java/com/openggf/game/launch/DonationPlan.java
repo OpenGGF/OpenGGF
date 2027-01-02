@@ -21,14 +21,14 @@ import java.util.stream.Collectors;
  * The host is a real choice, so a borrowed character can keep native sounds or moves.
  * No preferences are keyed by character name (a team may have several Sonics).
  */
-public record DonationPlan(GameId host, List<Member> members, GameId speed, GameId steering, GameId save) {
+public record DonationPlan(GameId host, List<Member> members, GameId speedOverride, GameId steering, GameId save) {
     public static final String CUSTOM = "custom";
 
     public DonationPlan {
         requireStock(host);
         members = List.copyOf(members);
         if (members.isEmpty()) throw new IllegalArgumentException("Missing team leader");
-        requireStock(speed);
+        if (speedOverride != null) requireStock(speedOverride);
         requireStock(steering);
         if (save != host && save != GameId.S3K) throw new IllegalArgumentException("Invalid save screen");
         for (int slot = 0; slot < members.size(); slot++) {
@@ -50,8 +50,17 @@ public record DonationPlan(GameId host, List<Member> members, GameId speed, Game
         }
     }
 
+    /** A per-slot jump ability, independent of any borrowed game assets. */
+    public enum SpecialMove {
+        ORIGINAL, INSTA_SHIELD, DROP_DASH, HOMING_ATTACK;
+
+        private String encode() {
+            return this == ORIGINAL ? "" : "+special=" + name().toLowerCase(Locale.ROOT);
+        }
+    }
+
     public record Member(CharacterKey character, GameId source, GameId sprites, GameId moves,
-                         GameId sound, GameId charge, GameId instaShield) {
+                         GameId sound, GameId charge, GameId defaultInstaShield, SpecialMove specialMove) {
         public Member {
             Objects.requireNonNull(character);
             requireStock(source);
@@ -59,21 +68,44 @@ public record DonationPlan(GameId host, List<Member> members, GameId speed, Game
             requireStock(moves);
             requireStock(sound);
             requireStock(charge);
-            requireStock(instaShield);
+            requireStock(defaultInstaShield);
+            Objects.requireNonNull(specialMove);
+            if (specialMove != SpecialMove.ORIGINAL && !character.equals(CharacterKey.SONIC)) {
+                throw new IllegalArgumentException("Special move requires Sonic");
+            }
+        }
+
+        public Member(CharacterKey character, GameId source, GameId sprites, GameId moves,
+                      GameId sound, GameId charge, GameId instaShield) {
+            this(character, source, sprites, moves, sound, charge, instaShield, SpecialMove.ORIGINAL);
         }
 
         public Member(CharacterKey character, GameId source) {
             this(character, source, source, source, source, source, source);
         }
 
+        /** Runtime donor. Keep the Default override dormant while another ability owns the jump. */
+        public GameId instaShield() {
+            return switch (specialMove) {
+                case ORIGINAL -> defaultInstaShield;
+                case INSTA_SHIELD -> GameId.S3K;
+                case DROP_DASH, HOMING_ATTACK -> moves;
+            };
+        }
+
+        public Member withSpecialMove(SpecialMove move) {
+            return new Member(character, source, sprites, moves, sound, charge, defaultInstaShield, move);
+        }
+
         public boolean customized() {
-            return sprites != source || moves != source || sound != source || charge != moves || instaShield != moves;
+            return sprites != source || moves != source || sound != source || charge != moves
+                    || defaultInstaShield != moves || specialMove != SpecialMove.ORIGINAL;
         }
 
         private String encode() {
             return source.code() + override("+sprites", sprites, source) + override("+moves", moves, source)
                     + override("+sound", sound, source) + override("+charge", charge, moves)
-                    + override("+shield", instaShield, moves);
+                    + override("+shield", defaultInstaShield, moves) + specialMove.encode();
         }
     }
 
@@ -111,11 +143,16 @@ public record DonationPlan(GameId host, List<Member> members, GameId speed, Game
             CharacterKey key = CharacterKey.parsePersisted(code);
             members.add(new Member(key, supplies(source, key) ? source : host));
         }
-        return new DonationPlan(host, members, host, host, source == GameId.S3K ? source : host);
+        return new DonationPlan(host, members, null, host, source == GameId.S3K ? source : host);
     }
 
     public DonationPlan withMembers(List<Member> updated) {
-        return new DonationPlan(host, updated, speed, steering, save);
+        return new DonationPlan(host, updated, speedOverride, steering, save);
+    }
+
+    /** The shared rule. Automatic leaves the ground rule open to a player's charge source. */
+    public GameId speed() {
+        return speedOverride == null ? host : speedOverride;
     }
 
     public List<String> teamCodes() {
@@ -123,7 +160,7 @@ public record DonationPlan(GameId host, List<Member> members, GameId speed, Game
     }
 
     public Set<GameId> donors() {
-        var games = EnumSet.of(speed, steering, save);
+        var games = EnumSet.of(speed(), steering, save);
         for (Member member : members) {
             games.add(member.sprites());
             games.add(member.moves());
@@ -138,7 +175,7 @@ public record DonationPlan(GameId host, List<Member> members, GameId speed, Game
     /** List positions follow mainCharacter then sidekick. Only exceptions to a source are written. */
     public String encode() {
         return members.stream().map(Member::encode).collect(Collectors.joining(","))
-                + override(";speed", speed, host) + override(";steer", steering, host) + override(";save", save, host);
+                + override(";speed", speedOverride, null) + override(";steer", steering, host) + override(";save", save, host);
     }
 
     private static String override(String key, GameId value, GameId fallback) {
@@ -168,23 +205,30 @@ public record DonationPlan(GameId host, List<Member> members, GameId speed, Game
         for (int i = 0; i < slots.length; i++) {
             String[] fields = slots[i].split("\\+", -1);
             GameId source = GameId.fromCode(fields[0].strip());
-            var overrides = overrides(fields, Set.of("sprites", "moves", "sound", "charge", "shield"));
-            GameId moves = overrides.getOrDefault("moves", source);
+            var overrides = overrides(fields, Set.of("sprites", "moves", "sound", "charge", "shield", "special"));
+            SpecialMove special = SpecialMove.valueOf(overrides.getOrDefault("special", "original")
+                    .toUpperCase(Locale.ROOT));
+            GameId moves = game(overrides, "moves", source);
             members.add(new Member(CharacterKey.parsePersisted(team.get(i)), source,
-                    overrides.getOrDefault("sprites", source), moves, overrides.getOrDefault("sound", source),
-                    overrides.getOrDefault("charge", moves), overrides.getOrDefault("shield", moves)));
+                    game(overrides, "sprites", source), moves, game(overrides, "sound", source),
+                    game(overrides, "charge", moves), game(overrides, "shield", moves), special));
         }
         var rules = overrides(options, Set.of("speed", "steer", "save"));
-        return new DonationPlan(host, members, rules.getOrDefault("speed", host),
-                rules.getOrDefault("steer", host), rules.getOrDefault("save", host));
+        return new DonationPlan(host, members, game(rules, "speed", null),
+                game(rules, "steer", host), game(rules, "save", host));
     }
 
-    private static Map<String, GameId> overrides(String[] fields, Set<String> allowed) {
-        Map<String, GameId> result = new HashMap<>();
+    private static GameId game(Map<String, String> fields, String key, GameId fallback) {
+        String value = fields.get(key);
+        return value == null ? fallback : GameId.fromCode(value);
+    }
+
+    private static Map<String, String> overrides(String[] fields, Set<String> allowed) {
+        Map<String, String> result = new HashMap<>();
         for (int i = 1; i < fields.length; i++) {
             String[] pair = fields[i].split("=", -1);
             if (pair.length != 2 || !allowed.contains(pair[0].strip())
-                    || result.put(pair[0].strip(), GameId.fromCode(pair[1].strip())) != null) {
+                    || result.put(pair[0].strip(), pair[1].strip()) != null) {
                 throw new IllegalArgumentException("Invalid donation override " + fields[i]);
             }
         }

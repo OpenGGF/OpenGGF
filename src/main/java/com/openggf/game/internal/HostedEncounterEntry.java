@@ -9,6 +9,9 @@ package com.openggf.game.internal;
 public interface HostedEncounterEntry {
     void prepareEncounterEntry(int apparentAct, int centreX, int centreY);
 
+    /** Ground below the entrance whose only way back up lies outside it. */
+    default boolean belowEncounterEntrance(int centreX, int centreY) { return false; }
+
     /** Restore scenery resources displaced by arena objects when the
      * departure resumes an earlier view of the same level. */
     default void restoreRunwayArt() { }
@@ -18,6 +21,16 @@ public interface HostedEncounterEntry {
     default java.util.OptionalInt scrollingPlatformLayer() {
         return java.util.OptionalInt.empty();
     }
+
+    /** Present when the departing background moves with the ground and its priority tiles are a wall
+     * in front of it. */
+    default Wall backgroundOverRunway() { return null; }
+
+    /** The layout column that each of the plane's columns shows, and where they start to repeat. */
+    record Wall(java.util.function.IntUnaryOperator columns, int repeatsFrom) { }
+
+    /** Everything left of this has already fallen from under that platform. */
+    default int fallenPlatformRight() { return 0; }
 
     /**
      * The native defeat can outlive the hit which decided the fight, or pass
@@ -40,11 +53,18 @@ public interface HostedEncounterEntry {
         boolean supportsRunway();
     }
 
-    /** A powered form's sparkles. They belong to the character, who keeps
-     * the form on the runway, so they stay when the arena retires. */
+    /** A powered form's sparkles, or the waves on a level's water. They belong to
+     * the character or the whole level, so they stay when the arena retires. */
     interface CarriedEffect {
         /** Follow the runner when the repeating ground moves them back. */
         void rebaseWorldX(int delta);
+    }
+
+    /** An explosion already under way. It owns its whole animation, so it
+     * burns out where it is instead of freezing with the rest of the room. */
+    interface Burst extends CarriedEffect {
+        /** False until its first pass, which plays the sound. */
+        boolean burning();
     }
 
     /** A scripted walk or launch takes control on the first live pass. Its

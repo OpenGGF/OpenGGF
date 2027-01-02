@@ -61,6 +61,12 @@ public final class CdHostedMedia implements HostedGameMedia {
     }
 
     @Override
+    public boolean hasPendingStage(GameModule module) {
+        var scenes = module.getGameService(com.openggf.game.soniccd.program.CdSceneCoordinator.class);
+        return scenes != null && scenes.afterProgram() != null;
+    }
+
+    @Override
     public void prepareDirectCampaign(GameModule module, int zone, int act) {
         // A creator-added act has its own progression, not a disc program.
         if (module.getZoneRegistry().getLevelDataForZone(zone).get(act) instanceof SonicCdZoneRegistry.StageDescriptor stage) {
@@ -123,6 +129,7 @@ public final class CdHostedMedia implements HostedGameMedia {
     }
 
     /** Silent previews and donated art and effects only need the game disc. */
+    @Override
     public CdDiscDataSource openPlayerAssets(SonicConfigurationService config) throws IOException {
         return openForPlayer(configuredPath(config), playerCheckRecord(),
                 com.openggf.game.internal.MediaCheckProgress.NONE);

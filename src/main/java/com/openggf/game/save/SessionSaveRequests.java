@@ -41,7 +41,8 @@ public final class SessionSaveRequests {
 
     public static void requestCurrentSessionSave(SaveReason reason) {
         var worldSession = SessionManager.getCurrentWorldSession();
-        if (worldSession == null || worldSession.getSaveSessionContext() == null) {
+        if (worldSession == null || worldSession.getSaveSessionContext() == null
+                || !CampaignSavePolicy.allowsWrites(worldSession)) {
             return;
         }
         try {

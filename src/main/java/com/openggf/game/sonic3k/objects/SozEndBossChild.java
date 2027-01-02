@@ -36,6 +36,7 @@ public final class SozEndBossChild extends AbstractObjectInstance
     private int role, subtype, x, y, xFraction, yFraction, dx, dy, vx, vy;
     private int terminalSlot=-1;
     private int phase, timer, frame, animationTimer, animationCursor;
+    private int warningTicks;
     private boolean initialized, dying, retired, visible, yCentered, shellWaiting, detached, detachedDying;
     private int detachedX, detachedY;
 
@@ -58,6 +59,11 @@ public final class SozEndBossChild extends AbstractObjectInstance
     public SozEndBossChild(ObjectSpawn spawn) {
         super(spawn,"SOZEndBossChild");role=spawn.subtype();x=spawn.x();y=spawn.y();
     }
+    static SozEndBossChild charge(SozEndBossInstance boss, boolean doublePulse) {
+        var charge = new SozEndBossChild(boss, null, CHARGE);
+        if (doublePulse) charge.warningTicks = 24;
+        return charge;
+    }
     @Override public void update(int vIntRunCount, PlayableEntity leader) {
         visible=false;
         if(retired){ObjectLifetimeOps.deleteNoRespawn(this);return;}
@@ -68,6 +74,19 @@ public final class SozEndBossChild extends AbstractObjectInstance
         }
         if(role==17){followFallingPlayer();return;}
         if(boss==null){ObjectLifetimeOps.deleteNoRespawn(this);return;}
+        if (warningTicks > 0) {
+            // A single emitter gives a false flash, goes dark, then starts
+            // the real particle table. Reopening the shell cancels either.
+            if (boss.defeated() || boss.shellOpen()) {
+                ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
+            }
+            follow();
+            frame = 13;
+            visible = --warningTicks >= 8;
+            if (warningTicks == 0) services().playSfx(Sonic3kSfx.CHARGING.id);
+            return;
+        }
         if(!initialized){initialized=true;if(initialize(leader))return;}
         switch(role) {
             case UPPER,LOWER,REAR -> shell(vIntRunCount);

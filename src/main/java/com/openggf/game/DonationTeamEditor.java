@@ -1,9 +1,11 @@
 package com.openggf.game;
 
+import com.openggf.control.ButtonPrompts;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.launch.DonationPlan.Member;
+import com.openggf.game.launch.DonationPlan.SpecialMove;
 import com.openggf.game.launch.LaunchProfile;
 import com.openggf.game.launch.LaunchProfileStore;
 import com.openggf.graphics.PixelFont;
@@ -12,6 +14,7 @@ import com.openggf.i18n.UiMessages;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -22,13 +25,15 @@ import static com.openggf.game.MenuFeedback.Cue.*;
 final class DonationTeamEditor {
     private enum Page { TEAM, ADVANCED, GAMEPLAY }
     private enum Action {
-        CARDS, CHARACTER, SOURCE, ADVANCED, GAMEPLAY, DONE,
+        CARDS, CHARACTER, SOURCE, SPECIAL, ADVANCED, GAMEPLAY, DONE,
         SPRITES, MOVES, SOUND, CHARGE, SHIELD, EARLIER, LATER, REMOVE, DEFAULT,
         SPEED, STEERING, SAVE
     }
 
     private static final List<Action> MAIN = List.of(Action.CARDS, Action.CHARACTER, Action.SOURCE,
             Action.ADVANCED, Action.GAMEPLAY, Action.DONE);
+    private static final List<Action> SONIC = List.of(Action.CARDS, Action.CHARACTER, Action.SOURCE,
+            Action.SPECIAL, Action.ADVANCED, Action.GAMEPLAY, Action.DONE);
     private static final List<Action> GAMEPLAY = List.of(Action.SPEED, Action.STEERING, Action.SAVE,
             Action.DEFAULT, Action.DONE);
     private final MasterTitleScreen.GameEntry entry;
@@ -38,6 +43,7 @@ final class DonationTeamEditor {
     private final Consumer<LaunchProfile> done;
     private final TeamPortraits portraits;
     private final List<GameId> games;
+    private final List<SpecialMove> specialMoves;
     private final DonationPlan initial;
     private DonationPlan plan;
     private Page page = Page.TEAM;
@@ -62,12 +68,14 @@ final class DonationTeamEditor {
         plan = initial;
         games = LaunchConfigPanel.STOCK_GAMES.stream()
                 .filter(game -> game == plan.host() || available.contains(game)).toList();
+        specialMoves = games.contains(GameId.S3K) ? List.of(SpecialMove.values())
+                : List.of(SpecialMove.ORIGINAL, SpecialMove.DROP_DASH, SpecialMove.HOMING_ATTACK);
     }
 
     private Member member() { return plan.members().get(slot); }
 
     private List<Action> actions() {
-        if (page == Page.TEAM) return MAIN;
+        if (page == Page.TEAM) return member().character().equals(CharacterKey.SONIC) ? SONIC : MAIN;
         if (page == Page.GAMEPLAY) return GAMEPLAY;
         var actions = new ArrayList<Action>();
         if (member().character().isBuiltin()) {
@@ -75,7 +83,9 @@ final class DonationTeamEditor {
             actions.add(Action.MOVES);
             actions.add(Action.SOUND);
             actions.add(Action.CHARGE);
-            if (member().character().equals(CharacterKey.SONIC)) actions.add(Action.SHIELD);
+            if (member().character().equals(CharacterKey.SONIC) && member().specialMove() == SpecialMove.ORIGINAL) {
+                actions.add(Action.SHIELD);
+            }
         }
         if (slot > 0 && (slot > 1 || !plan.needsHostPatch())) actions.add(Action.EARLIER);
         if (slot + 1 < plan.members().size() && (slot > 0 || !plan.needsHostPatch())) actions.add(Action.LATER);
@@ -99,7 +109,12 @@ final class DonationTeamEditor {
     private List<GameId> choices(Action action) {
         return switch (action) {
             case SPRITES, MOVES, SOURCE -> sources(member().character());
-            case SOUND, SHIELD, SPEED, STEERING -> games;
+            case SOUND, SHIELD, STEERING -> games;
+            case SPEED -> {
+                var options = new ArrayList<>(games);
+                options.add(options.indexOf(plan.host()) + 1, null); // Automatic, adjacent to the explicit host
+                yield options;
+            }
             case CHARGE -> member().character().equals(CharacterKey.SONIC) ? games
                     : games.stream().filter(game -> game != GameId.SCD).toList();
             case SAVE -> games.stream().filter(id -> id == plan.host() || id == GameId.S3K).toList();
@@ -115,7 +130,7 @@ final class DonationTeamEditor {
             case MOVES -> member.moves();
             case SOUND -> member.sound();
             case CHARGE -> member.charge();
-            case SHIELD -> member.instaShield();
+            case SHIELD -> member.defaultInstaShield();
             case SPEED -> plan.speed();
             case STEERING -> plan.steering();
             case SAVE -> plan.save();
@@ -140,20 +155,25 @@ final class DonationTeamEditor {
             }
             return;
         }
-        GameId game = step(choices(action), value(action), direction);
-        if (game == value(action)) return;
+        if (action == Action.SPECIAL) {
+            replace(current.withSpecialMove(step(specialMoves, current.specialMove(), direction)));
+            return;
+        }
+        GameId previous = action == Action.SPEED ? plan.speedOverride() : value(action);
+        GameId game = step(choices(action), previous, direction);
+        if (game == previous) return;
         switch (action) {
             case SPEED, STEERING, SAVE -> plan = new DonationPlan(plan.host(), plan.members(),
-                    action == Action.SPEED ? game : plan.speed(), action == Action.STEERING ? game : plan.steering(),
+                    action == Action.SPEED ? game : plan.speedOverride(), action == Action.STEERING ? game : plan.steering(),
                     action == Action.SAVE ? game : plan.save());
-            case SOURCE -> replace(new Member(key, game));
+            case SOURCE -> replace(new Member(key, game).withSpecialMove(current.specialMove()));
             default -> replace(new Member(key, current.source(),
                     action == Action.SPRITES ? game : current.sprites(), action == Action.MOVES ? game : current.moves(),
                     action == Action.SOUND ? game : current.sound(),
                     action == Action.CHARGE || action == Action.MOVES && current.charge() == current.moves()
                             ? game : current.charge(),
-                    action == Action.SHIELD || action == Action.MOVES && current.instaShield() == current.moves()
-                            ? game : current.instaShield()));
+                    action == Action.SHIELD || action == Action.MOVES && current.defaultInstaShield() == current.moves()
+                            ? game : current.defaultInstaShield(), current.specialMove()));
         }
     }
 
@@ -183,7 +203,7 @@ final class DonationTeamEditor {
         plan = plan.withMembers(members);
         slot = members.size() - 1;
         addFocused = false;
-        cursor = MAIN.indexOf(Action.CHARACTER);
+        cursor = actions().indexOf(Action.CHARACTER);
     }
 
     private void editOrder(Action action) {
@@ -223,7 +243,8 @@ final class DonationTeamEditor {
     }
 
     private boolean canUseNativeTeam() {
-        if (!plan.donors().isEmpty() || plan.members().stream().anyMatch(m -> m.source() != plan.host())) return false;
+        if (plan.speedOverride() != null || !plan.donors().isEmpty()
+                || plan.members().stream().anyMatch(m -> m.source() != plan.host() || m.customized())) return false;
         // On games with no native followers, even a second native Sonic requires a custom team.
         if (plan.members().size() > 1 && !portraits.preview(plan.host()).supportsSidekick()) return false;
         // Native Data Select chooses its own team. A deliberate roster edit must reach a new slot.
@@ -234,14 +255,14 @@ final class DonationTeamEditor {
         switch (action) {
             case CARDS -> {
                 if (addFocused) add();
-                else cursor = MAIN.indexOf(Action.CHARACTER);
+                else cursor = actions().indexOf(Action.CHARACTER);
             }
             case ADVANCED -> show(Page.ADVANCED, null);
             case GAMEPLAY -> show(Page.GAMEPLAY, Action.SPEED);
             case EARLIER, LATER, REMOVE -> editOrder(action);
             case DEFAULT -> {
                 if (page == Page.GAMEPLAY) {
-                    plan = new DonationPlan(plan.host(), plan.members(), plan.host(), plan.host(), plan.host());
+                    plan = new DonationPlan(plan.host(), plan.members(), null, plan.host(), plan.host());
                 } else replace(new Member(member().character(), member().source()));
             }
             case DONE -> returnToTeam();
@@ -266,7 +287,11 @@ final class DonationTeamEditor {
         return action == Action.EARLIER || action == Action.LATER || action == Action.REMOVE;
     }
 
-    /** Five choices and two button rows all fit without scrolling, including touch layouts. */
+    private boolean isChoice(Action action) {
+        return action == Action.CHARACTER || action == Action.SPECIAL || value(action) != null;
+    }
+
+    /** Keep the card strip and action buttons fixed when switching between characters. */
     private Box box(List<Action> actions, int index) {
         Action action = actions.get(index);
         if (page != Page.TEAM) {
@@ -285,13 +310,15 @@ final class DonationTeamEditor {
             int pitch = page == Page.GAMEPLAY ? 30 : 23;
             return new Box(left(), 33 + index * pitch, span(), pitch - 1);
         }
+        int pitch = actions.contains(Action.SPECIAL) ? 20 : 30;
         return switch (action) {
-            case CARDS -> new Box(left(), 32, span(), 71);
-            case CHARACTER -> new Box(left(), 106, span(), 21);
-            case SOURCE -> new Box(left(), 128, span(), 21);
-            case ADVANCED -> new Box(left(), 153, (span() - 5) / 2, 22);
-            case GAMEPLAY -> new Box(width / 2 + 3, 153, (span() - 5) / 2, 22);
-            case DONE -> new Box(left(), 179, span(), 22);
+            case CARDS -> new Box(left(), 30, span(), 71);
+            case CHARACTER, SOURCE, SPECIAL -> new Box(left(), 101 + (index - 1) * pitch, span(), pitch);
+            case ADVANCED, GAMEPLAY, DONE -> {
+                int column = index - actions.indexOf(Action.ADVANCED);
+                int step = span() / 3;
+                yield new Box(left() + column * step, 179, column == 2 ? span() - 2 * step : step, 23);
+            }
             default -> throw new IllegalArgumentException(action.name());
         };
     }
@@ -353,7 +380,7 @@ final class DonationTeamEditor {
                     return false;
                 }
                 addFocused = false;
-                if (item == Action.CHARACTER || value(item) != null) {
+                if (isChoice(item)) {
                     direction = pointer.x() < left() + span() * 3 / 4 ? -1 : 1;
                 } else accept = true;
                 break;
@@ -365,10 +392,8 @@ final class DonationTeamEditor {
             activate(action);
         } else if (direction != 0) {
             if (action == Action.CARDS) selectCard(direction);
-            else if (action == Action.ADVANCED || action == Action.GAMEPLAY)
-                cursor = MAIN.indexOf(action == Action.GAMEPLAY ? Action.ADVANCED : Action.GAMEPLAY);
-            else if (action == Action.CHARACTER || value(action) != null) change(action, direction);
-            else if (page != Page.TEAM) {
+            else if (isChoice(action)) change(action, direction);
+            else {
                 var target = box(actions, cursor);
                 int next = Math.floorMod(cursor + direction, actions.size());
                 if (box(actions, next).y() == target.y()) cursor = next;
@@ -384,18 +409,25 @@ final class DonationTeamEditor {
     }
 
     static void describeChanges(DonationPlan before, DonationPlan after, List<String> changes) {
-        for (int i = 0; i < Math.min(before.members().size(), after.members().size()); i++) {
-            var old = before.members().get(i);
+        for (int i = 0; i < after.members().size(); i++) {
+            var old = i < before.members().size() ? before.members().get(i) : null;
             var member = after.members().get(i);
-            if (!old.character().equals(member.character()) || old.source() != member.source()) continue;
             String slot = (i + 1) + " · ";
+            if (member.character().equals(CharacterKey.SONIC)) {
+                var prior = old == null ? SpecialMove.ORIGINAL : old.specialMove();
+                if (prior != member.specialMove()) {
+                    changes.add(slot + label(Action.SPECIAL));
+                    changes.add(moveName(prior) + " -> " + moveName(member.specialMove()));
+                }
+            }
+            if (old == null || !old.character().equals(member.character()) || old.source() != member.source()) continue;
             difference(changes, slot, Action.SPRITES, old.sprites(), member.sprites());
             difference(changes, slot, Action.MOVES, old.moves(), member.moves());
             difference(changes, slot, Action.SOUND, old.sound(), member.sound());
             difference(changes, slot, Action.CHARGE, old.charge(), member.charge());
-            difference(changes, slot, Action.SHIELD, old.instaShield(), member.instaShield());
+            difference(changes, slot, Action.SHIELD, old.defaultInstaShield(), member.defaultInstaShield());
         }
-        difference(changes, "", Action.SPEED, before.speed(), after.speed());
+        difference(changes, "", Action.SPEED, before.speedOverride(), after.speedOverride());
         difference(changes, "", Action.STEERING, before.steering(), after.steering());
         difference(changes, "", Action.SAVE, before.save(), after.save());
     }
@@ -403,7 +435,20 @@ final class DonationTeamEditor {
     private static void difference(List<String> changes, String slot, Action action, GameId before, GameId after) {
         if (before == after) return;
         changes.add(slot + label(action));
-        changes.add(MenuChrome.gameBadgeText(before.code()) + " -> " + MenuChrome.gameBadgeText(after.code()));
+        changes.add(sourceLabel(before) + " -> " + sourceLabel(after));
+    }
+
+    private static String sourceLabel(GameId game) {
+        return game == null ? UiMessages.text("settings.value.automatic") : MenuChrome.gameBadgeText(game.code());
+    }
+
+    private static String moveName(SpecialMove move) {
+        return switch (move) {
+            case ORIGINAL -> label(Action.DEFAULT);
+            case INSTA_SHIELD -> label(Action.SHIELD);
+            case HOMING_ATTACK -> UiMessages.text("launch.team.homing_attack");
+            case DROP_DASH -> UiMessages.text("launch.team.drop_dash");
+        };
     }
 
     private static String label(Action action) {
@@ -411,6 +456,7 @@ final class DonationTeamEditor {
             case CARDS -> UiMessages.text("launch.item.team");
             case CHARACTER -> UiMessages.text("launch.item.character");
             case SOURCE -> UiMessages.text("launch.item.borrow");
+            case SPECIAL -> UiMessages.text("launch.team.special_move");
             case ADVANCED -> UiMessages.text("settings.category.advanced");
             case GAMEPLAY -> UiMessages.text("settings.category.gameplay");
             case SPRITES -> UiMessages.text("launch.team.sprites");
@@ -449,23 +495,41 @@ final class DonationTeamEditor {
                 Action action = actions.get(i);
                 Box bounds = box(actions, i);
                 if (action == Action.CARDS) drawCards(font, bounds, i == cursor);
-                else if (action == Action.CHARACTER || value(action) != null) drawRow(font, action, bounds, i == cursor);
+                else if (isChoice(action)) drawRow(font, action, bounds, i == cursor);
                 else MenuChrome.button(font, bounds.x() + 2, bounds.y() + 2, bounds.width() - 4, bounds.height() - 4,
                         text(label(action), bounds.width() - 14, i == cursor), i == cursor, action == Action.DONE, ticks);
             }
+            if (actions.contains(Action.SPECIAL)) drawMoveHint(font);
             drawFooter(font, actions.get(cursor));
         } finally {
             font.endMegaBatch();
         }
     }
 
+    private void drawMoveHint(PixelFont font) {
+        String hint = switch (member().specialMove()) {
+            case ORIGINAL -> UiMessages.text("launch.team.default_hint");
+            case INSTA_SHIELD -> UiMessages.text("launch.team.shield_hint");
+            case HOMING_ATTACK -> UiMessages.text("launch.team.homing_hint");
+            case DROP_DASH -> {
+                // Heroes changes the leader, not the controller that leads the team.
+                String key = lastInput == null ? "A"
+                        : ButtonPrompts.label(lastInput, 0, ButtonPrompts.Button.A).orElse("A");
+                yield UiMessages.text("launch.team.drop_dash_hint", Map.of("key", key));
+            }
+        };
+        String line = MenuStyle.pageText(hint, span() - 8, MenuStyle.COMPACT, ticks);
+        int y = 161 + (18 - MenuChrome.compactLineHeight()) / 2 + MenuChrome.compactMetrics().above();
+        MenuChrome.compact(font, line, (width - MenuChrome.compactWidth(line)) / 2, y, MenuChrome.TEXT);
+    }
+
     private void drawFooter(PixelFont font, Action action) {
         var hints = new ArrayList<MenuChrome.Hint>();
         if (!TouchMenuFooter.labelsOnly()) {
-            if (action == Action.CHARACTER || value(action) != null || action == Action.CARDS) {
+            if (isChoice(action) || action == Action.CARDS) {
                 hints.add(MenuChrome.leftRight(lastInput, UiMessages.text("launch.ui.change_caps")));
             }
-            if (action != Action.CHARACTER && value(action) == null) {
+            if (!isChoice(action)) {
                 String choose = action == Action.CARDS && addFocused ? UiMessages.text("settings.sidekicks.add")
                         : UiMessages.text("settings.screen.choose_caps");
                 hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), choose));
@@ -526,15 +590,24 @@ final class DonationTeamEditor {
         int baseline = y + (h - MenuChrome.compactLineHeight()) / 2 + MenuChrome.compactMetrics().above() + 1;
         GameId source = value(action);
         Boolean enabled = source == null ? null : enabled(action, source);
-        boolean editable = source == null ? canChange(characters(), member().character())
-                : canChange(choices(action), source);
+        boolean editable = switch (action) {
+            case SPECIAL -> true;
+            case CHARACTER -> canChange(characters(), member().character());
+            default -> canChange(choices(action), source);
+        };
         if (enabled != null) MenuChrome.toggle(font, x + w / 2 - 12, y + (h - 7) / 2, enabled, editable);
         String caption = text(label(action), w / 2 - (enabled == null ? 12 : 24), focused);
         MenuChrome.compact(font, caption, x + 7, baseline, focused ? MenuChrome.WHITE : MenuChrome.TEXT);
-        String display = source == null ? names.apply(member().character().persisted())
-                : LaunchConfigPanel.borrowLabel(source.code());
+        String display = switch (action) {
+            case SPECIAL -> moveName(member().specialMove());
+            case CHARACTER -> names.apply(member().character().persisted());
+            case SPEED -> plan.speedOverride() == null ? UiMessages.text("settings.value.automatic")
+                    : LaunchConfigPanel.borrowLabel(source.code());
+            default -> LaunchConfigPanel.borrowLabel(source.code());
+        };
         String shown = text(display, w / 2 - 38, focused);
-        boolean unavailable = source != null && !games.contains(source);
+        boolean unavailable = action == Action.SPECIAL ? !specialMoves.contains(member().specialMove())
+                : source != null && !games.contains(source);
         MenuChrome.compact(font, shown, x + (3 * w / 4) - MenuChrome.compactWidth(shown) / 2, baseline,
                 unavailable ? MenuChrome.RED : !editable ? MenuChrome.DIM : focused ? MenuChrome.GOLD : MenuChrome.CYAN);
         if (editable) {
@@ -550,7 +623,6 @@ final class DonationTeamEditor {
 
     private Boolean enabled(Action action, GameId game) {
         return switch (action) {
-            case SPEED -> !portraits.preview(game).rules().playerMovement().inputAlwaysCapsGroundSpeed();
             case STEERING -> portraits.preview(game).rules().playerMovement().air().rollJumpKeepsAirControl();
             case SAVE -> game == GameId.S3K;
             case SHIELD -> portraits.preview(game).rules().playerCapability().instaShieldEnabled();

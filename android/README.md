@@ -452,39 +452,39 @@ can resume, open Settings, or return to the main menu. If OpenGGF can keep the
 game in memory, the shelf offers Resume. When leaving would lose unsaved
 progress, the panel asks before leaving.
 
-### Choose a side for each control
+<a id="choose-a-side-for-each-control"></a>
+
+### Arrange the touch controls
 
 Open **Settings → Touch controls** from the game shelf or while paused.
-Tap **Left** or **Right** beside a control. A gold check marks the selected
-side. **Swap sides** mirrors the whole layout in one tap. To steer with your
-right thumb and jump with your left, choose **Right** for **Movement pad**
-and **Left** for **Jump / Confirm**.
+To start from a ready-made layout, open **Presets** and pick **Standard**,
+**Left-handed**, **CD mobile** or **Large controls**. The last two give you
+a fixed D-pad or more room for your thumbs, respectively.
 
-| Control | Default side | Also used for |
-| --- | --- | --- |
-| Movement pad | Left | Native menu directions |
-| Jump | Right | Confirm and the six action buttons |
-| Pause | Right | Back and Skip |
-| Rewind | Left | — |
+1. Tap a control and drag it into reach. The toolbar folds away while
+   you drag. Tap the pencil to bring it back. Tap the background to hide it.
+2. Tap **−** or **+** to resize just that control. Use the four arrows for
+   small adjustments. The next-control button cycles through the controls
+   even if one covers another. Tap a tool to see its name.
+3. Open **Style** to choose the floating stick or fixed D-pad, change the
+   outlines, contrast or opacity, or turn vibration on or off.
+4. Use **Preview buttons** to switch between Jump, ABC + XYZ and Debug.
+   Previewing a layout doesn't unlock debug mode or change the game.
+   Jump has its own position. A, B, C and Start share positions between
+   the six-button and debug layouts. In Heroes mode X and Z switch team members.
+5. Tap the play symbol to try the controls without affecting the game.
+   Try a roll or a spin dash. Tap the pencil to return to editing.
 
-If Jump and the pad share a side, Jump sits above the pad. Pause and Rewind
-sit next to each other when assigned to the same side. The controls can
-shrink to fit the available space. You can also adjust size, opacity and
-vibration on this page.
+An overlap warning means two controls share space in at least one layout.
+Check the other previews if you can't see the overlap. Keep your thumbs clear
+of the phone's edge gestures when you place a button near the glass. The
+layout adapts to the available space and the screen's physical size.
 
-Mod scenes, modded levels and Heroes mode show six buttons on the Jump side.
-You'll see X, Y and Z above A, B and C, or in a second column if the space
-is narrow. Start sits opposite Pause. In Heroes mode, tap X to switch to the
-previous team member or Z for the next one. Regular levels keep the single
-Jump button.
-
-Tap **Save changes** to apply the layout or **Cancel** to discard edits.
-The app remembers the layout across restarts. An upgrade keeps your previous
-left-handed layout if you had it enabled.
-
-On a 20:9 phone, choosing **Wide 16:9** fills the screen height and leaves
-room for the touch controls outside the central 320 game pixels.
-Controls use the physical display density and stay clear of the system's gesture areas.
+**Undo** reverses one edit, including a whole drag or a preset. Reset just
+the selected control to put it back in its automatic position, or use
+**Reset all** to start over. The tick saves the layout on this device.
+The cross or Back discards the draft. Upgrading keeps existing side, size,
+opacity and vibration choices until you change them.
 
 The separate [ART feasibility probe](art-feasibility/) exercises the engine
 without the Android UI. Its [measurements and commands](../docs/architecture/validation/2026-12-04-android-art-feasibility.md)

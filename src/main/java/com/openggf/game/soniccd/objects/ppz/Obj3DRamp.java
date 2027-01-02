@@ -56,12 +56,14 @@ public final class Obj3DRamp extends CdObject implements ObjectVisualFacing.NonD
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         if (PpzStage.bossAct(services()) || player == null) return;
+        var coop = com.openggf.game.coop.CoopRoster.from(services().worldSession());
         if (fallMarker()) {
-            fallMain(player);
+            if (coop == null || routine == 0) fallMain(player);
+            else coop.forEachActive(this::fallMain);
             return;
         }
         if (routine == 0) init();
-        main(player);
+        main(coop == null ? player : coop.camera().subject(), coop);
     }
 
     /** Obj3DRamp_Init (scddisasm/src/Level/Palmtree Panic/Objects/3D Ramp/Main.asm:212-225). */
@@ -77,10 +79,10 @@ public final class Obj3DRamp extends CdObject implements ObjectVisualFacing.NonD
     }
 
     /** Obj3DRamp_Main (scddisasm/src/Level/Palmtree Panic/Objects/3D Ramp/Main.asm:229-340). */
-    private void main(PlayableEntity player) {
+    private void main(PlayableEntity player, com.openggf.game.coop.CoopRoster coop) {
         int d1;
         boolean onRamp = PpzRampPlayer.onRamp(player);
-        boolean positioned = true;
+        boolean running = timer != 0;
         if (timer != 0) {
             if (animator != null) {
                 animator.anim = onRamp ? 1 : 2;         // move.b #1,oAnim; addq.b #1 when off the ramp
@@ -96,10 +98,19 @@ public final class Obj3DRamp extends CdObject implements ObjectVisualFacing.NonD
         x = (baseX + d1) & 0xFFFF;                      // .Move3D
         if (timer != 0) {
             timer--;                                    // subq.b #1,oVar2E(a0); bra.s .ChkTouch
-        } else if (player instanceof AbstractPlayableSprite sprite && sprite.getAir()) {
-            return;                                     // .SkipTimer: btst #1,oFlags(a6); bne.s .End
         }
-        touch(player);
+        if (coop == null) {
+            // .SkipTimer checks the air flag only when the pass began without a timer.
+            if (running || !(player instanceof AbstractPlayableSprite sprite) || !sprite.getAir()) touch(player, x);
+            return;
+        }
+        // One moving picture and timer, but each rider has their own progress
+        // through the 3D chunk. Never test P2 against P1's apparent pad position.
+        coop.forEachActive(rider -> {
+            if (!running && rider.getAir()) return;
+            int offset = running || PpzRampPlayer.onRamp(rider) ? slide(rider, true) : 0;
+            touch(rider, (baseX + offset) & 0xFFFF);
+        });
     }
 
     /** .GetChunkPos .. KeepFrame (Main.asm:250-287): the pad's slide for the player's position in the chunk. */
@@ -114,8 +125,8 @@ public final class Obj3DRamp extends CdObject implements ObjectVisualFacing.NonD
     }
 
     /** .ChkTouch (Main.asm:303-337). */
-    private void touch(PlayableEntity player) {
-        int d0 = (player.getCentreX() - x + width) & 0xFFFF;
+    private void touch(PlayableEntity player, int padX) {
+        int d0 = (player.getCentreX() - padX + width) & 0xFFFF;
         if ((short) d0 < 0 || d0 >= width * 2) return;
         d0 = (player.getCentreY() - y + yRadius) & 0xFFFF;
         if ((short) d0 < 0 || d0 >= yRadius * 2) return;

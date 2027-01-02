@@ -1,6 +1,8 @@
 package com.openggf.game.mutators;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.launch.DonationPlan.SpecialMove;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.HomingTargets;
@@ -201,8 +203,15 @@ public final class HomingAttackRuntime implements RewindSnapshottable<HomingAtta
         updateReticle(sprite);
     }
 
+    // A team card belongs to the current leader. Never latch its choice into the world's
+    // character-script request, which can outlive a leader change in Heroes mode.
+    private boolean wantsPreview(AbstractPlayableSprite sprite) {
+        return previewRequested || sprite.isJumping() && sprite.getAir()
+                && CrossGameFeatureInternalAccess.specialMoveFor(sprite) == SpecialMove.HOMING_ATTACK;
+    }
+
     private void updateReticle(AbstractPlayableSprite sprite) {
-        if (!enabledFor(sprite) && !previewRequested) {
+        if (!enabledFor(sprite) && !wantsPreview(sprite)) {
             reticleVisible = false;
             return;
         }
@@ -213,7 +222,7 @@ public final class HomingAttackRuntime implements RewindSnapshottable<HomingAtta
             reticleY = targetY;
             return;
         }
-        var target = (enabledFor(sprite) || previewRequested) && free(sprite) && !spent ? select(sprite) : null;
+        var target = free(sprite) && !spent ? select(sprite) : null;
         reticleVisible = target != null;
         if (target != null) {
             reticleX = target.x();
@@ -307,7 +316,7 @@ public final class HomingAttackRuntime implements RewindSnapshottable<HomingAtta
     public boolean activate(AbstractPlayableSprite sprite, Mode mode, boolean dive, boolean requireTarget) {
         Objects.requireNonNull(mode, "mode");
         if (mode == Mode.OFF || !leader(sprite) || !free(sprite) || spent) return false;
-        var target = previewRequested && reticleVisible ? trackPreview(sprite) : select(sprite);
+        var target = wantsPreview(sprite) && reticleVisible ? trackPreview(sprite) : select(sprite);
         if (target == null && requireTarget) return false;
         if (sprite.getSecondaryAbility() == com.openggf.sprites.playable.SecondaryAbility.FLY)
             sprite.getTailsFlightController().clear();

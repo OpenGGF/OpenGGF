@@ -2,7 +2,6 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
-import com.openggf.data.Rom;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameRng;
 import com.openggf.game.GameServices;
@@ -12,7 +11,6 @@ import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
-import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
@@ -38,7 +36,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -70,11 +67,6 @@ class TestLrzRockCrusherExplosion {
     private static final int CAM_Y = 0x06A0;
     private static final long NATIVE_SEED_BEFORE_6340 = 0xF2D93ED3L;
 
-    /** {@code AniRaw_BossExplosion} (sonic3k.asm:176967). */
-    private static final byte[] ANI_RAW_BOSS_EXPLOSION = {
-            0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 4, (byte) 0xF4
-    };
-
     private Camera camera;
     private GameRng rng;
     private TestablePlayableSprite player;
@@ -83,7 +75,7 @@ class TestLrzRockCrusherExplosion {
     private int frame;
 
     @BeforeEach
-    void setUp() throws IOException {
+    void setUp() {
         var module = new Sonic3kGameModule();
         TestEnvironment.configureGameModuleFixture(module);
         GameServices.level().initializeCollisionOnly(openFloorLevel(), Sonic3kZoneIds.ZONE_LRZ, 0);
@@ -97,14 +89,6 @@ class TestLrzRockCrusherExplosion {
         camera.setY((short) CAM_Y);
         rng = new GameRng(GameRng.Flavour.S3K, NATIVE_SEED_BEFORE_6340);
         playedSfx = new ArrayList<>();
-        var rom = mock(Rom.class);
-        when(rom.readByte(anyInt())).thenAnswer(invocation -> {
-            int offset = invocation.<Integer>getArgument(0) - Sonic3kConstants.ANI_RAW_BOSS_EXPLOSION_ADDR;
-            if (offset >= 0 && offset < ANI_RAW_BOSS_EXPLOSION.length) {
-                return ANI_RAW_BOSS_EXPLOSION[offset];
-            }
-            return (byte) 0;
-        });
         var state = new LrzZoneRuntimeState(Sonic3kZoneIds.ZONE_LRZ, 0, PlayerCharacter.SONIC_AND_TAILS);
         var zoneRegistry = new ZoneRuntimeRegistry();
         zoneRegistry.install(state);
@@ -116,7 +100,8 @@ class TestLrzRockCrusherExplosion {
             @Override public ObjectRenderManager renderManager() { return render; }
             @Override public void playSfx(int id) { playedSfx.add(id); }
         }.withLevelManager(level).withCamera(camera).withZoneRuntimeRegistry(zoneRegistry)
-                .withGameModule(module).withGameState(GameServices.gameState()).withRng(rng).withRom(rom);
+                .withGameModule(module).withGameState(GameServices.gameState()).withRng(rng)
+                .withRom(new BossExplosionAnimationRom());
         manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0, null, null,
                 GameServices.graphics(), camera, services);
         when(level.getObjectManager()).thenReturn(manager);
@@ -170,6 +155,7 @@ class TestLrzRockCrusherExplosion {
         assertEquals(0x084F, firstExplosion.getY(), "native row 6340 slot 12 y=2127");
         assertEquals(2, firstExplosion.rawCursorForTest(),
                 "slot 12 child also ran its first update on the same pass");
+        assertEquals(1, firstExplosion.rawTimerForTest(), "the first delay comes from the animation");
         assertEquals(1, playedSfx.stream().filter(id -> id == Sonic3kSfx.EXPLODE.id).count());
 
         // Advance through turns 1..93: draws land on turns 3, 6, ..., 90 (31 draws total),
@@ -184,6 +170,11 @@ class TestLrzRockCrusherExplosion {
             assertSame(controller, NativeSstSlotAccess.currentOwner(manager, 7), "slot 7 at turn " + turn);
             assertEquals(CRUSHER_X, controller.getX());
             assertEquals(CROSSING_Y, controller.getY());
+            if (turn == 21) {
+                assertTrue(firstExplosion.pendingDeleteForTest(), "the end marker schedules deletion");
+                assertSame(firstExplosion, NativeSstSlotAccess.currentOwner(manager, 12));
+            }
+            if (turn == 22) assertTrue(firstExplosion.isDestroyed(), "the next dispatch frees the slot");
             if (turn == 3) {
                 var secondExplosion = manager.activeObjectsOfType(S3kBossExplosionChild.class).stream()
                         .filter(child -> child != firstExplosion)

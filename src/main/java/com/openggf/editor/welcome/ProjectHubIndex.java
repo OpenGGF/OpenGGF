@@ -127,8 +127,8 @@ public final class ProjectHubIndex implements AutoCloseable {
 
         for (StoredEntry stored : loadStoredEntries()) {
             if (stored == null || stored.path() == null || stored.name() == null || stored.gameCode() == null) continue;
-            Path path = Path.of(stored.path()).toAbsolutePath().normalize();
             try {
+                Path path = Path.of(stored.path()).toAbsolutePath().normalize();
                 GameId game = GameId.fromCode(stored.gameCode());
                 Path thumb = (stored.thumbnailPath() != null && !stored.thumbnailPath().isBlank())
                         ? Path.of(stored.thumbnailPath()) : thumbnailPathFor(path);

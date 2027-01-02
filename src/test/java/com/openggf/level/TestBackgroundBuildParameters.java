@@ -102,7 +102,7 @@ class TestBackgroundBuildParameters {
     private static BackgroundBuildParameters capture(ZoneFeatureProvider provider) {
         var level = mock(LevelManager.class);
         level.zoneFeatureProvider = provider;
-        level.camera = mock(com.openggf.camera.Camera.class);
+        level.camera = CameraDoubles.camera();
         return BackgroundBuildParameters.capture(level);
     }
 
@@ -139,7 +139,7 @@ class TestBackgroundBuildParameters {
         });
         var level = mock(LevelManager.class);
         level.zoneFeatureProvider = provider;
-        level.camera = mock(com.openggf.camera.Camera.class);
+        level.camera = CameraDoubles.camera();
         var frozen = BackgroundBuildParameters.capture(level);
         clearInvocations(provider);
         changed.set(true);
@@ -156,7 +156,7 @@ class TestBackgroundBuildParameters {
 
     @Test void nativeArenaCaptureCarriesTheSingleResolvedWrapValueAndFreezesFramingAndClock() {
         var level = mock(LevelManager.class);
-        level.camera = mock(com.openggf.camera.Camera.class);
+        level.camera = CameraDoubles.camera();
         level.verticalWrapEnabled = true;
         level.frameCounter = 99;
         level.objectManager = mock(com.openggf.level.objects.ObjectManager.class);
@@ -197,7 +197,7 @@ class TestBackgroundBuildParameters {
 
     @Test void ordinaryArenaCaptureKeepsArithmeticClockAndCallbackEvaluationOrder() {
         var level = mock(LevelManager.class);
-        var camera = mock(com.openggf.camera.Camera.class);
+        var camera = CameraDoubles.camera();
         level.camera = camera;
         level.gameModule = new com.openggf.game.sonic2.Sonic2GameModule();
         var state = mock(com.openggf.game.GameStateManager.class);
@@ -246,7 +246,7 @@ class TestBackgroundBuildParameters {
     void nativeArenaMetadataKeepsTheOrdinaryBoundaryAllowanceAndLockBranches(
             String game, boolean locked, boolean ending, int expectedMax) {
         var level = mock(LevelManager.class);
-        level.camera = mock(com.openggf.camera.Camera.class);
+        level.camera = CameraDoubles.camera();
         level.gameModule = switch (game) {
             case "S1" -> new com.openggf.game.sonic1.Sonic1GameModule();
             case "S2" -> new com.openggf.game.sonic2.Sonic2GameModule();
@@ -279,7 +279,7 @@ class TestBackgroundBuildParameters {
         assertFalse(frozen.retainedForeground().active());
         assertFalse(frozen.retainedBackground().active());
         var level = mock(LevelManager.class);
-        level.camera = mock(com.openggf.camera.Camera.class);
+        level.camera = CameraDoubles.camera();
         level.parallaxManager = mock(ParallaxManager.class);
         when(level.parallaxManager.getHScrollForShader()).thenReturn(new int[224]);
         when(level.parallaxManager.backgroundBuildParameters()).thenReturn(frozen);

@@ -20,6 +20,7 @@ import com.openggf.game.sonic2.objects.bosses.Sonic2EHZBossInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.PreparedLevelWorkerTestSync;
 import com.openggf.level.RunwayBackgroundProbe;
@@ -172,6 +173,8 @@ class TestS2BossRushRunwayAdvance {
             // Begin at the departure strip, after the stock arena has opened.
             camera.setX((short) (runway.wrapCameraX() - 64));
             NativePositionOps.writeXPosResetSubpixel(player, camera.getX() + camera.getWidth() / 2);
+            // The Hill Top exit bank stands at 0x504, above the fight.
+            if (source.name().equals("HTZ")) NativePositionOps.writeYPosResetSubpixel(player, 0x4F0);
             handle.startRunway(runway);
             handle.setPlayerLoadout(CARRIED_RINGS, ShieldType.BASIC);
             player.setGSpeed((short) SPEED);
@@ -182,7 +185,8 @@ class TestS2BossRushRunwayAdvance {
             probe.register();
             assertTrue(handle.prepareEncounter(encounter));
             PreparedLevelWorkerTestSync.awaitSubmittedWork();
-            for (int frame = 0; frame < 30 && !handle.encounterReady(); frame++) step.run();
+            // The background waits for the ground the run started on to scroll away.
+            for (int frame = 0; frame < 120 && !handle.encounterReady(); frame++) step.run();
             assertTrue(handle.encounterReady(), "destination completed its preview");
             assertTrue(probe.hasPreview());
             var liveState = probe.liveState();
@@ -433,7 +437,10 @@ class TestS2BossRushRunwayAdvance {
             Files.createDirectories(output);
             try (var worker = PreparedLevelWorkerTestSync.holdWorker()) {
                 assertTrue(handle.prepareEncounter(encounter));
-                for (int frame = 0; frame < 25; frame++) step.accept(true);
+                for (int frame = 0; frame < 120 && !LevelFrameRuntimeAccess.runwayOwnsPicture(level); frame++) {
+                    step.accept(true);
+                }
+                assertTrue(LevelFrameRuntimeAccess.runwayOwnsPicture(level), "the arena has scrolled away");
                 assertFalse(handle.encounterReady());
                 assertFalse(probe.hasPreview());
                 session.renderFrame();

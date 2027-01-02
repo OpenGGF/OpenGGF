@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.openggf.io.ModInputLimits;
 import com.openggf.game.ModKeySyntax;
+import com.openggf.game.SfxTarget;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.events.AliasEvent;
@@ -43,7 +44,7 @@ public final class ModManifestParser {
     private static final Set<String> ROOT_FIELDS = Set.of(
             "formatVersion", "id", "name", "version", "authors", "description",
             "engineApiRange", "type", "baseGame", "entrypoint", "dependencies",
-            "audioOverrides", "artOverrides", "insertAfter", "patternWindows", "composition", "campaign");
+            "audioOverrides", "sfxOverrides", "artOverrides", "insertAfter", "patternWindows", "composition", "campaign");
     private static final Set<String> DEPENDENCY_FIELDS = Set.of("id", "versionRange");
     private static final Pattern CANONICAL_NONNEGATIVE_INT = Pattern.compile("0|[1-9][0-9]*");
     private static final Pattern NUMERIC_TOKEN = Pattern.compile(
@@ -137,7 +138,8 @@ public final class ModManifestParser {
         OptionalInt patternWindows = parsePatternWindows(root);
         return new ModManifest(formatVersion, id, name, version, authors, description,
                 engineApiRange, type, baseGame, entrypoint, dependencies, audioOverrides,
-                artOverrides, insertAfter, patternWindows, parseComposition(root.get("composition")), optionalText(root, "campaign"));
+                artOverrides, insertAfter, patternWindows, parseComposition(root.get("composition")), optionalText(root, "campaign"),
+                parseSfxOverrides(root.get("sfxOverrides")));
     }
 
     private ModCompositionMetadata parseComposition(JsonNode node) throws ModManifestException {
@@ -187,6 +189,16 @@ public final class ModManifestParser {
                     VersionRange.parse(requiredText(dependency, "versionRange"))));
         }
         return List.copyOf(dependencies);
+    }
+
+    private static Map<SfxTarget, String> parseSfxOverrides(JsonNode node) throws ModManifestException {
+        if (node == null) return Map.of();
+        if (!node.isObject()) throw new ModManifestException("sfxOverrides must be a mapping");
+        Map<SfxTarget, String> overrides = new LinkedHashMap<>();
+        for (var field : node.properties()) {
+            overrides.put(SfxTarget.parse(field.getKey()), text(field.getValue(), "sound effect id"));
+        }
+        return overrides;
     }
 
     private Map<Integer, String> parseAudioOverrides(JsonNode node) throws ModManifestException {

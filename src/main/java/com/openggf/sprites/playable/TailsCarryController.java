@@ -64,7 +64,7 @@ public final class TailsCarryController {
         return true;
     }
 
-    private boolean isInContactWindow(AbstractPlayableSprite main) {
+    boolean isInContactWindow(AbstractPlayableSprite main) {
         int xWindow = (main.getCentreX() - carrier.getCentreX() + 0x10) & 0xFFFF;
         int yWindow = main.getCentreY() - carrier.getCentreY() - 0x20;
         if (isReverseGravity()) yWindow += 0x50;
@@ -76,7 +76,7 @@ public final class TailsCarryController {
         return gameState != null && gameState.isReverseGravityActive();
     }
 
-    private void attach(AbstractPlayableSprite main, CarryContext newContext, boolean playSfx) {
+    void attach(AbstractPlayableSprite main, CarryContext newContext, boolean playSfx) {
         main.setXSpeed((short) 0);
         main.setYSpeed((short) 0);
         main.setGSpeed((short) 0);
@@ -86,7 +86,9 @@ public final class TailsCarryController {
         NativePositionOps.writeYPosPreserveSubpixel(main, carrier.getCentreY() + yOffset);
         publishCarriedOrientation(main);
         var sprites = carrier.currentSpriteManagerOrNull();
-        if (main.characterKey().isBuiltin() && sprites != null && main.currentLevelManagerIfAvailable() != null
+        // A human's own sheet stays bound throughout a local pickup.
+        if ((newContext != CarryContext.MANUAL || party() == null)
+                && main.characterKey().isBuiltin() && sprites != null && main.currentLevelManagerIfAvailable() != null
                 && main.getSpriteRenderer() != null && hostOwnsCarriedFrames(main))
             com.openggf.sprites.managers.SpriteManagerInternalAccess.borrowNativePlayerArt(sprites, main);
         int carriedAnimationId = main.resolveAnimationId(CanonicalAnimation.TAILS_CARRIED);
@@ -125,6 +127,8 @@ public final class TailsCarryController {
     }
 
     public void updateAfterTailsCollision(int mainHeldInput) {
+        // All human seats must finish movement before resolving contact or a jump.
+        if ((!carrying || context == CarryContext.MANUAL) && party() != null) return;
         AbstractPlayableSprite main = resolveMain();
         if (!carrying) {
             if (context == CarryContext.CNZ && (!carrier.getAir() || carrier.getDoubleJumpFlag() == 0)) {
@@ -134,6 +138,10 @@ public final class TailsCarryController {
             if (cooldown == 0) tryGrabMainCharacter();
             return;
         }
+        continueCarry(main, mainHeldInput);
+    }
+
+    void continueCarry(AbstractPlayableSprite main, int mainHeldInput) {
         if (main == null) {
             if (parentagePending) {
                 return;
@@ -177,6 +185,23 @@ public final class TailsCarryController {
         var module = main.currentGameModule();
         var host = module == null ? null : module.getDonorCapabilities();
         return host == null || host.hasTailsFlight();
+    }
+
+    /**
+     * sub_1459E (sonic3k.asm:27422-27453) attaches after the rider animated.
+     * Until loc_144BA writes the first carry frame, the saved mapping still
+     * indexes the donor sheet. Draw the first grip without ticking the script.
+     */
+    static int mappingOnPickup(AbstractPlayableSprite rider, int mapping) {
+        if (!rider.isObjectMappingFrameControl() || rider.getAnimationFrameIndex() != 0
+                || rider.getAnimationTick() != 0) return mapping;
+        for (var partner : rider.currentSpriteManagerOrNull().getSidekicks()) {
+            var carry = partner.getTailsCarryController();
+            if (carry != null && carry.parentagePending && carry.isCarrying(rider)) {
+                return CARRIED_MAPPING_FRAMES[0];
+            }
+        }
+        return mapping;
     }
 
     private void publishCarriedOrientation(AbstractPlayableSprite main) {
@@ -234,8 +259,11 @@ public final class TailsCarryController {
         // Native loc_144BA / AniRaw_Tails_Carry (sonic3k.asm:27342-27375)
         // owns Sonic's literal mapping bytes. Creator sheets own their bound
         // TAILS_CARRIED family instead; those indices belong to their renderer.
-        if (!main.characterKey().isBuiltin()) {
+        // Other passengers use the hang family of their own sheet.
+        if (!main.characterKey().isBuiltin() || (context == CarryContext.MANUAL && party() != null
+                && (PlayableArchetype.isTails(main) || PlayableArchetype.isKnuckles(main)))) {
             var script = main.getAnimationSet().getScript(main.resolveAnimationId(CanonicalAnimation.TAILS_CARRIED));
+            if (script == null || script.frames().isEmpty()) return;
             int index = main.getAnimationFrameIndex();
             if (index < 0 || index >= script.frames().size()) index = 0;
             main.setAnimationTick(script.delay());
@@ -292,9 +320,9 @@ public final class TailsCarryController {
             throw new IllegalArgumentException("Scripted carry requires CNZ or MGZ_BOSS context");
         }
         AbstractPlayableSprite main = resolveMain();
-        if (main == null) {
-            return;
-        }
+        // The story's temporary CPU actor still carries the protagonist.
+        // A human Tails slot must never become the scripted carrier.
+        if (party() != null || main == null) return;
         attach(main, context, false);
     }
     public void clearAndReleaseMain() {
@@ -332,6 +360,13 @@ public final class TailsCarryController {
     }
 
     private void release(int releaseCooldown) {
+        var team = party();
+        if (team != null && !carrying) return;
+        if (team != null && context == CarryContext.MANUAL) {
+            team.release(carrier, releaseCooldown);
+            clearState();
+            return;
+        }
         AbstractPlayableSprite main = resolveMain();
         if (main != null && main != carrier) {
             ObjectControlState.none().applyTo(main);
@@ -358,7 +393,15 @@ public final class TailsCarryController {
         context = CarryContext.NONE;
     }
 
+    private CoopCarry party() {
+        return CoopCarry.forActor(carrier);
+    }
+
     private AbstractPlayableSprite resolveMain() {
+        if (context == CarryContext.MANUAL) {
+            var team = party();
+            if (team != null) return team.passenger(carrier);
+        }
         var sprites = carrier.currentSpriteManagerOrNull();
         AbstractPlayableSprite main = sprites != null ? sprites.getMainPlayable() : null;
         return main == carrier ? null : main;

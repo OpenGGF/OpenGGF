@@ -191,11 +191,33 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         }
     }
 
+    /** A runway has replaced the ground out there. Rings nobody has seen go with it. */
+    void retireOutside(int left, int right) {
+        for (RingSpawn ring : placement.getAllSpawns()) {
+            if (ring.x() < left || ring.x() >= right) placement.markCollected(placement.getSpawnIndex(ring));
+        }
+    }
+
+    /** A runway's wraps carry the ring in flight along with the player it follows. */
+    void rebaseAttracted(int dx) {
+        for (AttractedRing ring : attractedRings) if (ring != null && ring.active) ring.x += dx;
+    }
+
+    /** How far the runway's wraps have moved the fought room, and its rings, from the layout. */
+    private int layoutShift() {
+        return com.openggf.level.LevelFrameRuntimeAccess.runwayRoomShift(levelManager);
+    }
+
     private boolean ringsAllowed() {
-        // The repeated strip has replaced the arena. Layout rings have a
-        // separate draw and touch window from ordinary object placement.
-        return !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(levelManager)
+        // Once the repeated strip has replaced the arena, its rings go too. Layout
+        // rings have a separate draw and touch window from ordinary object placement.
+        return !com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(levelManager)
                 && com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(mutatorWorld, acquisitionDomain);
+    }
+
+    /** A room that a runway keeps in the picture is scenery, and so are its rings. */
+    private boolean layoutRingsCollectable() {
+        return ringsAllowed() && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(levelManager);
     }
 
     public void reset(int cameraX) {
@@ -246,7 +268,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             var roster = nativeCompetitionRoster();
             nativeCompetitionStreaming.update(roster.camera(0).getX(), roster.camera(1).getX());
             refreshNativeCompetitionRingInterest();
-        } else placement.update(placementCameraCoordinate(cameraX));
+        } else placement.update(placementCameraCoordinate(cameraX - layoutShift()));
         if (nativeCompetitionStreamingActive()) {
             if (collectStageRingsInUpdate && !stageRingsUseObjectTouchCollection) {
                 // Native RunObjects reaches MainCharacter before Sidekick.
@@ -320,6 +342,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             attractedRingTargetY = player.getCentreY();
             attractedRingTargetCaptured = true;
         }
+        if (!layoutRingsCollectable()) return;
         var fieldMode = ringFieldMode();
         // loc_10C7E (sonic3k.asm:22054-22061) and
         // loc_138E4 (sonic3k.asm:26302-26309) skip Test_Ring_Collisions
@@ -611,7 +634,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
      */
     boolean collectPlacedRing(RingSpawn ring, AbstractPlayableSprite player, int frameCounter,
                               int firstSparkleFrame) {
-        if (!ringsAllowed() || ring == null || cannotCollectRings(player)) {
+        if (!layoutRingsCollectable() || ring == null || cannotCollectRings(player)) {
             return false;
         }
         if (player.getInvulnerableFrames() >= RING_INVULNERABLE_BLOCK_THRESHOLD) {
@@ -637,7 +660,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     private void collectPlacedRingAtIndex(int index, AbstractPlayableSprite player, int frameCounter) {
-        if (!ringsAllowed()) return;
+        if (!layoutRingsCollectable()) return;
         placement.markCollected(index);
         if (renderer != null && renderer.getSparkleFrameCount() > 0) {
             placement.setSparkleStartFrame(index, frameCounter);
@@ -646,12 +669,20 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     boolean awardDynamicStageRing(AbstractPlayableSprite player) {
-        if (!ringsAllowed()) return false;
+        if (!layoutRingsCollectable()) return false;
         awardStageRing(player);
         return true;
     }
 
     private void awardStageRing(AbstractPlayableSprite player) {
+        if (acquisitionDomain == com.openggf.game.mutators.RingAcquisitionDomain.FLIGHT_FUEL) {
+            // The hosted challenge consumes this balance as flight time. Refill it without
+            // triggering the ordinary ring thresholds, bonus life or extra-life music.
+            player.setRingCount(player.getRingCount() + 1);
+            playRingAcquisitionSound();
+            notifyNativeRingPickup(player);
+            return;
+        }
         if (!ringExtraLifeReplacesPickupSound) playRingAcquisitionSound();
         boolean awardedExtraLife;
         var roster = nativeCompetitionStreamingActive() ? nativeCompetitionRoster() : null;
@@ -859,7 +890,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         }
         try {
             int spin = stageRingFrame(frameCounter);
-            for (RingSpawn ring : dormant) renderer.drawFrameIndex(spin, ring.x(), ring.y());
+            for (RingSpawn ring : dormant) renderer.drawFrameIndex(spin, ring.x() + layoutShift(), ring.y());
         } finally {
             if (greyscale) {
                 graphics.flushPatternBatch();
@@ -885,9 +916,10 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
      */
     List<RingSpawn> dormantMarginRings(Camera camera) {
         if (camera == null || !com.openggf.camera.CameraPresentationAccess.hasMargin(camera)) return List.of();
-        int nativeLeft = camera.getX();
+        int shift = layoutShift();
+        int nativeLeft = camera.getX() - shift;
         int nativeRight = nativeLeft + camera.getWidth();
-        int viewLeft = com.openggf.camera.CameraPresentationAccess.leftWithShake(camera) - DORMANT_RING_MARGIN;
+        int viewLeft = com.openggf.camera.CameraPresentationAccess.leftWithShake(camera) - shift - DORMANT_RING_MARGIN;
         int viewRight = viewLeft + com.openggf.camera.CameraPresentationAccess.width(camera) + 2 * DORMANT_RING_MARGIN;
         int top = camera.getYWithShake() - DORMANT_RING_MARGIN;
         int span = camera.getHeight() + 2 * DORMANT_RING_MARGIN;
@@ -964,7 +996,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         int index = placement.getSpawnIndex(ring);
         if (index < 0) return;
         if (!placement.isCollected(index)) {
-            renderer.drawFrameIndex(stageRingFrame(frameCounter), ring.x(), drawY);
+            renderer.drawFrameIndex(stageRingFrame(frameCounter), ring.x() + layoutShift(), drawY);
             return;
         }
         int started = placement.getSparkleStartFrame(index);
@@ -972,7 +1004,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         int elapsed = Math.max(0, frameCounter - started);
         int offset = elapsed / renderer.getSparkleFrameDelay();
         if (offset < renderer.getSparkleFrameCount()) {
-            renderer.drawFrameIndex(renderer.getSparkleStartIndex() + offset, ring.x(), drawY);
+            renderer.drawFrameIndex(renderer.getSparkleStartIndex() + offset, ring.x() + layoutShift(), drawY);
         }
         // Rendering never clears placement state; its object/collection owner controls lifetime.
     }
@@ -2639,7 +2671,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 if (firstReservedSlot >= 0) {
                     LostRingObjectInstance owner = LostRingObjectInstance.pendingSpillOwner(objectId, x, y, toSpawn, 0);
                     owner.setTouchLayer(touchLayer);
-                    if (directAfterOwnerSpill) {
+                    if (directAfterOwnerSpill || levelManager != null
+                            && com.openggf.game.coop.CoopRoster.from(levelManager.getWorldSession()) != null) {
                         owner.captureNativeLossOwner(player);
                     }
                     objectManager.spawnLostRingObjectAtSlot(owner, firstReservedSlot);
@@ -2787,8 +2820,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             if (!deferRingCountClear && (nativeSlot < 0 || spawned > 0)) {
                 // S3K Obj_Bouncing_Ring clears Ring_count and Extra_life_flags in
                 // the owner init (sonic3k.asm:35657-35661).
-                LevelState levelState = nativeSlot >= 0 ? nativeRoster.levelState(nativeSlot)
-                        : levelManager != null ? levelManager.getLevelGamestate() : null;
+                LevelState levelState = nativeSlot >= 0 ? nativeRoster.levelState(nativeSlot) : player.currentLevelState();
                 if (levelState != null) {
                     levelState.resetRingsForLoss();
                 } else {

@@ -13,7 +13,6 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
-import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.objects.IczFreezerObjectInstance;
 import com.openggf.game.sonic3k.objects.IczSnowPileObjectInstance;
 import com.openggf.game.sonic3k.objects.S3kBossExplosionChild;
@@ -48,6 +47,8 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * Ice Cap Zone Act 2 end boss (object 0xBD).
@@ -102,6 +103,9 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private static final int DESCEND_TIME = 0xCF;
     private static final int SWING_WAIT_TIME = 0x3F;
     private static final int HORIZONTAL_TRAVEL_TIME = 0x17F;
+    // Hard crosses the same 192-pixel deck in 351 steps at $8C instead
+    // of 384 at $80. The return trip cancels the fractional remainder.
+    private static final int HARD_TRAVEL_TIME = 350;
     private static final int DEFEAT_RISE_TIME = 0x7F;
     private static final int DEFEAT_SHELL_RELEASE_WAIT = 0x3F;
     private static final int DEFEAT_CAPSULE_HANDOFF_WAIT = (2 * 60) - 1;
@@ -205,8 +209,10 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private static final int[][] DEFEAT_DEBRIS_OFFSETS = {
             {-0x14, 0x04}, {0x0C, 0x04}, {0, 0x1C}
     };
+    // loc_720F2 selects byte offsets $34, $38 and $3C in Obj_VelocityIndex
+    // (sonic3k.asm:151106-151117,179254-179267,179285-179287).
     private static final int[][] DEFEAT_DEBRIS_VELOCITIES = {
-            {-0x100, -0x100}, {0x100, -0x100}, {-0x200, -0x100}
+            {-0x200, -0x200}, {0x200, -0x200}, {0, -0x100}
     };
 
     private int routineTimer;
@@ -242,6 +248,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private boolean damagedTopSteamTimerJustArmed;
     private boolean damagedFinalPhase;
     private boolean damagedFinalPhasePending;
+    private boolean hard;
+    private boolean finalVent;
     private boolean defeatStarted;
     private boolean defeatShellReleased;
     private boolean defeatHandoffComplete;
@@ -274,8 +282,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
     private int robotnikShipXFixed;
     private int robotnikShipY;
     private int robotnikShipFrame;
-    private int robotnikHeadFrame;
-    private int robotnikHeadAnimTimer;
+    private final S3kBossPilot pilot = new S3kBossPilot();
     private boolean robotnikShipVisible;
     private boolean robotnikShipEscaping;
     private boolean robotnikShipFlyingRight;
@@ -292,7 +299,9 @@ public final class IczEndBossInstance extends AbstractBossInstance
         SET_SIDE_TOGGLE,
         START_HORIZONTAL_TRAVEL,
         EMIT_FROST_PUFF,
-        CLEAR_FROST_PUFF
+        CLEAR_FROST_PUFF,
+        VENT_NOZZLE_SIDE,
+        RESUME_SWING
     }
 
     private enum EffectAnchor {
@@ -379,8 +388,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
         robotnikShipXFixed = state.x << 8;
         robotnikShipY = state.y;
         robotnikShipFrame = ROBOTNIK_SHIP_FRAME;
-        robotnikHeadFrame = 0;
-        robotnikHeadAnimTimer = 0;
         robotnikShipVisible = false;
         robotnikShipEscaping = false;
         robotnikShipFlyingRight = false;
@@ -504,6 +511,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
 
     private void initializeArenaGate() {
         arenaGateInitialized = true;
+        hard = hardBosses(services());
+        if (hard) state.hitCount = 10;
         if (services().gameState() != null) {
             services().gameState().setCurrentBossId(Sonic3kObjectIds.ICZ_END_BOSS);
         }
@@ -568,11 +577,15 @@ public final class IczEndBossInstance extends AbstractBossInstance
     }
 
     private void updateSwingLoop(PlayableEntity player) {
+        if (waitCallback == WaitCallback.VENT_NOZZLE_SIDE || waitCallback == WaitCallback.RESUME_SWING) {
+            tickWait();
+            return;
+        }
         applySwingMotion();
         if (--swingTimer < 0) {
             state.xVel = -state.xVel;
             state.renderFlags ^= 1;
-            swingTimer = HORIZONTAL_TRAVEL_TIME;
+            swingTimer = hard ? HARD_TRAVEL_TIME : HORIZONTAL_TRAVEL_TIME;
         }
         moveWithVelocity();
         // loc_71C84 seeds $46. In loc_71CC6 only a Knuckles lead cycles the
@@ -618,13 +631,27 @@ public final class IczEndBossInstance extends AbstractBossInstance
             }
             case START_HORIZONTAL_TRAVEL -> {
                 routineTimer = SWING_WAIT_TIME;
-                state.xVel = -0x80;
-                swingTimer = HORIZONTAL_TRAVEL_TIME;
+                state.xVel = hard ? -0x8C : -0x80;
+                swingTimer = hard ? HARD_TRAVEL_TIME : HORIZONTAL_TRAVEL_TIME;
                 waitCallback = WaitCallback.EMIT_FROST_PUFF;
             }
             case EMIT_FROST_PUFF -> emitFrostPuff();
             case CLEAR_FROST_PUFF -> {
                 parentFlags &= ~PARENT_FLAG_FROST_PUFF;
+                routineTimer = hard && !damagedFinalPhase
+                        ? SWING_WAIT_TIME - ((frostPatternIndex & 1) == 0 ? 6 : 12)
+                        : SWING_WAIT_TIME;
+                waitCallback = WaitCallback.EMIT_FROST_PUFF;
+            }
+            case VENT_NOZZLE_SIDE -> {
+                // The platform has already detached at two hits. Emit from
+                // the craft itself on the side marked by the top steam.
+                services().playSfx(Sonic3kSfx.FROST_PUFF.id);
+                createFrostPuffsForSelector((state.renderFlags & 1) == 0 ? 4 : 0, EffectAnchor.PARENT);
+                routineTimer = 47;
+                waitCallback = WaitCallback.RESUME_SWING;
+            }
+            case RESUME_SWING -> {
                 routineTimer = SWING_WAIT_TIME;
                 waitCallback = WaitCallback.EMIT_FROST_PUFF;
             }
@@ -669,22 +696,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
         int[] childSlots = tryServices().objectManager().allocateChildSlotsAfter(
                 spawn, FOLDED_NATIVE_CHILD_SST_COUNT, getSlotIndex());
         structuralChildSlots = childSlots;
-        // The ship creates Obj_RobotnikHead after the three body slots.
-        // Its first dispatch falls through to sub_67B14 for a Knuckles lead,
-        // submitting one global job with no readiness wait (sonic3k.asm:
-        // 150684-150700,136114-136132).
-        if (childSlots.length > FOLDED_HEAD_CHILD_INDEX && childSlots[FOLDED_HEAD_CHILD_INDEX] >= 0
-                && PlayableArchetype.isKnuckles(services().playerQuery().mainPlayerOrNull())) {
-            try {
-                if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
-                        Sonic3kConstants.ART_KOSM_EGG_ROBO_HEAD_ADDR,
-                        Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP * 32)) {
-                    throw new IllegalStateException("ICZ EggRobo head module FIFO is full");
-                }
-            } catch (java.io.IOException failure) {
-                throw new java.io.UncheckedIOException("Unable to submit ICZ EggRobo head art", failure);
-            }
-        }
         structuralBottomChildSlot = childSlots.length > BOTTOM_STRUCTURAL_CHILD_RESERVED_INDEX
                 ? childSlots[BOTTOM_STRUCTURAL_CHILD_RESERVED_INDEX]
                 : -1;
@@ -776,10 +787,13 @@ public final class IczEndBossInstance extends AbstractBossInstance
                 continue;
             }
             child.updateShift();
-            int dx = flipped ? -child.baseDx : child.baseDx;
+            // Only the top mirrors with the parent. Compare the adjusted
+            // call at sonic3k.asm:150834-150835 with the two unadjusted
+            // platform calls at sonic3k.asm:150885,150949.
+            child.flipX = child == structuralChildren[0] && flipped;
+            int dx = child.flipX ? -child.baseDx : child.baseDx;
             child.x = state.x + dx;
             child.y = state.y + child.baseDy + child.localYOffset;
-            child.flipX = flipped;
         }
         // loc_71F92/loc_71EF6 arm the child shift on the flag-transition
         // dispatch, but only routine 4 (loc_71FDA/loc_71F10) changes $43 on
@@ -815,6 +829,15 @@ public final class IczEndBossInstance extends AbstractBossInstance
         damagedTopSteamEmissionCount++;
         createFrostPuffsForSelector(6, EffectAnchor.TOP_CHILD);
         damagedTopSteamTimer = DAMAGED_TOP_STEAM_REPEAT_TIME;
+        // Hard waits for the full damaged descent and an empty downward
+        // jet before marking a side. Hold low, leaving the other side open.
+        if (hard && state.hitCount == 1 && !finalVent && state.routine == ROUTINE_SWING
+                && state.xVel != 0 && waitCallback == WaitCallback.EMIT_FROST_PUFF && routineTimer < 24) {
+            finalVent = true;
+            services().playSfx(Sonic3kSfx.FROST_PUFF.id);
+            routineTimer = 23;
+            waitCallback = WaitCallback.VENT_NOZZLE_SIDE;
+        }
     }
 
     private void updateEffectChildren(PlayableEntity player) {
@@ -1241,15 +1264,22 @@ public final class IczEndBossInstance extends AbstractBossInstance
         }
     }
 
+    private boolean hasPilotSlot() {
+        return structuralChildSlots != null && structuralChildSlots.length > FOLDED_HEAD_CHILD_INDEX
+                && structuralChildSlots[FOLDED_HEAD_CHILD_INDEX] >= 0;
+    }
+
     private void updateRobotnikShip() {
         if (robotnikShipDeleted) {
             return;
         }
         robotnikShipVisible = arenaGateInitialized && !robotnikShipDeleted;
+        if (hasPilotSlot()) {
+            pilot.update(services(), state.invulnerable, state.defeated);
+        }
         if (robotnikShipEscaping) {
             updateRobotnikEscape();
             tickRobotnikExplosions();
-            robotnikHeadFrame = 3;
             return;
         }
         robotnikShipX = state.x;
@@ -1257,16 +1287,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
         robotnikShipY = state.y;
         robotnikShipFrame = ROBOTNIK_SHIP_FRAME;
         if (state.defeated) {
-            robotnikHeadFrame = 3;
             tickRobotnikExplosions();
-            return;
         }
-        if (state.invulnerable) {
-            robotnikHeadFrame = 2;
-            return;
-        }
-        robotnikHeadAnimTimer++;
-        robotnikHeadFrame = (robotnikHeadAnimTimer / 6) & 1;
     }
 
     private void updateHitFlash() {
@@ -1789,27 +1811,14 @@ public final class IczEndBossInstance extends AbstractBossInstance
         return Sonic3kSfx.EXPLODE.id;
     }
 
-    // loc_71C36 ObjDat3_72306 priority $280 (sonic3k.asm:150687-150688, 151344).
+    // loc_71C36 loads the boss attributes (sonic3k.asm:150686-150688).
+    // ObjDat3_72306 supplies high art priority and $280 (sonic3k.asm:151341-151345).
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x280);
-    // The ROM child SSTs are drawn inline from this owner, each in its own
-    // priority list (MultiBucketRenderable). ChildObjDat_7233E body children
-    // (151299-151306) come from CreateChild1_Normal (150631-150632), which
-    // copies the parent art word (176933): bit 15 set.
-    //  - top    loc_71E4A: word_72312 priority $200 (150782-150783, 151279)
-    //  - middle loc_71ECA: word_72318 priority $280 (150835-150836, 151282)
-    //  - bottom loc_71F7A: word_7231E priority $280 (150905-150906, 151285)
-    //  None rewrites priority; loc_849D8 (178121-178126) only hands them to
-    //  Obj_FlickerMove (178995-179010) once the parent is defeated.
-    // Frost puffs loc_72020 / ObjDat3_72324 (150967-150968): art
-    // make_art_tile(ArtTile_ICZEndBoss,1,1) (151289) bit 15 set, priority $80
-    // (151290); loc_7205E/loc_72092 (150985-151018) draw without rewriting it.
-    // Robotnik ship ChildObjDat_72336 (151295-151297, created 150625-150626):
-    // Obj_RobotnikShipInit ObjDat_RobotnikShip priority $280 (136411-136412,
-    // 136658), then Child_SyncDraw (136413) copies the parent's art bit 15
-    // (138846-138849): set. Obj_RobotnikHeadInit ObjDat_RobotnikHead $280
-    // (136048-136050, 136648) syncs bit 15 from the ship: set. The escape flame
-    // Obj_RobotnikShipFlame ObjDat3_RoboShipFlame $280 (136588-136589, 136661)
-    // inherits the ship art word through CreateChild1_Normal (176933): set.
+    // Draw the folded children in their own priority lists. Top, both
+    // platforms and frost use the four entries at sonic3k.asm:151346-151359.
+    // The head, ship and flame each use $280 (sonic3k.asm:136710-136714,136720-136727).
+    // CreateChild1_Normal copies the parent's art word (sonic3k.asm:177015-177024).
+    // Child_SyncDraw keeps bit 15 in sync (sonic3k.asm:138906-138916).
     private static final int TOP_CHILD_BUCKET = RenderPriority.fromS3kWord(0x200);
     private static final int MIDDLE_CHILD_BUCKET = RenderPriority.fromS3kWord(0x280);
     private static final int BOTTOM_CHILD_BUCKET = RenderPriority.fromS3kWord(0x280);
@@ -1927,7 +1936,9 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (bucket == ROBOTNIK_SHIP_BUCKET) {
             renderRobotnikShip();
         }
-        if (bucket == PRIORITY_BUCKET) {
+        // loc_71D80 installs the non-drawing Obj_Wait for the capsule.
+        // The ship and fragments have their own lifetimes (sonic3k.asm:150788-150796,178040-178048).
+        if (bucket == PRIORITY_BUCKET && !defeatShellReleased) {
             boolean flipped = (state.renderFlags & 1) != 0;
             renderer.drawFrameIndexWithPaletteBase(mappingFrame, state.x, state.y, flipped, false,
                     BODY_PALETTE_BASE);
@@ -1966,6 +1977,9 @@ public final class IczEndBossInstance extends AbstractBossInstance
             return;
         }
         StructuralChildElement child = structuralChildren[index];
+        if (!S3kBossFlickerMove.isVisible(child.flickerCounter)) {
+            return;
+        }
         renderer.drawFrameIndexWithPaletteBase(child.frame, child.x, child.y, child.flipX, false,
                 BODY_PALETTE_BASE);
     }
@@ -1992,8 +2006,13 @@ public final class IczEndBossInstance extends AbstractBossInstance
             shipRenderer.drawFrameIndex(ROBOTNIK_SHIP_FLAME_FRAME, robotnikShipX + flameDx, robotnikShipY,
                     flipped, false, ROBOTNIK_SHIP_PALETTE_LINE);
         }
-        shipRenderer.drawFrameIndex(robotnikHeadFrame, robotnikShipX, robotnikShipY + ROBOTNIK_HEAD_Y_OFFSET,
-                flipped, false, ROBOTNIK_SHIP_PALETTE_LINE);
+        if (hasPilotSlot()) {
+            var head = getRenderer(pilot.artKey());
+            if (head != null && head.isReady()) {
+                head.drawFrameIndex(pilot.frame(), robotnikShipX, robotnikShipY + ROBOTNIK_HEAD_Y_OFFSET,
+                        flipped, false, ROBOTNIK_SHIP_PALETTE_LINE);
+            }
+        }
         shipRenderer.drawFrameIndex(robotnikShipFrame, robotnikShipX, robotnikShipY, flipped, false,
                 ROBOTNIK_SHIP_PALETTE_LINE);
     }
@@ -2087,7 +2106,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
 
         private int frame;
         private boolean flipX;
-        private boolean visible = true;
+        private int flickerCounter;
 
         private IczEndBossDefeatDebrisChild(ObjectSpawn spawn) {
             this(spawn.x(), spawn.y(), 0, 0, 0, false);
@@ -2101,9 +2120,20 @@ public final class IczEndBossInstance extends AbstractBossInstance
         }
 
         @Override
-        public void update(int vIntRunCount, PlayableEntity player) {
-            visible = !visible;
-            super.update(vIntRunCount, player);
+        protected boolean usesDeferredRangeRetirement() {
+            // loc_720F2 returns after setup. Obj_FlickerMove takes over on
+            // the next dispatch and defers deletion (sonic3k.asm:179086-179100).
+            return true;
+        }
+
+        @Override
+        protected void beforeDebrisMotion() {
+            flickerCounter++;
+        }
+
+        @Override
+        public boolean isPersistent() {
+            return true;
         }
 
         // loc_720F2 word_72330 priority $180 (sonic3k.asm:151361); CreateChild1_Normal copied the
@@ -2117,7 +2147,8 @@ public final class IczEndBossInstance extends AbstractBossInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (!visible) {
+            if (isDestroyed() || isPendingRangeRetirement() || flickerCounter == 0
+                    || !S3kBossFlickerMove.isVisible(flickerCounter)) {
                 return;
             }
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.ICZ_END_BOSS);
@@ -2139,6 +2170,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
         private int y;
         private boolean flipX;
         private boolean detached;
+        private int flickerCounter;
         private int xFixed;
         private int yFixed;
         private int xVel;
@@ -2176,6 +2208,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
         }
 
         private void updateDetached() {
+            flickerCounter++;
             xFixed += xVel << 8;
             yFixed += yVel << 8;
             x = xFixed >> 16;

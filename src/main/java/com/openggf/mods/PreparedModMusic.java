@@ -24,6 +24,12 @@ public final class PreparedModMusic implements AutoCloseable {
     private PreparedAudioSession session;
     private Map<TrackKey, Integer> trackIndices;
     private Map<SfxKey, Integer> sfxIndices;
+    private record EffectSlot(String game, String campaign, int act, String cue) { }
+    private Map<EffectSlot, SfxKey> effects;
+    public record EffectConflict(String game, String cue, List<SfxKey> sources) {
+        public EffectConflict { sources = List.copyOf(sources); }
+    }
+    private List<EffectConflict> effectConflicts;
     private Map<String, Map<Integer, TrackKey>> overrides;
     private record OwnZones(String game, String owner) {}
     /** Overrides that apply only while a zone of their owner is played. */
@@ -40,12 +46,15 @@ public final class PreparedModMusic implements AutoCloseable {
                              Map<String, Map<Integer, TrackKey>> overrides,
                              Map<OwnZones, Map<Integer, TrackKey>> ownZoneOverrides,
                              Map<CharacterSong, TrackKey> characterSongs,
+                             Map<EffectSlot, SfxKey> effects, List<EffectConflict> effectConflicts,
                              List<OverrideTarget> overrideReport,
                              boolean permanentEmpty) {
         this.outputRate = outputRate;
         this.session = session;
         this.trackIndices = trackIndices;
         this.sfxIndices = sfxIndices;
+        this.effects = Map.copyOf(effects);
+        this.effectConflicts = List.copyOf(effectConflicts);
         this.overrides = overrides;
         this.ownZoneOverrides = ownZoneOverrides;
         this.characterSongs = Map.copyOf(characterSongs);
@@ -54,7 +63,7 @@ public final class PreparedModMusic implements AutoCloseable {
     }
 
     static PreparedModMusic permanentEmpty() {
-        return new PreparedModMusic(0, null, Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of(), true);
+        return new PreparedModMusic(0, null, Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of(), List.of(), true);
     }
 
     /**
@@ -160,10 +169,28 @@ public final class PreparedModMusic implements AutoCloseable {
             LinkedHashMap<String, LinkedHashMap<Integer, TrackKey>> mutableOverrides = new LinkedHashMap<>();
             LinkedHashMap<OwnZones, Map<Integer, TrackKey>> mutableOwnZones = new LinkedHashMap<>();
             Map<String, List<TrackKey>> successfulSources = new java.util.TreeMap<>();
+            Map<EffectSlot, SfxKey> effects = new LinkedHashMap<>();
+            Map<EffectSlot, List<SfxKey>> competing = new LinkedHashMap<>();
             for (String game : StockGameCatalog.stockCodes()) mutableOverrides.put(game, new LinkedHashMap<>());
             for (ModDescriptor descriptor : descriptors) {
                 String owner = descriptor.manifest().id();
                 if (session.failedOwners().contains(owner)) continue;
+                var manifest = descriptor.manifest();
+                if (exposedOwner == null) {
+                    for (var binding : manifest.sfxOverrides().entrySet()) {
+                        var clip = new SfxKey(owner, binding.getValue());
+                        if (!localSfxIndices.containsKey(clip)) {
+                            throw new IllegalArgumentException("Override effect was not prepared: " + clip);
+                        }
+                        var target = binding.getKey();
+                        var slot = new EffectSlot(manifest.baseGame(), manifest.overridesOnlyItsOwnZones() ? owner : null,
+                                target.act(), target.cue());
+                        var previous = effects.put(slot, clip);
+                        if (previous != null) {
+                            competing.computeIfAbsent(slot, ignored -> new ArrayList<>(List.of(previous))).add(clip);
+                        }
+                    }
+                }
                 Map<Integer, String> declared = descriptor.manifest().audioOverrides();
                 if (declared.isEmpty()) continue;
                 if (descriptor.manifest().type() != ModType.PATCH) {
@@ -217,8 +244,31 @@ public final class PreparedModMusic implements AutoCloseable {
             return new PreparedModMusic(outputRate, session, frozenIndices,
                     immutableLinkedMap(localSfxIndices),
                     immutableLinkedMap(frozenOverrides), immutableLinkedMap(mutableOwnZones),
-                    characterSongs, report, false);
+                    characterSongs, effects, competing.entrySet().stream()
+                            .map(e -> new EffectConflict(e.getKey().game(), e.getKey().cue(), e.getValue()))
+                            .sorted(Comparator.comparing(EffectConflict::game).thenComparing(EffectConflict::cue))
+                            .toList(), report, false);
         }
+    }
+
+    public synchronized List<EffectConflict> effectConflicts() {
+        requireOpen();
+        return effectConflicts;
+    }
+
+    public synchronized boolean hasEffectOverrides() {
+        requireOpen();
+        return !effects.isEmpty();
+    }
+
+    /** An act's own choice takes precedence over replacements from other installed packs. */
+    public synchronized SfxKey effectOverride(String game, String campaign, int act, String cue) {
+        requireOpen();
+        if (campaign != null) {
+            var own = effects.get(new EffectSlot(game, campaign, act, cue));
+            if (own != null) return own;
+        }
+        return effects.get(new EffectSlot(game, null, 0, cue));
     }
 
     public synchronized int outputRate() {
@@ -311,6 +361,8 @@ public final class PreparedModMusic implements AutoCloseable {
         closed = true;
         trackIndices = Map.of();
         sfxIndices = Map.of();
+        effects = Map.of();
+        effectConflicts = List.of();
         overrides = Map.of();
         ownZoneOverrides = Map.of();
         characterSongs = Map.of();

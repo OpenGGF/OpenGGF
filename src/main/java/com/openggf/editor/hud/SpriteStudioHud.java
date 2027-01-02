@@ -113,6 +113,7 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
     Question question;
     /** The game's own picture is on show for as long as this holds. */
     private Predicate<InputHandler> showing;
+    private CreationDefinition comparison;
 
     SpriteStudioHud(SpriteStudioWorkspace workspace) { this.workspace = workspace; }
 
@@ -125,7 +126,7 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
     /** Another screen read the pads meanwhile; buttons still held belong to it. */
     void reactivated() { pad.resync(); letGo(); }
 
-    private void letGo() { held = Held.NONE; showing = null; }
+    private void letGo() { held = Held.NONE; showing = null; comparison = null; }
 
     void finishPendingEdits() {
         var session = workspace.session();
@@ -171,10 +172,18 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
     Strip strip(CreationDefinition creation) { return !ui.drawing() ? null : pictures.sprite(session(), creation); }
 
     /** Whether the game's own picture is on show instead of the creator's. */
-    boolean original() { return showing != null && look() != null; }
+    boolean original() { return showing != null && (look() != null || session().linkedFrame()); }
+
+    private CreationDefinition originalPicture() {
+        if (comparison == null) {
+            comparison = look() == null ? session().restoredPoses(true) : look().original(session().creation().id());
+        }
+        return comparison;
+    }
+
     /** The open set of poses as the game draws it. */
     Strip originalStrip() {
-        var original = look().original(session().creation().id());
+        var original = originalPicture();
         return !ui.drawing() ? null : pictures.strip("original", original, session().colors(original.palette()));
     }
 
@@ -502,6 +511,20 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
         session().change(look().inLevelColors(session().library()));
     }
 
+    void startFromGame(com.openggf.game.internal.GamePoseSource.Sheet sheet) {
+        try {
+            if (session().startFromGame(sheet.title(), workspace.gamePoses(), sheet.id()) == null) return;
+            MenuFeedback.emit(MenuFeedback.Cue.START);
+            tab = Tab.DRAW;
+            session().tool(Tool.PENCIL);
+            open(Page.STUDIO);
+            say(UiMessages.text("editor.pose.started"));
+        } catch (IOException failure) {
+            say(com.openggf.editor.share.ShareUserMessages.toUserMessage(failure));
+            MenuFeedback.emit(MenuFeedback.Cue.ERROR);
+        }
+    }
+
     void start(CreationDefinition starter) {
         if (SpriteStudioStarters.create(session(), starter) == null) return;
         MenuFeedback.emit(MenuFeedback.Cue.START);
@@ -585,7 +608,15 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
         sharedFile = null;
         try {
             if (SpriteStudioFiles.isSprite(file)) {
-                sharedFile = SpriteFile.read(file);
+                var incoming = SpriteFile.read(file);
+                try {
+                    sharedFile = new SpriteFile(incoming.author(), incoming.description(),
+                            workspace.gamePoses().bind(incoming.library()));
+                } catch (IOException missing) {
+                    say(com.openggf.editor.share.ShareUserMessages.toUserMessage(missing));
+                    MenuFeedback.emit(MenuFeedback.Cue.ERROR);
+                    return;
+                }
                 // Sprites join the project's own, whatever is open.
                 if (look() != null) { finishPendingEdits(); workspace.openSprites(); page = Page.GALLERY; }
             }
@@ -614,6 +645,11 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
     }
 
     void save(SpriteStudioFiles.Kind kind) {
+        if (kind != SpriteStudioFiles.Kind.SPRITE && session().creation().usesGameArt()) {
+            say(UiMessages.text("editor.pose.share"));
+            MenuFeedback.emit(MenuFeedback.Cue.ERROR);
+            return;
+        }
         String title = switch (kind) {
             case PICTURE -> UiMessages.text("editor.sprite_studio.command.save_picture");
             case SHEET -> UiMessages.text("editor.sprite_studio.command.save_sheet");
@@ -645,7 +681,7 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
         else if (session != null && session.creation() == null && !starting(sheet(page) ? under : page)) { page = Page.NEW; focusPage(); }
         device(input);
         if (showing != null) {
-            if (!showing.test(input)) showing = null;
+            if (!showing.test(input)) letGo();
             return true;
         }
         if (page == Page.LOOKS) {
@@ -869,7 +905,7 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
         if (session != null && shortcuts(input)) return;
         if (page == Page.STUDIO) {
             int show = commands.key(GLFW_KEY_A);
-            if (look() != null && MenuInput.textKeyPressed(input, show) && !input.isAnyModifierDown()) { showing = held -> held.isKeyDown(show); return; }
+            if ((look() != null || session.linkedFrame()) && MenuInput.textKeyPressed(input, show) && !input.isAnyModifierDown()) { showing = held -> held.isKeyDown(show); return; }
             if (pad.pressed(MENU)) { open(Page.MENU); return; }
             if (pad.pressed(LT)) run("frame.previous");
             if (pad.pressed(RT)) run("frame.next");
@@ -1066,7 +1102,7 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
             if (page != Page.IMPORT) pictures.forget("import:");
             if (!original()) pictures.forget("original");
             if (ground() != null) pictures.refresh(ground());
-            else if (session.creation() != null) pictures.refresh(session, original() ? look().original(session.creation().id()) : session.creation());
+            else if (session.creation() != null) pictures.refresh(session, original() ? originalPicture() : session.creation());
         }
         build(canvas);
         toast(canvas);

@@ -2,6 +2,8 @@ package com.openggf.game.sonic3k;
 
 import com.openggf.game.GameStateManager;
 import com.openggf.game.LevelState;
+import com.openggf.game.mutators.LevelMutatorPolicyAccess;
+import com.openggf.game.mutators.RingAcquisitionDomain;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.level.objects.ObjectServices;
@@ -16,12 +18,18 @@ public final class Sonic3kRingAwardService {
     private Sonic3kRingAwardService() { }
 
     public static void giveOne(ObjectServices services, AbstractPlayableSprite collector) {
-        if (!com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(services)) return;
+        var domain = LevelMutatorPolicyAccess.domain(services);
+        if (!LevelMutatorPolicyAccess.ringsAllowed(services.worldSession(), domain)) return;
         LevelState level = services.levelGamestate();
         int current = level != null ? level.getRings() : collector.getRingCount();
         int next = Math.min(MAX_RINGS, current + 1);
-        if (level != null) {
+        var coop = com.openggf.game.coop.CoopRoster.from(services.worldSession());
+        if (coop != null && level != null) {
+            collector.setRingCount(collector.getRingCount() + next - current);
+        } else if (level != null) {
             level.setRings(next);
+        } else if (domain == RingAcquisitionDomain.FLIGHT_FUEL) {
+            collector.setRingCount(next);
         } else if (next != current) {
             collector.addRings(1);
         }
@@ -29,7 +37,7 @@ public final class Sonic3kRingAwardService {
         int thresholdFlag = next == 100 ? EXTRA_LIFE_100_FLAG
                 : next == 200 ? EXTRA_LIFE_200_FLAG : 0;
         int awardedFlags = level != null ? level.getRingExtraLifeFlags() : 0;
-        if (thresholdFlag != 0 && (awardedFlags & thresholdFlag) == 0) {
+        if (domain != RingAcquisitionDomain.FLIGHT_FUEL && thresholdFlag != 0 && (awardedFlags & thresholdFlag) == 0) {
             if (level != null) {
                 level.setRingExtraLifeFlags(awardedFlags | thresholdFlag);
             }

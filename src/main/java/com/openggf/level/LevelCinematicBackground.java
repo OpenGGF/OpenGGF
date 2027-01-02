@@ -17,7 +17,7 @@ final class LevelCinematicBackground {
         }
         int x = scroll.registers().backgroundX();
         var mode = scroll.tilemapMode();
-        boolean fullWidth = LevelManager.applyBackgroundTilemapWindowSelection(tiles, x, mode,
+        boolean fullWidth = BackgroundTilemapWindow.select(tiles, x, mode,
                 parameters.fullWidthWindow(), parameters.persistentPlane(), parameters.wraps(),
                 scroll.registers().backgroundPeriod(), level.cachedBgContiguousWidthPx, parameters.loopBandY());
         // All policy and descriptor callbacks are frozen; the ordinary layout reader only

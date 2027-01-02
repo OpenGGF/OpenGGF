@@ -9,6 +9,31 @@ import com.openggf.sprites.playable.PlayableMutatorPolicySource;
 public final class SpriteManagerInternalAccess {
     private SpriteManagerInternalAccess() { }
 
+    public static void bindCoop(SpriteManager manager, com.openggf.game.coop.CoopRoster roster) {
+        manager.coop = roster;
+    }
+
+    public static com.openggf.game.coop.CoopRoster coop(SpriteManager manager) {
+        return manager.coop;
+    }
+
+    /** A scripted carrier can borrow a CPU sidekick, never a human seat. */
+    public static boolean isCoopPlayer(SpriteManager manager, AbstractPlayableSprite player) {
+        return manager.coop != null && manager.coop.slotOf(player) >= 0;
+    }
+
+    public static com.openggf.control.CoopInputFrame coopInput(SpriteManager manager) {
+        return manager.coopInput();
+    }
+
+    public static com.openggf.control.CoopInputFrame previousCoopInput(SpriteManager manager) {
+        return manager.previousCoopInput();
+    }
+
+    public static void publishCoopInput(SpriteManager manager) {
+        manager.publishCoopInput();
+    }
+
     /** A single slot of the native locked title pass, before its art is submitted. */
     public static void runInitialTitlePlayer(SpriteManager manager, AbstractPlayableSprite player) {
         requireEngineCaller();
@@ -241,6 +266,15 @@ public final class SpriteManagerInternalAccess {
         manager.teamRoles().commit(oldLeader, newLeader, manager.builtInMainBody());
     }
 
+    /** Keep co-op controllers and the configured story team attached to their own bodies. */
+    public static void commitPartyLeader(SpriteManager manager, AbstractPlayableSprite next) {
+        requireEngineCaller();
+        if (manager.coop == null || manager.coop.slotOf(next) != manager.coop.pilot()) {
+            throw new IllegalArgumentException("Expected the remaining co-op pilot");
+        }
+        manager.teamRoles().commitHuman(next, manager.coop.members().getFirst());
+    }
+
     /** Buffered switch request (direction -1/0/+1 and frames left), rewind-captured with the roles. */
     public static int pendingSwitchDirection(SpriteManager manager) {
         return manager.teamRoles().pendingDirection();
@@ -274,10 +308,23 @@ public final class SpriteManagerInternalAccess {
         manager.setPlayableDrawHook(hook);
     }
 
-    /** Heroes mode: installs the session's answer to whether its team may switch leaders. */
-    public static void setTeamSwitchSource(SpriteManager manager, java.util.function.BooleanSupplier source) {
+    /** Heroes mode: installs the session's answers to {@link #teamSwitchEnabled} and {@link #leaderCanSwitch}. */
+    public static void setTeamSwitchSource(SpriteManager manager, java.util.function.BooleanSupplier enabled,
+            java.util.function.BooleanSupplier active) {
         requireEngineCaller();
-        manager.setTeamSwitchSource(source);
+        manager.setTeamSwitchSource(enabled, active);
+    }
+
+    /**
+     * Who receives an item that {@code breaker} earned earlier, such as a monitor's contents. In
+     * Heroes mode items belong to the leader role: a breaker that has since become a CPU follower
+     * passes them to the current leader. Otherwise, and for a human Player 2, it is the breaker.
+     */
+    public static com.openggf.game.PlayableEntity itemRecipient(SpriteManager manager,
+            com.openggf.game.PlayableEntity breaker) {
+        if (breaker == null || !breaker.isCpuControlled() || !teamSwitchEnabled(manager)) return breaker;
+        var leader = manager.getMainPlayable();
+        return leader != null ? leader : breaker;
     }
 
     /**
@@ -286,5 +333,10 @@ public final class SpriteManagerInternalAccess {
      */
     public static boolean teamSwitchEnabled(SpriteManager manager) {
         return manager != null && manager.teamSwitchEnabled();
+    }
+
+    /** Whether the leader can switch now: the setting, the run, the moment and the team all allow it. */
+    public static boolean leaderCanSwitch(SpriteManager manager) {
+        return manager != null && manager.leaderCanSwitch();
     }
 }

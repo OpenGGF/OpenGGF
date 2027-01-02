@@ -59,7 +59,7 @@ final class CnzEndBossMagnetChild extends AbstractObjectInstance
         return restored;
     }
 
-    void beginDrop() {
+    void beginDrop(boolean vertical) {
         centreX = boss.getCentreX();
         centreY = boss.getCentreY() + 0x14;
         xSubpixel = 0;
@@ -68,6 +68,7 @@ final class CnzEndBossMagnetChild extends AbstractObjectInstance
         PlayableEntity target = nearest.player();
         xVelocity = target != null && (short) (target.getCentreX() - centreX) > 0
                 ? 0x100 : -0x100;
+        if (vertical) xVelocity = 0;
         dropping = true;
         dropJustStarted = true;
         landed = false;
@@ -113,7 +114,7 @@ final class CnzEndBossMagnetChild extends AbstractObjectInstance
         }
         if (!dropping) {
             centreX = boss.getCentreX();
-            centreY = boss.getCentreY() + 0x14;
+            centreY = boss.getCentreY() + 0x14 + boss.falseDropOffset();
         } else if (dropJustStarted) {
             // loc_6E87E installs the falling routine and returns; MoveSprite
             // starts when routine 4 is dispatched on the next object pass.
@@ -209,7 +210,7 @@ final class CnzEndBossMagnetChild extends AbstractObjectInstance
     }
 
     @Override public int getCollisionFlags() {
-        return collisionEnabled && !boss.defeatStarted() ? 0x8B : 0;
+        return collisionEnabled && !boss.defeatStarted() && boss.falseDropOffset() == 0 ? 0x8B : 0;
     }
     @Override public int getCollisionProperty() { return 0; }
     @Override public TouchRegion[] getMultiTouchRegions() {

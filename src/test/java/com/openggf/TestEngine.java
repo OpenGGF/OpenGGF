@@ -9,6 +9,10 @@ import com.openggf.game.GameMode;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.MasterTitleScreen;
+import com.openggf.game.patch.ControllerConflict;
+import com.openggf.game.patch.PatchOwner;
+import com.openggf.game.patch.ResolutionResult;
+import com.openggf.mods.code.ModRuntime;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.audio.AudioManager;
@@ -113,6 +117,25 @@ import static org.mockito.Mockito.clearInvocations;
 class TestEngine {
     @TempDir
     Path tempDir;
+
+    @Test
+    void failedCoopLaunchDoesNotPersistTheSelectedGame() throws Exception {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        config.setConfigValue(SonicConfiguration.DEFAULT_ROM, "s2");
+        var engine = newTestEngine(config, mock(GraphicsManager.class));
+        var hub = mock(MasterTitleScreen.class);
+        setPrivateField(engine, "masterTitleScreen", hub);
+        when(hub.selectedCoop()).thenReturn(mock(com.openggf.game.coop.CoopSession.class));
+        var failure = new IllegalStateException("Hub failed to retire");
+        org.mockito.Mockito.doThrow(failure).when(hub).cleanup();
+        assertEquals(failure, org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> engine.exitMasterTitleScreen("s1")));
+        assertEquals("s2", config.getString(SonicConfiguration.DEFAULT_ROM));
+        config.setConfigValue(SonicConfiguration.AUDIO_MUSIC_VOLUME, 12);
+        config.saveConfig();
+        assertEquals("s2", SonicConfigurationService.createStandalone(tempDir).getString(SonicConfiguration.DEFAULT_ROM));
+    }
+
 
     @Test
     void screenshotRequestIsConsumedWhileTheViewportIsEmpty() throws Exception {
@@ -1138,6 +1161,27 @@ class TestEngine {
             order.verify(harness.graphics).runPendingRenderThreadTasks();
             order.verify(harness.levelManager).loadZoneAndActForFreshRuntime(0, 0);
             order.verifyNoMoreInteractions();
+        }
+    }
+
+    @Test
+    void controllerConflictReturnsToTheMenuWithoutDisablingEitherMod() throws Exception {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        config.setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
+        var engine = newTestEngine(config, mock(GraphicsManager.class));
+        var runtime = (ModRuntime) getPrivateField(engine, "modRuntime");
+        var mods = spy(ModSubsystem.current());
+        doNothing().when(mods).recordOwnerFailures(any(), any(), any());
+        var abort = new ResolutionResult.LaunchAborted(new PatchOwner.Mod("mode"), "mode:services",
+                new ControllerConflict("scene", "mode"));
+        try (var process = mockStatic(ModSubsystem.class, CALLS_REAL_METHODS)) {
+            process.when(ModSubsystem::current).thenReturn(mods);
+            assertNull(invokePrivateMethod(engine, "consumePatchResolution",
+                    new Class<?>[]{ResolutionResult.class, boolean.class}, abort, false));
+            assertEquals(GameMode.MASTER_TITLE_SCREEN, engine.getCurrentGameMode());
+            assertEquals("scene · mode", getPrivateField(engine.getMasterTitleScreen(), "launchErrorDetail"));
+            assertTrue(runtime.runtimeDisabledOwners().isEmpty());
+            verify(mods, never()).recordOwnerFailures(any(), any(), any());
         }
     }
 

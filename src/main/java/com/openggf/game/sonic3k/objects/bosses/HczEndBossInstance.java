@@ -4,6 +4,7 @@ import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.CharacterKey;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
@@ -35,6 +36,8 @@ import com.openggf.sprites.playable.ObjectControlState;
 
 import java.util.List;
 import java.util.logging.Logger;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * Hydrocity Zone Act 2 end boss (object 0x9A).
@@ -183,7 +186,8 @@ public class HczEndBossInstance extends AbstractBossInstance
         ST_RISE_COMPLETE,
         BEGIN_ATTACK_PHASE,
         ATTACK_PASS_COMPLETE,
-        BEGIN_FLEE_SEQUENCE
+        BEGIN_FLEE_SEQUENCE,
+        START_FINAL_COLUMN
     }
 
     // =========================================================================
@@ -191,6 +195,9 @@ public class HczEndBossInstance extends AbstractBossInstance
     // =========================================================================
 
     private boolean counterCadence;
+    private boolean hard;
+    private boolean finalColumnPending;
+    private int columnShiftVelocity;
 
     public HczEndBossInstance(ObjectSpawn spawn) {
         this(spawn, false);
@@ -211,6 +218,8 @@ public class HczEndBossInstance extends AbstractBossInstance
         // reinjection must preserve those encounter targets and gate progress.
         if (services != null && targetLockXRight == 0) {
             boolean isKnuckles = (getPlayerCharacter() == PlayerCharacter.KNUCKLES);
+            hard = hardBosses(services);
+            if (hard) state.hitCount = isKnuckles ? 9 : 10;
             targetLockYTop = isKnuckles ? KN_LOCK_Y_TOP : ST_LOCK_Y_TOP;
             targetLockYBottom = isKnuckles ? KN_LOCK_Y_BOTTOM : ST_LOCK_Y_BOTTOM;
             targetLockXLeft = isKnuckles ? KN_LOCK_X_LEFT : ST_LOCK_X_LEFT;
@@ -254,6 +263,7 @@ public class HczEndBossInstance extends AbstractBossInstance
     @Override
     protected void onHitTaken(int remainingHits) {
         customFlashDirty = true;
+        finalColumnPending = hard && remainingHits == 1;
     }
 
     @Override
@@ -305,15 +315,20 @@ public class HczEndBossInstance extends AbstractBossInstance
 
     @Override
     public boolean usesCustomOutOfRangeCheck() {
-        // Obj_HCZEndBoss calls Check_CameraInRange only while its entry-point
-        // routine is still the initializer. An early ObjPosLoad must therefore
-        // use Delete_Sprite_If_Not_In_Range's fixed native window instead of
-        // lingering in a low SST slot until the widened engine camera arrives.
-        return state.routine == ROUTINE_INIT;
+        // Delete_Sprite_If_Not_In_Range (sonic3k.asm:37341-37347) checks
+        // the initializer against the placement window. A wide approach
+        // must keep the ship until the native camera reaches its gate.
+        return state.routine == ROUTINE_INIT
+                && (tryServices() == null || !LevelFrameRuntimeAccess.usesWideEventWindow(services().camera()));
     }
 
     @Override
     public boolean isCustomOutOfRange(int cameraX) {
+        // Hosted starts can already have advanced the placement cursor past the room.
+        // Keep the visible machine until its own camera gate reallocates its slot.
+        if (tryServices() != null && com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(services().levelManager())) {
+            return !isInRangeAt(getX());
+        }
         int bossRounded = getX() & 0xFF80;
         int cameraBack = (cameraX - 0x80) & 0xFF80;
         return ((bossRounded - cameraBack) & 0xFFFF) > 0x280;
@@ -436,7 +451,16 @@ public class HczEndBossInstance extends AbstractBossInstance
         // Fade out current music
         services().fadeOutMusic();
 
-        // Load boss palette to palette line 1
+        // HCZEndBoss_CheckCameraRange clears Normal_palette+$1E on both routes
+        // before loading the ship colours (sonic3k.asm:140850-140864).
+        // Keep it here so later hit flashes only reload line 1.
+        S3kPaletteWriteSupport.applyContiguousPatch(
+                services().paletteOwnershipRegistryOrNull(),
+                services().currentLevel(),
+                services().graphicsManager(),
+                S3kPaletteOwners.HCZ_END_BOSS,
+                S3kPaletteOwners.PRIORITY_OBJECT_OVERRIDE,
+                0, 15, new byte[] {0, 0});
         loadBossPalette();
 
         // Begin camera lock — Y first, then X
@@ -555,7 +579,7 @@ public class HczEndBossInstance extends AbstractBossInstance
         state.yVel = SWING_AMPLITUDE;
         swingDown = false;
         directionCounter = 0x9F; // initial direction counter (ROM: loc_6AF80)
-        setWait(0x3F, WaitCallback.PRE_ATTACK_WAIT_COMPLETE);
+        setWait(hard ? 0x35 : 0x3F, WaitCallback.PRE_ATTACK_WAIT_COMPLETE);
     }
 
     /**
@@ -564,6 +588,21 @@ public class HczEndBossInstance extends AbstractBossInstance
      * Knuckles: skip straight to pre-attack wait.
      */
     private void onPreAttackWaitComplete() {
+        if (finalColumnPending && !state.defeated) {
+            // A harmless splash precedes the real fan command. Knuckles sees
+            // the housing slide toward the ledge before the lift spins up.
+            finalColumnPending = false;
+            boolean knuckles = targetLockXLeft == KN_LOCK_X_LEFT;
+            int direction = facingRight ? -1 : 1;
+            int splashX = state.x + (knuckles ? 0 : direction * 56);
+            spawnChild(() -> new HczEndBossBladeSplash(this, splashX));
+            services().playSfx(Sonic3kSfx.SPLASH.id);
+            state.routine = ROUTINE_HOVER_WAIT;
+            columnShiftVelocity = knuckles ? direction * 0x100 : 0;
+            state.xVel = columnShiftVelocity;
+            setWait(23, WaitCallback.START_FINAL_COLUMN);
+            return;
+        }
         propellerActive = true;
 
         if (getPlayerCharacter() != PlayerCharacter.KNUCKLES) {
@@ -608,13 +647,23 @@ public class HczEndBossInstance extends AbstractBossInstance
      * after the first reversal in updateAttackPatrol().
      */
     private void beginAttackPhase() {
+        if (columnShiftVelocity != 0) {
+            // The full lift has finished. Slide back before the next patrol
+            // so a missed final hit never accumulates drift toward a wall.
+            propellerActive = false;
+            state.xVel = -columnShiftVelocity;
+            columnShiftVelocity = 0;
+            setWait(23, WaitCallback.BEGIN_ATTACK_PHASE);
+            return;
+        }
         state.routine = ROUTINE_ATTACK;
         propellerActive = false;
-        state.xVel = savedPatrolVel;
+        boolean knuckles = targetLockXLeft == KN_LOCK_X_LEFT;
+        state.xVel = hard ? Integer.signum(savedPatrolVel) * (knuckles ? 0x10D : 0x11A) : savedPatrolVel;
         facingRight = (state.xVel > 0);
-        directionCounter = 0x9F;
+        directionCounter = halfPassTicks() - 1;
         attackPassCounter = 8;
-        setWait(0xBF, WaitCallback.ATTACK_PASS_COMPLETE);
+        setWait(bladeInterval() * 2 - 1, WaitCallback.ATTACK_PASS_COMPLETE);
         // Re-init swing
         state.yVel = SWING_AMPLITUDE;
         swingDown = false;
@@ -642,8 +691,18 @@ public class HczEndBossInstance extends AbstractBossInstance
         if (directionCounter < 0) {
             state.xVel = -state.xVel;
             facingRight = !facingRight;
-            directionCounter = 0x13F;
+            directionCounter = halfPassTicks() * 2 - 1;
         }
+    }
+
+    // Ten blade intervals span six half-passes. Keep their ratio exact:
+    // the machine ends at its starting X, with both lift durations intact.
+    private int halfPassTicks() {
+        return hard ? (targetLockXLeft == KN_LOCK_X_LEFT ? 150 : 145) : 160;
+    }
+
+    private int bladeInterval() {
+        return halfPassTicks() * 3 / 5;
     }
 
     /**
@@ -665,8 +724,8 @@ public class HczEndBossInstance extends AbstractBossInstance
             bladeFireSignal = true;
             // loc_6B08E owns the blade interval. Only alternating late passes
             // tighten; the following native interval restores breathing room.
-            int interval = counterCadence && state.hitCount <= 4 && (attackPassCounter & 1) == 0
-                    ? (getPlayerCharacter() == PlayerCharacter.KNUCKLES ? 0x4F : 0x3F) : 0x5F;
+            int interval = !hard && counterCadence && state.hitCount <= 4 && (attackPassCounter & 1) == 0
+                    ? (getPlayerCharacter() == PlayerCharacter.KNUCKLES ? 0x4F : 0x3F) : bladeInterval() - 1;
             setWait(interval, WaitCallback.ATTACK_PASS_COMPLETE);
         } else {
             // All passes done — save velocity, jump directly to phase decision
@@ -937,6 +996,10 @@ public class HczEndBossInstance extends AbstractBossInstance
         switch (callback) {
             case DESCENT_COMPLETE -> onDescentComplete();
             case PRE_ATTACK_WAIT_COMPLETE -> onPreAttackWaitComplete();
+            case START_FINAL_COLUMN -> {
+                state.xVel = 0;
+                onPreAttackWaitComplete();
+            }
             case ST_DESCENT_COMPLETE -> onStDescentComplete();
             case ST_RISE_COMPLETE -> onStRiseComplete();
             // Obj_Wait jumps directly to HCZEndBoss_StartSidePass on underflow;

@@ -37,6 +37,8 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * ROM {@code Obj_SSZEndBoss} (sonic3k.asm:164240-164568), act 1: Mecha Sonic, the third and last
  * of Sky Sanctuary act 1's fights and the only one that is a character rather than a ship.
@@ -121,6 +123,10 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
 
     /** {@code move.b #8,collision_property(a0)} in {@code loc_7B2DC}. */
     public static final int HIT_COUNT = 8;
+    private static final int HARD_ACT_1_HITS = 10;
+    private static final int HARD_ACT_2_HITS = 9;
+    private static final int HARD_FLOOR_RECOVERY = 0x2A;
+    private enum LastAttack { READY, HIGH_DIVE, POUND, SUPER_PASS, SPENT }
     /** {@code ObjSlot_MechaSonic}: {@code dc.w $280}. */
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x280);
     /**
@@ -283,6 +289,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     private int attackChoice;
     /** {@code $3B(a0)}: the cycle counter {@code loc_7B5E8} steps. */
     private int attackCounter;
+    private LastAttack lastAttack = LastAttack.READY;
     /** {@code y_radius(a0)}: used by the floor checks only, and zero until loc_7B484. */
     private int yRadius;
     /** {@code render_flags} bit 0. */
@@ -323,7 +330,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     // --- rewind ------------------------------------------------------------------------------
 
     private record RewindExtra(List<ObjectRefId> trailIds, int posX, int posY, int xVel, int yVel,
-                               int xAccel, int timer, int attackChoice, int attackCounter,
+                               int xAccel, int timer, int attackChoice, int attackCounter, LastAttack lastAttack,
                                int yRadius, boolean renderFlipped, int flags,
                                int callback, boolean initExecuted, boolean defeated, boolean paletteLoaded,
                                int animScript, int animFrame, int animFrameTimer,
@@ -340,7 +347,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
         }
         return super.captureRewindState(context).withObjectSubclassExtra(new RewindExtra(
                 List.copyOf(trailIds), posX, posY, xVel, yVel, xAccel, timer, attackChoice,
-                attackCounter, yRadius, renderFlipped, flags, callback.ordinal(),
+                attackCounter, lastAttack, yRadius, renderFlipped, flags, callback.ordinal(),
                 initExecuted, defeated, paletteLoaded, anim.script, anim.animFrame, anim.animFrameTimer,
                 anim.mappingFrame, super.state.routine, super.state.hitCount,
                 super.state.invulnerable, super.state.invulnerabilityTimer, launchDeletePending));
@@ -360,6 +367,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
         timer = extra.timer();
         attackChoice = extra.attackChoice();
         attackCounter = extra.attackCounter();
+        lastAttack = extra.lastAttack();
         yRadius = extra.yRadius();
         renderFlipped = extra.renderFlipped();
         flags = extra.flags();
@@ -501,7 +509,8 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
         if (services().rng() != null) {
             services().rng().setSeed(Integer.toUnsignedLong(vIntRunCount));
         }
-        super.state.hitCount = HIT_COUNT;
+        super.state.hitCount = hardBosses(services())
+                ? (services().currentAct() == 0 ? HARD_ACT_1_HITS : HARD_ACT_2_HITS) : HIT_COUNT;
         collisionFlags = COLLISION_BY_FRAME[0];
 
         SszZoneRuntimeState ssz = sszState();
@@ -576,6 +585,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
             case 0x22 -> { animate(); moveSprite2(); objWait(); }
             case 0x24 -> finalDash();
             case 0x28 -> finalHop();
+            case HARD_FLOOR_RECOVERY -> objWait();
             default -> { }
         }
     }
@@ -628,7 +638,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     /** {@code loc_7B462}: the pause every attack comes back to. */
     private void enterAttackPause() {
         super.state.routine = 0x0A;
-        timer = ATTACK_PAUSE;
+        timer = hardBosses(services()) ? 0x1B : ATTACK_PAUSE;
         callback = Callback.CHOOSE_LANDING;
     }
 
@@ -690,7 +700,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     /** {@code loc_7B544}. */
     private void onGroundDash() {
         super.state.routine = 0x10;
-        int vel = GROUND_DASH_X_VEL;
+        int vel = groundSpeed(GROUND_DASH_X_VEL);
         int accel = DASH_DECELERATION;
         if (renderFlipped) {
             vel = -vel;
@@ -702,6 +712,12 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
         flags |= 1 << FLAG_TRAIL;
         // ChildObjDat_7D486 runs loc_7C8FE, which adds four to each subtype before loc_7C902.
         createTrail(2, 4);
+    }
+
+    /** Only committed ground attacks speed up. The offscreen entrance and return keep their cues. */
+    private int groundSpeed(int stock) {
+        if (!hardBosses(services())) return stock;
+        return stock + stock / (services().currentAct() == 0 ? 10 : 20);
     }
 
     /** {@code loc_7B5AC}. */
@@ -739,6 +755,14 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
         int index = attackCounter & 7;
         attackCounter = (attackCounter + 1) & 0xFF;
         attackChoice = ATTACK_CYCLE[index];
+        // Take the next normal jump as the cue, never interrupt a live
+        // attack or a killing touch. The two rooms use different landings.
+        if (state.hitCount == 1 && lastAttack == LastAttack.READY && hardBosses(services())) {
+            attackChoice = 2;
+            lastAttack = services().currentAct() == 0 ? LastAttack.HIGH_DIVE : LastAttack.POUND;
+            if (lastAttack == LastAttack.HIGH_DIVE) yVel = -0x680;
+            services().playSfx(Sonic3kSfx.ROLL.id);
+        }
         super.state.routine = ATTACK_ROUTINES[attackChoice];
     }
 
@@ -808,7 +832,12 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     /** {@code loc_7B6EE}. */
     private void slamFall() {
         animate();
-        moveSpriteWithGravity(NORMAL_GRAVITY);
+        if (lastAttack == LastAttack.POUND && yVel >= 0 && xVel != 0) {
+            // Stop at the apex so Knuckles can see which column will be struck.
+            xVel = 0;
+            services().playSfx(Sonic3kSfx.SKID.id);
+        }
+        moveSpriteWithGravity(lastAttack == LastAttack.HIGH_DIVE && yVel >= 0 ? 0x48 : NORMAL_GRAVITY);
         if (yVel < 0) {
             return;
         }
@@ -818,6 +847,11 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
         }
         // loc_7B70E
         setPosition(getX(), (getY() + floor) & 0xFFFF);
+        if (lastAttack == LastAttack.POUND) {
+            services().playSfx(Sonic3kSfx.THUMP.id);
+            recoverOnFloor();
+            return;
+        }
         super.state.routine = 0x20;
         timer = LANDING_PAUSE;
         callback = Callback.BACKSTEP;
@@ -840,7 +874,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     /** {@code loc_7B790}. */
     private void onFinalDash() {
         super.state.routine = 0x24;
-        int vel = FINAL_DASH_X_VEL;
+        int vel = groundSpeed(FINAL_DASH_X_VEL);
         int accel = DASH_DECELERATION;
         if (xVel >= 0) {
             vel = -vel;
@@ -857,13 +891,33 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
         // add.w d0,x_vel(a0): a word add, as MoveSprite's own y_vel gain is.
         xVel = (short) (xVel + xAccel);
         moveSprite2();
-        if (boundaryReached() == null) {
+        Integer limit = boundaryReached();
+        if (limit == null) {
+            return;
+        }
+        if (lastAttack == LastAttack.HIGH_DIVE) {
+            setPosition(limit, getY());
+            recoverOnFloor();
             return;
         }
         // loc_7B7D6
         super.state.routine = 0x26;
         timer = LANDING_PAUSE;
         callback = Callback.FINAL_HOP;
+    }
+
+    /** Hold a standing, attackable frame with the same foot position as the rolling landing. */
+    private void recoverOnFloor() {
+        lastAttack = LastAttack.SPENT;
+        state.routine = HARD_FLOOR_RECOVERY;
+        flags &= ~(1 << FLAG_TRAIL);
+        setPosition(getX(), getY() + yRadius - FALLING_Y_RADIUS);
+        yRadius = FALLING_Y_RADIUS;
+        xVel = yVel = 0;
+        anim.mappingFrame = 1;
+        anim.animFrame = anim.animFrameTimer = 0;
+        timer = 0x23;
+        callback = Callback.FACE_PLAYER;
     }
 
     /** {@code loc_7B7EC}. */
@@ -1250,6 +1304,13 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     /** loc_7BBE0: P1 walks under locked input until FA8A+$10; only then release the camera. */
     private void runAct2PlayerToArena() {
         runDefeatPalette(); toggleEmeraldFrame();
+        // The pan child has stopped at the native maximum. Landing on the
+        // Emerald moves the left wall, but normal follow is still frozen.
+        // Fit the smaller room during the walk without moving that native word.
+        var view = services().camera();
+        if (view.getFrozen() && sszState().centerNativeArenaCamera()) {
+            com.openggf.camera.NativeViewportFraming.panArena(view, cameraX());
+        }
         if (!(services().playerQuery().mainPlayerOrNull() instanceof AbstractPlayableSprite p1)) return;
         visualControlOwners.acquire(p1).setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
         p1.setLogicalInputState(false, false, false, true, false, false);
@@ -1259,6 +1320,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
         p1.clearForcedInputMask(); p1.clearLogicalInputState(); p1.setControlLocked(false);
         p1.setXSpeed((short) 0); p1.setYSpeed((short) 0); p1.setGSpeed((short) 0);
         defeated = false; superMode = true;
+        lastAttack = LastAttack.READY;
         // loc_7BBE0 (sonic3k.asm:165015-165033).
         if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         super.state.defeated = false; super.state.hitCount = HIT_COUNT;
@@ -1314,7 +1376,7 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
             case 0xC -> {
                 runDefeatPalette(); moveSprite2();
                 int remaining = (xVel < 0 ? getX() - targetX : targetX - getX()) & 0xFFFF;
-                if (remaining < 0x38) {
+                if (remaining < (hardBosses(services()) ? 0x3B : 0x38)) {
                     super.state.routine = 0xE; xAccel = (short) -xAccel; setRawAnimation(0x7D626);
                 }
             }
@@ -1433,7 +1495,14 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     /** loc_7BED2 / ChildObjDat_7D49A. */
     private void beginSuperTargetDash() {
         super.state.routine = 0xA; xVel = 0; yVel = 0;
-        xAccel = renderFlipped ? 0x80 : -0x80;
+        // Both accelerations reach the speed gate on step 16. Start the
+        // faster crossing's braking three pixels earlier at the far side.
+        boolean hard = hardBosses(services());
+        // A quicker stop can cut the previous flip animation short. Aim
+        // at the chosen sector independently of that animation's last pose.
+        if (hard) renderFlipped = targetX > getX();
+        int acceleration = hard ? 0x86 : 0x80;
+        xAccel = renderFlipped ? acceleration : -acceleration;
         setRawAnimation(0x7D652); flags |= 0x40;
         SszMechaSuperGlow.spawnFor(services(), getSlotIndex(), getX(), getY());
     }
@@ -1441,11 +1510,20 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
     /** loc_7BFD4: two initial crossings, then choose a player-sector-dependent target. */
     private void finishSuperDash() {
         super.state.routine = 0x10; flags &= ~0x40;
+        if (lastAttack == LastAttack.SUPER_PASS) {
+            lastAttack = LastAttack.SPENT;
+            xVel = yVel = 0;
+            timer = 0x17;
+            callback = Callback.SUPER_RECHARGE_FALL;
+            services().playSfx(Sonic3kSfx.BOSS_RECOVERY.id);
+            return;
+        }
         if ((flags & 2) != 0) {
             timer = 0x1F; callback = Callback.SUPER_CHOOSE_ATTACK;
             return;
         }
-        timer = 7; superCounter = (superCounter + 1) & 255;
+        timer = hardBosses(services()) ? 5 : 7;
+        superCounter = (superCounter + 1) & 255;
         callback = Callback.SUPER_CROSS;
         if (superCounter < 2) return;
         playerSector = nativePlayerSector();
@@ -1542,6 +1620,19 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
 
     /** loc_7C59A: timer expiration wins over swing-count expiration on the same pass. */
     private void updateSuperHover() {
+        // Only branch at the ceiling, after the usual low hover or the
+        // Emerald charge. Land one sector in from the edge, then use the
+        // full native power-down, landing, stand and recharge sequence.
+        if (state.hitCount == 1 && lastAttack == LastAttack.READY
+                && getY() <= sszState().bossCeilingY() && hardBosses(services())) {
+            lastAttack = LastAttack.SUPER_PASS;
+            flags |= 1 << FLAG_COLLISION_HIGH_BIT;
+            renderFlipped = getX() < sszState().act2AttackPosition(3);
+            targetX = sszState().act2AttackPosition(renderFlipped ? 5 : 1);
+            services().playSfx(Sonic3kSfx.MECHA_SPARK.id);
+            beginSuperTargetDash();
+            return;
+        }
         runDefeatPalette(); timer = (short) (timer - 1);
         if (timer < 0) {
             super.state.routine = 0x46; callback = Callback.SUPER_BURST_FINISHED; setRawAnimation(0x7D587);

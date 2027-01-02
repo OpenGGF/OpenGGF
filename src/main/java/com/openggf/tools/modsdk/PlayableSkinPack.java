@@ -88,7 +88,7 @@ final class PlayableSkinPack {
 
     private static SortedSet<Integer> frames(ModManifest manifest) {
         if (manifest.type() != ModType.PATCH || manifest.entrypoint() != null || manifest.campaign() != null
-                || !manifest.audioOverrides().isEmpty() || manifest.artOverrides().isEmpty()) {
+                || !manifest.audioOverrides().isEmpty() || !manifest.sfxOverrides().isEmpty() || manifest.artOverrides().isEmpty()) {
             throw new IllegalArgumentException("Use the data-only playable pose manifest from skin template --id.");
         }
         var frames = new TreeSet<Integer>();

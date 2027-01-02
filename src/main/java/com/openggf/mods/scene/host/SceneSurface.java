@@ -40,6 +40,8 @@ public final class SceneSurface implements AutoCloseable {
     }
 
     public List<SceneDrawOp> recordedFrame() { requireOpen(); return frame; }
+    /** Drop the last streaming image and its textures without closing the reusable surface. */
+    public void clear() { frame = List.of(); releaseTextures(); }
     public void releaseTextures() { requireOpen(); if (renderer.initialized()) renderer.releaseTextures(); }
 
     /** The renderer flips scene y coordinates into the existing bottom-up projection convention. */

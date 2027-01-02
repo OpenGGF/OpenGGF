@@ -8,6 +8,7 @@ public enum TouchControlContext {
     TITLE_CHOICES(true, Action.ABC, Action.BACK, false),
     TITLE_SELECT(true, Action.OK, Action.BACK, false),
     SOUND_TEST(true, Action.ABC, Action.BACK, false),
+    LEVEL_SELECT_ABC(true, Action.ABC, Action.BACK, false),
     DEBUG_SELECT(true, Action.A, Action.BACK, false),
     DEBUG_ENTRY(false, Action.A, Action.NONE, false),
     DEBUG_GAMEPLAY(true, Action.ABC, Action.PAUSE, true),
@@ -43,17 +44,22 @@ public enum TouchControlContext {
         return this == TITLE_PAD || this == TITLE_CHOICES || this == TITLE_SELECT;
     }
 
+    /** Select screens with separate A and Start buttons. */
+    public boolean levelSelectControls() {
+        return this == DEBUG_SELECT || this == LEVEL_SELECT_ABC;
+    }
+
     boolean carriesAFrom(TouchControlContext previous) {
         // Only the unlocked level menu shares its hold with the Sound Test row.
         if (this == SOUND_TEST || previous == SOUND_TEST) {
             return this == DEBUG_SELECT || previous == DEBUG_SELECT;
         }
-        return (this == DEBUG_SELECT || this == DEBUG_ENTRY)
-                && (previous.titleControls() || previous == DEBUG_SELECT || previous == DEBUG_ENTRY);
+        return (levelSelectControls() || this == DEBUG_ENTRY)
+                && (previous.titleControls() || previous.levelSelectControls() || previous == DEBUG_ENTRY);
     }
 
     public boolean compactPad() {
-        return titleControls() || this == SOUND_TEST || this == DEBUG_SELECT;
+        return titleControls() || this == SOUND_TEST || levelSelectControls();
     }
 
     public boolean floating() {

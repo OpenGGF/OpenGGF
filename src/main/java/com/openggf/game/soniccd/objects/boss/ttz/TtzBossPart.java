@@ -4,6 +4,7 @@ import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.objects.boss.CdBossPart;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
@@ -14,6 +15,10 @@ import java.util.List;
  * bit 0, the status direction the routines test) and {@code SineCosine}.
  */
 abstract class TtzBossPart extends CdBossPart {
+    final void hurtPlayer(AbstractPlayableSprite player, int frameCounter) {
+        hurtFromObject(player, frameCounter);
+    }
+
     /** {@code oSprFlags} bits 0 and 1: drawn mirrored, upside down. */
     boolean flipX;
     boolean flipY;

@@ -16,6 +16,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.util.List;
 import java.util.Objects;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * ROM {@code Obj_DDZEndBoss} ($B6, sonic3k.asm:173421-173820): the Doomsday end boss. The object
  * itself draws nothing; its body is the foreground plane positioned from {@code Events_bg+$02/$04},
@@ -97,6 +99,8 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
     /** {@code collision_property} and {@code $20} flash timer for phase 2. */
     private int hitPoints;
     private int flashTimer;
+    private int pursuitSteps;
+    private int finalLane;
     private boolean initialized;
     private DoomsdayMissileRecipe missileRecipe;
 
@@ -364,7 +368,16 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
 
     /** {@code loc_81B26}. */
     private void chase(DdzZoneRuntimeState ddz) {
-        swingUpAndDown();
+        boolean hard = hardBosses(services());
+        // loc_82DCE counts down through zero. The seventh impact already
+        // paid the native recoil and starts one visible change of lane.
+        if (hard && hitPoints == 0) {
+            if (finalLane == 0) {
+                finalLane = getY() >= 0xC0 ? 0x90 : 0xF0;
+                services().playSfx(Sonic3kSfx.BOSS_ZOOM.id);
+            }
+            yVel = (short) (Integer.compare(finalLane, getY()) << 8);
+        } else swingUpAndDown();
         int subpixelWord = moveSprite2();
         AbstractPlayableSprite player = DdzObjectSupport.player(services());
         DdzFlightControllerObjectInstance controller = DdzObjectSupport.controller(services());
@@ -390,6 +403,13 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
         }
         // loc_81B82: keep x + 7 (+8 more while flashing) inside min + $60 .. min + $1B0 as longwords.
         long d0 = (xPos & 0xFFFFFFFFL) + 0x70000L + (flashTimer != 0 ? 0x80000L : 0);
+        // With Right held the ship advances five pixels (7 - 2). One
+        // further pixel every four pursuit steps adds 5%. Leave the hit
+        // pushback and the last straight catch-up at the usual speed.
+        if (hard && rightHeld && flashTimer == 0 && hitPoints != 0 && ++pursuitSteps == 4) {
+            pursuitSteps = 0;
+            d0 += 0x10000L;
+        }
         long cameraLong = (((camera.getMinX() & 0xFFFFL) << 16) | (camera.getMaxX() & 0xFFFFL));
         long low = (cameraLong + 0x600000L) & 0xFFFFFFFFL;
         long clamped;
@@ -415,7 +435,7 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
         if (timer >= 0) {
             return;
         }
-        timer = 0x82;
+        timer = hardBosses(services()) ? 0x75 : 0x82;
         AbstractPlayableSprite player = DdzObjectSupport.player(services());
         int belowLine = (getY() + 0x68) & 0xFFFF;
         // cmp.w (Player_1+y_pos).w,d0 / bhs.s: Player 1 above the line gets the rockets.

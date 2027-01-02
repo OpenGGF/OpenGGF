@@ -244,11 +244,30 @@ The first card leads. The others follow in order. Use **Advanced** to move
 a player earlier or later, or remove them. Back from the team page cancels
 your edits.
 
+On Sonic's card, use **Special move** to choose what happens after a jump.
+Choose **Done**, then **Save changes**. Two Sonics can have different moves.
+In Heroes mode, the choice follows the character when you switch leaders.
+
+- **Default** keeps the jump ability from **Advanced**.
+- **Insta-Shield** uses Sonic 3&K. Release Jump and press it again in the air.
+- **Drop Dash** charges when you hold action **A** after takeoff. Listen for
+  the spin, then keep holding A until you land. Release early to cancel.
+  You can jump with B or C and switch to A in midair.
+- **Homing Attack** looks for a nearby target. Release Jump and press it again
+  to strike. With no target in reach, Sonic dashes forward.
+
+You can also mix features from different games.
+
 - **Advanced** changes the selected player's sprites, moves or sounds. For
   example, keep Tails' Sonic 2 sprites and choose Sonic 3&K moves for flight.
   The charge and Insta-Shield choices follow Moves until you change them.
-- **Gameplay** chooses how the team handles excess speed and steering after
-  jumping from a roll. The switches show what the selected game does.
+- In **Gameplay**, **Keep extra speed** defaults to **Automatic**. If Sonic
+  borrows Sonic CD's Peel-Out, holding forward keeps his extra speed on the
+  ground. Air movement and other players follow the game you're playing.
+  Choose **Sonic 3&K** to keep extra speed in the air too, or **Sonic 1**
+  to cap it on the ground and in the air. **Sonic 2** and **Sonic CD** keep
+  it on the ground only. Your choice applies to the whole team. Steering
+  after jumping from a roll is a separate setting.
   Select the Sonic 3&K save screen here independently of the characters.
   New games and No Save use your configured team. Existing slots keep their
   roster and use your shared movement rules. If your choices cannot supply a

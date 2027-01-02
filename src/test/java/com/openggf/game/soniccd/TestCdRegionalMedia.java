@@ -66,6 +66,12 @@ class TestCdRegionalMedia {
                 var game = entry.getKey();
                 config.setSessionOverride(SonicConfiguration.SONIC_CD_DISC, entry.getValue().toString());
                 config.setSessionOverride(SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK, "GAME");
+                // A lobby portrait comes from the selected game's disc without adopting its clock.
+                var region = config.getString(SonicConfiguration.REGION);
+                boolean overridden = config.hasSessionOverride(SonicConfiguration.REGION);
+                assertNotNull(CdGameDonor.preview(config));
+                assertEquals(region, config.getString(SonicConfiguration.REGION));
+                assertEquals(overridden, config.hasSessionOverride(SonicConfiguration.REGION));
                 try (var reference = media.openConfiguredMedia(config)) {
                     assertEquals(game, reference.soundtrackVariant());
                     for (var other : paths.entrySet()) {
@@ -188,6 +194,10 @@ class TestCdRegionalMedia {
                     assertEquals(70, CdStageSelection.read(data).stream().flatMap(row -> row.stage().stream()).distinct().count());
                     var loader = new CdStageLoader(disc);
                     assertThrows(IOException.class, () -> loader.load(CdStagePayload.R11A, first, 0, false));
+                    // A restart can share decoded art, but must keep the original program's tables.
+                    var reload = loader.readStage(CdStagePayload.R11A).freshView();
+                    assertEquals(region, loader.load(CdStagePayload.R11A, reload, 0, false).variant());
+                    assertThrows(IOException.class, () -> reference.load(CdStagePayload.R11A, reload, 0, false));
                     for (var payload : CdStagePayload.values()) {
                         var image = loader.readStage(payload);
                         int zone = SonicCdZoneRegistry.zoneIndex(payload);
