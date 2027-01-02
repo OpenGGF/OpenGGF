@@ -79,7 +79,7 @@ public final class BootstrapControl implements GgfMod {
             var module = (com.openggf.game.GameModule) Class.forName("com.openggf.game.sonic3k.Sonic3kGameModule")
                     .getConstructor().newInstance();
             var warning = module.getGameService(com.openggf.game.internal.HudWarningPolicyProvider.class);
-            if (warning == null || warning.isTimerWarning(0) || !warning.isTimerWarning(540)
+            if (warning == null || warning.isTimerWarning(0, 1) || !warning.isTimerWarning(540, 1)
                     || !warning.isFlashFrame(0) || warning.isFlashFrame(8)) {
                 throw new AssertionError("Engine-created HUD policy dispatch failed");
             }
