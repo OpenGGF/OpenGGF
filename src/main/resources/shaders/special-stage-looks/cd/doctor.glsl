@@ -26,5 +26,5 @@ vec3 world(vec3 r)
 {
     vec3 c = mix(vec3(0.020, 0.060, 0.620), vec3(0.005, 0.008, 0.160), smoothstep(0.15, 0.9, r.y));
     c = mix(vec3(0.650, 0.900, 1.000), c, smoothstep(0.0, 0.34, r.y));
-    return mix(mix(vec3(0.040, 0.130, 0.420), vec3(0.010, 0.040, 0.200), smoothstep(-0.1, -0.9, r.y)), c, smoothstep(-0.03, 0.03, r.y));
+    return mix(mix(vec3(0.040, 0.130, 0.420), vec3(0.010, 0.040, 0.200), smoothstep(0.1, 0.9, -r.y)), c, smoothstep(-0.03, 0.03, r.y));
 }

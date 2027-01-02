@@ -93,7 +93,7 @@ vec4 pyramid(vec2 p)
         vec3 stair = mix(vec3(0.010, 0.070, 0.012), vec3(0.85, 0.88, 0.16), smoothstep(0.35, 0.95, step_) * bright * (0.55 + 0.45 * hash(vec2(floor(p.x / (1.0 + t)), floor(steps)))));
         vec3 wall = mix(vec3(0.060, 0.150, 0.145), vec3(0.800, 0.950, 0.850), smoothstep(0.1, 1.0, t)) * (0.75 + 0.5 * right * step(p.x, 99.0));
         float gate = cover(min(5.6 - x, min(p.y - 26.4, 31.0 - p.y)), uTexel);
-        if (p.y < 31.0) stair = mix(vec3(0.045, 0.110, 0.105), mix(vec3(0.60, 0.95, 0.06), vec3(1.0, 0.95, 0.45), smoothstep(4.5, 0.5, x)) * (0.55 + 0.45 * smoothstep(26.0, 30.0, p.y)) * (0.35 + 0.65 * step(0.22, abs(fract(x / 1.9) - 0.5))), gate);
+        if (p.y < 31.0) stair = mix(vec3(0.045, 0.110, 0.105), mix(vec3(0.60, 0.95, 0.06), vec3(1.0, 0.95, 0.45), 1.0 - smoothstep(0.5, 4.5, x)) * (0.55 + 0.45 * smoothstep(26.0, 30.0, p.y)) * (0.35 + 0.65 * step(0.22, abs(fract(x / 1.9) - 0.5))), gate);
         light = mix(stair, wall, cover(rail - inner, uTexel)) * smoothstep(-0.1, 0.1, inner);
         c = vec3(0.0);
     }
