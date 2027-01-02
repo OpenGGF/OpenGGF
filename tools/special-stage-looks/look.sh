@@ -25,6 +25,11 @@ if [ ! -s $CP ]; then
   mvn -q -B -Dmse=off dependency:build-classpath -Dmdep.outputFile="$PWD/$CP" -Dmdep.includeScope=test || exit 1
 fi
 CLASSPATH_="$OUT:src/main/resources:target/classes:$(cat $CP)"
+# Classes from an older build would hide newer ones from Maven, and the pictures would be wrong without looking broken.
+if [ "$1" != build ] && [ -d "$OUT" ] && { [ ! -e "$OUT/built" ] \
+    || [ -n "$(find target/classes/com/openggf -name '*.class' -newer "$OUT/built" -print -quit)" ]; }; then
+  echo "Maven has compiled since the last look.sh build. Run look.sh build again first."; exit 1
+fi
 
 # A check uses one reservation. The probes run one after another, so the
 # measurements never include another display check competing for the GPU.
@@ -90,7 +95,7 @@ case "$1" in
       src/test/java/com/openggf/tools/{StageLookCheck,HalfpipeLookCheck}.java \
       src/test/java/com/openggf/game/soniccd/special/{CdLookCheck,CdLookMeasurements,CdCourseTour}.java \
       src/test/java/com/openggf/game/sonic3k/specialstage/S3kLookCheck.java 2>&1 | grep -v "^Note:\|^Picked up"
-    exit "${PIPESTATUS[0]}" ;;
+    [ "${PIPESTATUS[0]}" = 0 ] && touch "$OUT/built" ;;
   film)
     shift; film "$@" ;;
   tour)
