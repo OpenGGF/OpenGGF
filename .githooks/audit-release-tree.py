@@ -26,6 +26,8 @@ def git(*args):
 
 def audit(tip):
     canonical = git('rev-parse', '--verify', tip + '^{commit}').decode().strip()
+    if not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', canonical):
+        raise ValueError('malformed commit id')
     entries = git('ls-tree', '-r', '-l', '-z', canonical).split(b'\0')
     errors = []
     count = 0
@@ -36,7 +38,9 @@ def audit(tip):
         mode, kind, oid, size = metadata.decode('ascii').split()
         path = path_bytes.decode('utf-8', errors='surrogateescape')
         count += 1
-        if not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', oid):
+        if not path:
+            raise ValueError('missing path')
+        if len(oid) != len(canonical) or not re.fullmatch(r'[0-9a-f]+', oid):
             raise ValueError('malformed object id')
         if (mode, kind) not in {('100644', 'blob'), ('100755', 'blob'),
                                 ('120000', 'blob'), ('160000', 'commit')}:

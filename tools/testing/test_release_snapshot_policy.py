@@ -36,10 +36,11 @@ BLOCKED_MEDIA = ('Sonic CD (USA).chd', 'docs/user-disc.iSo', 'media/user-disc.cu
 
 
 class TreeAuditTests(unittest.TestCase):
-    def check_entry(self, path='README.md', mode='100644', kind='blob', size='10', target=b'../relative'):
-        entry = f'{mode} {kind} {OID} {size}\t{path}'.encode() + b'\0'
+    def check_entry(self, path='README.md', mode='100644', kind='blob', size='10', target=b'../relative',
+                    commit_oid=OID, entry_oid=OID):
+        entry = f'{mode} {kind} {entry_oid} {size}\t{path}'.encode() + b'\0'
         def git(*args):
-            if args[0] == 'rev-parse': return (OID + '\n').encode()
+            if args[0] == 'rev-parse': return (commit_oid + '\n').encode()
             if args[0] == 'ls-tree': return entry
             if args[0] == 'cat-file': return target
             raise AssertionError(args)
@@ -122,6 +123,14 @@ class TreeAuditTests(unittest.TestCase):
             self.check_entry(mode='100600')
         with self.assertRaises(ValueError):
             self.check_entry(size='not-a-size')
+        with self.assertRaisesRegex(ValueError, 'missing path'):
+            self.check_entry(path='')
+        long_id = 'b' * 64
+        self.check_entry(commit_oid=long_id, entry_oid=long_id)
+        with self.assertRaisesRegex(ValueError, 'object id'):
+            self.check_entry(commit_oid=long_id, entry_oid=OID)
+        with self.assertRaisesRegex(ValueError, 'object id'):
+            self.check_entry(entry_oid=long_id)
 
 
 class SnapshotPolicyTests(unittest.TestCase):
@@ -683,6 +692,29 @@ public record Rules(int value) {
     def test_inherited_bad_snapshot_entry_is_rejected(self):
         self.write('inherited.bin', 'bad asset'); baseline = self.commit('bad snapshot')
         self.assert_policy(baseline, self.base, baseline, 'feature/release', 'ROM/binary')
+
+    def test_inherited_link_checked_in_snapshot_and_legacy_ranges(self):
+        # Stage the link as Git data so this also works without native symlinks.
+        self.write('reference', '/absolute/target')
+        oid = self.git('rev-parse', ':reference')
+        self.git('update-index', '--cacheinfo', '120000', oid, 'reference')
+        base = self.commit('inherited link')
+        self.write('change.txt', 'later edit')
+        head = self.commit('edit after inherited link')
+        self.assert_policy(base, base, head, 'feature/release', 'absolute symlink')
+        self.assert_policy(BASELINE, base, head, 'feature/release', 'absolute symlink')
+
+    def test_rename_across_pin_directory_still_needs_a_descriptor(self):
+        regular = 'notes.txt'
+        pin = 'src/test/resources/mods/mod-api-signatures-0.8.txt'
+        self.write(regular, 'a candidate\n')
+        self.base = self.commit('outside pin directory')
+        (self.repo / pin).parent.mkdir(parents=True)
+        self.git('mv', regular, pin)
+        self.assert_api_commit_policy('signature-pin additions')
+        self.base = self.commit('inside pin directory')
+        self.git('mv', pin, regular)
+        self.assert_api_commit_policy('signature-pin additions')
 
     def test_new_violation_removed_from_tip_still_fails(self):
         baseline = self.base
