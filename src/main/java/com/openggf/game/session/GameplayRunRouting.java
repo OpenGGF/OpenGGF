@@ -75,9 +75,14 @@ public final class GameplayRunRouting {
      * runner at a boss stores no inputs to replay, so its gates can follow the picture.
      */
     public static boolean usesPublishedEventGates(boolean positionedFight) {
+        return positionedFight ? usesPublishedAttemptOrMovieRules() : usesPublishedRunRules();
+    }
+
+    /** Ordinary hosted fights can use current rules unless an input recording owns the run. */
+    public static boolean usesPublishedAttemptOrMovieRules() {
         if (!usesPublishedRunRules()) return false;
         var world = SessionManager.getCurrentGameplayMode().getWorldSession();
-        return !positionedFight || !world.ordinarySceneRun || world.exclusiveLiveInput
+        return !world.ordinarySceneRun || world.exclusiveLiveInput
                 || world.userRecording || world.originalRecordingReplay;
     }
 

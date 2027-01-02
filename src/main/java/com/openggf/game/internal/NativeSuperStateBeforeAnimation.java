@@ -16,6 +16,11 @@ public interface NativeSuperStateBeforeAnimation {
         return false;
     }
 
+    /** A guest can lose the form before its palette fade would release movement. */
+    default boolean cancelTransformationOnTimerStop() {
+        return false;
+    }
+
     /** Native secondary invincibility can outlive the cleared monitor timer. */
     default boolean preserveExistingInvincibilityStars() {
         return false;

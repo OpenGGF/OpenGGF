@@ -10,6 +10,7 @@ import com.openggf.game.PhysicsProfile;
 import com.openggf.game.internal.DonorSuperSonicArt;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.PowerUpRules;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -105,10 +106,24 @@ public class Sonic2SuperStateController extends SuperStateController
 
     @Override
     public boolean allowsTransformationWhileHudTimerStopped() {
-        // Sonic_CheckGoSuper (s2.asm:37456-37466): stock REV00 and REV01 check
-        // Super_Sonic_flag, exactly seven emeralds and at least 50 rings.
-        // gameRevision >= 2 adds the Update_HUD_timer gate.
-        return true;
+        // Sonic_CheckGoSuper (s2.asm:37456-37466): REV00/01 omit the timer
+        // check added in REV02. Keep that bug in its own game and in published
+        // runs. The host supplies the revision profile even with borrowed moves.
+        var host = player.currentGameModule();
+        return (host != null && host.getGameService(Sonic2RevisionProfile.class) != null)
+                || GameplayRunRouting.usesPublishedAttemptOrMovieRules();
+    }
+
+    @Override
+    protected boolean isTransformationEnabled() {
+        // Monitors and scripted grants bypass the ordinary jump checks.
+        var level = player.currentLevelState();
+        return level == null || !level.isTimerPaused() || allowsTransformationWhileHudTimerStopped();
+    }
+
+    @Override
+    public boolean cancelTransformationOnTimerStop() {
+        return !allowsTransformationWhileHudTimerStopped();
     }
 
     @Override

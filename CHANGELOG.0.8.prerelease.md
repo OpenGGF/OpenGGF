@@ -8,6 +8,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Characters borrowed from **Sonic 2** no longer get stuck in mid-air when
+  they jump at the end of an act with enough rings and emeralds to turn
+  Super. Thanks to SuperSpongy for reporting this!
+
 - In native widescreen, Scrap Brain's spiked balls now keep swinging on their
   chains at the edges of the screen. Other Sonic 1 swings, spike chains,
   spike poles, Orbinauts and Caterkillers keep their parts too, as do the
