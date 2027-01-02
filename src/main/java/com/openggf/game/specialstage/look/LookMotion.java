@@ -24,7 +24,8 @@ public abstract class LookMotion<T> {
     /** A picture may begin this much of a turn before its own. */
     private static final double EARLY = 0.2;
 
-    private final double nominalRate, ahead;
+    private final double ahead;
+    private double nominalRate;
     private final List<T> ticks = new ArrayList<>(Collections.nCopies(KEEP, null));
     private final double[] arrivals = new double[KEEP];
     protected long newest = -1;
@@ -44,6 +45,15 @@ public abstract class LookMotion<T> {
         this.ahead = ahead;
         rate = nominalRate;
     }
+
+    /** A host can exist before its stage knows the rate of the selected game. Rewinds keep that rate. */
+    protected final void reset(double nominalRate) {
+        this.nominalRate = nominalRate;
+        reset();
+    }
+
+    /** Stage samples per second, independent of the screen's refresh rate or uneven arrivals. */
+    protected final double nominalRate() { return nominalRate; }
 
     public void reset() {
         Collections.fill(ticks, null);

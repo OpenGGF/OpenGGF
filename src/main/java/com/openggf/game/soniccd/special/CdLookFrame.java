@@ -61,9 +61,9 @@ final class CdLookFrame extends LookFrame {
     final List<Actor> counters;
 
     CdLookFrame(Tick tick, Eye next, double fraction, Eye eye, List<Actor> actors, List<Flight> flights,
-                float[] scroll, List<Actor> counters) {
+                float[] scroll, List<Actor> counters, double seconds) {
         this.tick = tick;
-        time = (tick.update() + fraction) / 20;
+        time = seconds;
         this.eye = eye;
         this.fraction = fraction;
         dx = next.x() - tick.eye().x();

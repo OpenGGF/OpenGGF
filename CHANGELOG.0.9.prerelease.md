@@ -9,7 +9,8 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 - **Sonic CD** now plays the Japanese and European retail discs as well as
   the USA release. Choose your disc in **Settings → Files → Sonic CD disc**.
-  Europe runs at 50 Hz, Japan and the USA at 60 Hz. All three share your save.
+  Europe runs at 50 Hz, Japan and the USA at 60 Hz. The 3D and Modern
+  special stages follow the disc you’re playing. All three share your save.
   Have more than one disc? **Settings → Sound → Sonic CD soundtrack**
   lets you play the USA release with the Japanese music, for example.
   It defaults to the disc you’re playing and goes back to it if the music

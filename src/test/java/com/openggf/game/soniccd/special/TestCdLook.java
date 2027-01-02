@@ -1,13 +1,20 @@
 package com.openggf.game.soniccd.special;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.specialstage.look.LookImage;
 import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.tools.StageLookCheck;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.ByteBuffer;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -18,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the actual look and its clock without disc art, a disc image or a window. */
 class TestCdLook {
+    private final CdLookMotion stills = new CdLookMotion();
+
     @Test
     void evenMotionWithBurstsOfUpdatesAndLatePictures() {
         double[] drawLate = {0, .0031, .0004, .0018, .0034};
@@ -46,27 +55,35 @@ class TestCdLook {
         }
     }
 
-    @Test
-    void followsTheSpriteCopyOnEveryBeatAndHoldsOnPause() {
-        for (int hz : new int[]{60, 144}) {
-            var motion = new CdLookMotion();
-            int row = 0;
-            for (int n = 0; n < hz * 2; n++) {
-                while (row * hz <= n * 60) {
-                    wait(motion, row, row / 60.0);
-                    row++;
-                }
-                var f = motion.show(n / (double) hz, List.of());
-                assertEquals(n * 20.0 / hz, f.eye.x(), 1e-5);
-                assertEquals(n * 20 / hz, f.tick.update());
+    @ParameterizedTest
+    @CsvSource({"USA,,60,60", "USA,,60,144", "JAPAN,,60,60", "JAPAN,,60,144",
+            "EUROPE,,50,50", "EUROPE,,50,60", "EUROPE,,50,120", "EUROPE,,50,144",
+            "EUROPE,NTSC,60,120", "USA,PAL,50,60"})
+    void followsTheSpriteCopyOnEveryBeatAndHoldsOnPause(CdReleaseVariant disc, String override,
+                                                         int video, int hz, @TempDir Path directory) {
+        var config = SonicConfigurationService.createStandalone(directory);
+        if (override != null) config.setSessionOverride(SonicConfiguration.REGION, override);
+        var motion = new CdLookMotion();
+        motion.start(CdLookHost.videoRate(disc, config));
+        int row = 0;
+        for (int n = 0; n < hz * 2; n++) {
+            while (row * hz <= n * video) {
+                wait(motion, row, row / (double) video);
+                row++;
             }
-            motion.paused(true);
-            assertEquals(motion.show(2, List.of()).eye, motion.show(8, List.of()).eye);
-            wait(motion, row, 9);
-            assertEquals(row / 3.0, motion.show(9, List.of()).eye.x());
-            wait(motion, 3, 10);
-            assertEquals(1, motion.show(10, List.of()).eye.x());
+            var f = motion.show(n / (double) hz, List.of());
+            assertEquals(n * video / (3.0 * hz), f.eye.x(), 1e-5);
+            assertEquals(n * video / (3 * hz), f.tick.update());
+            assertEquals(n / (double) hz, f.time, 1e-5);
         }
+        motion.paused(true);
+        assertEquals(motion.show(2, List.of()).eye, motion.show(8, List.of()).eye);
+        wait(motion, row, 9);
+        assertEquals(row / 3.0, motion.show(9, List.of()).eye.x());
+        wait(motion, 3, 10);
+        var rewound = motion.show(10, List.of());
+        assertEquals(1, rewound.eye.x());
+        assertEquals(3.0 / video, rewound.time, 1e-9);
     }
 
     // The first row in this test is a CopySprites wait.
@@ -82,15 +99,15 @@ class TestCdLook {
     @Test
     void fliesOutPastTheEdgeBeforeGoingBehindTheEye() {
         Tick a = passing(11, 54, -105, 174), b = passing(12, 84, 244, 103);
-        Actor first = CdLookMotion.between(a, b, 0, List.of()).actors.getFirst();
+        Actor first = stills.between(a, b, 0, List.of()).actors.getFirst();
         assertEquals(-105, first.x(), 1e-6);
         assertEquals(174, first.y(), 1e-6);
-        var next = CdLookMotion.between(a, b, .15, List.of()).actors.getFirst();
+        var next = stills.between(a, b, .15, List.of()).actors.getFirst();
         assertTrue(next.x() < -200 && next.y() > first.y());
         assertEquals(49.8, next.scaleX() * first.size().width(), 1e-6);
         assertEquals(41.05, next.scaleY() * first.size().height(), 1e-6);
         for (double t : new double[]{.34, .5, .8, 1}) {
-            assertTrue(CdLookMotion.between(a, b, t, List.of()).actors.isEmpty());
+            assertTrue(stills.between(a, b, t, List.of()).actors.isEmpty());
         }
     }
 
@@ -120,7 +137,7 @@ class TestCdLook {
                 for (int step = 0; step < 3; step++) {
                     var view = new Eye(2048.5 + step * .3, 2048.5, 352, step * 3, 352);
                     var tick = new Tick(step, view, 1, 0, 100, 6, map.at(0, step), List.of(), List.of(), new float[256]);
-                    var f = CdLookMotion.between(tick, tick, 0,
+                    var f = stills.between(tick, tick, 0,
                             List.of(new Actor(Kind.HUD, 0, 0, 0, badge, -70, 10, Size.UNIT)));
                     f.palette[17 * 3] = 1;
                     f.palette[18 * 3 + (step == 2 ? 1 : 2)] = 1;
@@ -174,7 +191,7 @@ class TestCdLook {
                 var tick = new Tick(0, new Eye(2048, 2048, 352, 0, 352), 0, 0, 0, 0, map.at(0, 0), List.of(), List.of(), new float[256]);
                 List<Actor> tiles = new ArrayList<>();
                 for (int i = 0; i < 12; i++) tiles.add(new Actor(Kind.HUD, i, 0, 0, tile, 40 + i % 6 * 8, 8 + i / 6 * 8, Size.UNIT));
-                var frame = CdLookMotion.between(tick, tick, 0, tiles);
+                var frame = stills.between(tick, tick, 0, tiles);
                 frame.palette[33 * 3 + 1] = 1;
                 byte[] pixels = check.draw("tiles in " + height + " lines", frame, target, true);
                 int whole = 0, part = 0;
@@ -208,7 +225,7 @@ class TestCdLook {
                 for (int yaw : new int[]{0, 128}) {
                     var view = new Eye(2064, 2048, 352, yaw, 352);
                     var tick = new Tick(0, view, 0, 0, 0, 0, map.at(0, 0), List.of(), List.of(), new float[256]);
-                    var frame = CdLookMotion.between(tick, tick, 0, List.of());
+                    var frame = stills.between(tick, tick, 0, List.of());
                     frame.palette[17 * 3] = 1;
                     frame.palette[18 * 3 + 2] = 1;
                     byte[] pixels = check.draw(height + " lines at " + yaw, frame, target, true);
@@ -288,7 +305,7 @@ class TestCdLook {
         var map = new CdLookMap(art, new byte[512], cells, new int[0][], new int[0][]);
         var eye = new Eye(2048, 2096, 352, 0, 352);
         var tick = new Tick(1, eye, 1, 0, 100, 6, map.at(0, 0), List.of(), List.of(), new float[256]);
-        var frame = CdLookMotion.between(tick, tick, 0, List.of());
+        var frame = stills.between(tick, tick, 0, List.of());
         frame.plainPalette[18 * 3] = frame.plainPalette[18 * 3 + 1] = 1;
         try (var ignored = PresentationOffscreenTestContext.openConfigured(400, 224,
                 PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
@@ -326,7 +343,7 @@ class TestCdLook {
         var map = new CdLookMap(art, new byte[512], cells, new int[0][], new int[0][]);
         var eye = new Eye(2048, 2048, 352, 0, 352);
         var tick = new Tick(1, eye, 1, 0, 100, 6, map.at(0, 0), List.of(), List.of(), new float[256]);
-        var frame = CdLookMotion.between(tick, tick, 0, List.of());
+        var frame = stills.between(tick, tick, 0, List.of());
         try (var ignored = PresentationOffscreenTestContext.openConfigured(800, 224,
                 PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
              var scene = new CdScene(new CdCourse(map, 1), new short[16]);

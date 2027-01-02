@@ -10,7 +10,7 @@ import static com.openggf.game.soniccd.special.CdLookFrame.Kind.*;
 import static com.openggf.game.soniccd.special.CdSpecialStageSession.FRAMES_PER_UPDATE;
 
 /**
- * Follow the 60 Hz waits, including the two on which the stage doesn't update.
+ * Follow the session's video frames, including the two on which the stage doesn't update.
  * At CopySprites the two latest completed updates are exactly the picture on
  * the screen and the picture to move towards. No extra delay is needed.
  */
@@ -18,6 +18,10 @@ final class CdLookMotion extends LookMotion<CdLookMotion.Row> {
     record Row(int number, Tick from, Tick to, int part) {}
 
     CdLookMotion() { super(60, 2); }
+
+    void start(int videoRate) {
+        reset(videoRate);
+    }
 
     /** A new pair starts on the second wait, four frames after the update on the left. */
     void accept(int number, Tick from, Tick to, int part, double now) {
@@ -35,7 +39,7 @@ final class CdLookMotion extends LookMotion<CdLookMotion.Row> {
         return between(row.from, row.to, t, counters);
     }
 
-    static CdLookFrame between(Tick a, Tick b, double t, List<Actor> counters) {
+    CdLookFrame between(Tick a, Tick b, double t, List<Actor> counters) {
         var p = a.eye();
         var q = b.eye();
         Eye eye = new Eye(mix(p.x(), q.x(), t), mix(p.y(), q.y(), t), mix(p.z(), q.z(), t),
@@ -84,7 +88,10 @@ final class CdLookMotion extends LookMotion<CdLookMotion.Row> {
             double high = (double) next.size().height() / s.size().height();
             actors.add(s.at(x, y, mix(1, wide, Math.min(1, t)), mix(1, high, Math.min(1, t))));
         }
-        return new CdLookFrame(a, q, t, eye, actors, flights, scroll, counters);
+        // The disc waits three frames per update even in Europe. The HUD countdown
+        // still reloads 20 on every disc and is independent of the scenery clock.
+        double seconds = (a.update() + t) / (nominalRate() / FRAMES_PER_UPDATE);
+        return new CdLookFrame(a, q, t, eye, actors, flights, scroll, counters, seconds);
     }
 
     private static Actor match(Actor s, List<Actor> actors) {
