@@ -88,6 +88,26 @@ class TestEngineSettingsScreen {
             reopened.press(GLFW_KEY_ESCAPE);
             assertTrue(reopened.texts().contains("Japan"));
             assertFalse(reopened.texts().contains("1 UNSAVED"));
+
+            Files.delete(japan.resolveSibling("audio12.bin"));
+            reopened.press(GLFW_KEY_ENTER);
+            reopened.awaitText("USA");
+            reopened.press(GLFW_KEY_ESCAPE);
+            assertTrue(reopened.texts().contains("Japan → Game disc"));
+            // A file edit invalidates the old scan even before the next visit to the picker.
+            SyntheticProgramDisc.write(folder.resolve("returned"), CdReleaseVariant.JAPAN);
+            reopened.switchTab(FILES - SOUND);
+            reopened.focus(ROMS_DIRECTORY);
+            reopened.press(GLFW_KEY_ENTER);
+            reopened.press(GLFW_KEY_END);
+            reopened.type("/returned");
+            reopened.press(GLFW_KEY_ENTER);
+            reopened.switchTab(SOUND - FILES);
+            reopened.focus(AUDIO_SONIC_CD_SOUNDTRACK);
+            assertTrue(reopened.texts().contains("Japan"), reopened.texts().toString());
+            assertTrue(reopened.texts().contains("1 UNSAVED"));
+            reopened.press(GLFW_KEY_ENTER);
+            reopened.awaitText("Japan");
         }
     }
 
@@ -1355,6 +1375,13 @@ class TestEngineSettingsScreen {
         void tab(int index) {
             press(GLFW_KEY_UP);
             press(GLFW_KEY_RIGHT, index);
+            press(GLFW_KEY_DOWN);
+        }
+        void switchTab(int delta) {
+            var keys = screen.lines().stream().map(EngineSettingsScreen.Line::key)
+                    .filter(java.util.Objects::nonNull).toList();
+            press(GLFW_KEY_UP, keys.indexOf(screen.selectedForTest()) + 1);
+            press(delta > 0 ? GLFW_KEY_RIGHT : GLFW_KEY_LEFT, Math.abs(delta));
             press(GLFW_KEY_DOWN);
         }
         Line line(String text) {

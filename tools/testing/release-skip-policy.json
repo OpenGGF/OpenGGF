@@ -55,6 +55,13 @@
       "note": "Loads a checkpoint written by the Japanese program on the other two retail discs."
     },
     {
+      "match": "com.openggf.TestGameplayTeamBootstrapContext#recordingAndPlaybackKeepTheDiscClockUntilReturningToTheHub(Path)",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Records and plays a movie on each retail disc with the opposite host region saved."
+    },
+    {
       "match": "com.openggf.game.soniccd.flow.TestCdRegionalPlay#allRetailDiscsReachPlayablePalmtreePanicAndRestoreTheHostClock",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",

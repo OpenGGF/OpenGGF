@@ -1205,6 +1205,8 @@ public final class EngineSettingsScreen {
             rowLayout = null;
         }
         if (presentationRevision == draft.revision()) return retained;
+        // Typed paths, imported files and a tab reset can all change which discs a scan would find.
+        if (!modTabSelected() && tabs[category] == EngineSettingsDraft.Category.FILES) soundtracks = List.of();
         for (EngineSettingsDraft.Category group : tabs) {
             boolean any = false;
             for (SonicConfiguration key : draft.keys(group)) {
