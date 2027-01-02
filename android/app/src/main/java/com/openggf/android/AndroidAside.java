@@ -33,9 +33,15 @@ final class AndroidAside implements GlAside.Context {
                 || !eglChooseConfig(display, new int[] {EGL_CONFIG_ID, value[0], EGL_NONE}, 0, config, 0, 1, value, 0)) return null;
         EGLContext context = eglCreateContext(display, config[0], current, new int[] {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE}, 0);
         if (context == EGL_NO_CONTEXT) return null;
-        boolean surfaceless = Arrays.asList(eglQueryString(display, EGL_EXTENSIONS).split(" ")).contains("EGL_KHR_surfaceless_context");
-        return new AndroidAside(display, context, surfaceless ? EGL_NO_SURFACE
-                : eglCreatePbufferSurface(display, config[0], new int[] {EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE}, 0));
+        EGLSurface surface = EGL_NO_SURFACE;
+        if (!Arrays.asList(eglQueryString(display, EGL_EXTENSIONS).split(" ")).contains("EGL_KHR_surfaceless_context")) {
+            surface = eglCreatePbufferSurface(display, config[0], new int[] {EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE}, 0);
+            if (surface == EGL_NO_SURFACE) {
+                eglDestroyContext(display, context);
+                return null;
+            }
+        }
+        return new AndroidAside(display, context, surface);
     }
 
     @Override public GlDriver enter() {

@@ -22,7 +22,8 @@ public final class LookState implements AutoCloseable {
 
     public static void guarded(GraphicsManager graphics, Runnable work) {
         try (var before = new LookState(graphics)) {
-            for (int capability : new int[] {GL_BLEND, GL_DEPTH_TEST, GL_CULL_FACE, GL_SCISSOR_TEST, GL_STENCIL_TEST, GL_DITHER}) {
+            for (int capability : new int[] {GL_BLEND, GL_DEPTH_TEST, GL_CULL_FACE, GL_SCISSOR_TEST, GL_STENCIL_TEST, GL_DITHER,
+                    GL_RASTERIZER_DISCARD}) {
                 glDisable(capability);
             }
             glColorMask(true, true, true, true);

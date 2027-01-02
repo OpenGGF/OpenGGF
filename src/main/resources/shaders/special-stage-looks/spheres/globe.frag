@@ -47,7 +47,7 @@ void main()
     vec3 up = n, east = vec3(uHeading.x, 0.0, -uHeading.y), south = -vec3(uHeading.y, 0.0, uHeading.x);
     mat3 own = mat3(normalize(east - up * dot(up, east)), normalize(south - up * dot(up, south)), up);
     vec3 lamp = KEY * own, look = way * own;
-    vec2 per = step_, local = fract(grid) - 0.5, edge = 0.5 - abs(local), side = sign(local);
+    vec2 per = step_, local = fract(grid) - 0.5, edge = 0.5 - abs(fract(grid) - 0.5), side = sign(local);
     vec3 paint = mix(lin(uTileA), lin(uTileB), 0.5 - 0.5 * tile(grid, per));
     // Lines thinner than a few pixels are left out rather than let crawl.
     float size = max(per.x, per.y), fine = clamp(0.030 / size - 0.5, 0.0, 1.0), shows = 1.0 - smoothstep(0.012, 0.050, size);
@@ -74,13 +74,13 @@ void main()
         vec2 towards = side * lamp.xy, shade = exp(-max(edge - BAR, 0.0) / (0.012 + 0.06 * max(towards, 0.0)));
         colour *= 1.0 - 0.62 * fine * max(shade.x, shade.y);
         vec2 from = (edge - BAR - 0.017) / max(vec2(0.0055), per);
-        vec2 line = exp(-from * from) * (0.35 + 0.65 * smoothstep(0.3, -0.5, towards));
+        vec2 line = exp(-from * from) * (1.0 - 0.65 * smoothstep(-0.5, 0.3, towards));
         colour += (colour * 0.55 + 0.03) * max(line.x, line.y) * fine;
     }
 
     // A clear glaze lies over all of it. It mirrors long soft lights, and the sky more and more towards the crest.
     float soft = 0.26 * exp(-sq((r.y - 0.36) * 4.5)) + 0.34 * exp(-sq((r.y - 0.40) * 24.0)) + 0.22 * exp(-sq((r.y - 0.55) * 20.0));
-    colour += (colour * 0.8 + 0.10) * soft * smoothstep(0.95, -0.55, r.x);
+    colour += (colour * 0.8 + 0.10) * soft * (1.0 - smoothstep(-0.55, 0.95, r.x));
     float gloss = 0.04 + 0.36 * sq(sq(max(1.0 + look.z, 0.0)));
     colour = mix(colour, (lin(uSky) + lin(uDawn) * exp(-sq(r.y * 2.5))) * (0.175 + 0.52 * paint), gloss);
 

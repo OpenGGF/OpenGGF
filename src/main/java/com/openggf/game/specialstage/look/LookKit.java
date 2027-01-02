@@ -370,6 +370,7 @@ public final class LookKit {
                 glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, picture, 0);
                 drawBuffer = pictureBuffer;
                 if (samples > 1) {
+                    check();
                     drawBuffer = glGenFramebuffers();
                     glBindFramebuffer(GL_FRAMEBUFFER, drawBuffer);
                     colourBuffer = storage(GL_RGBA8);
@@ -379,12 +380,19 @@ public final class LookKit {
                     depthBuffer = storage(GL_DEPTH_COMPONENT24);
                     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthBuffer);
                 }
-                int status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-                if (status != GL_FRAMEBUFFER_COMPLETE) throw new IllegalStateException("Canvas status " + status);
+                check();
             }
             resume();
             glInvalidateFramebuffer(GL_FRAMEBUFFER, solid ? ALL : COLOUR);
             return this;
+        }
+
+        private void check() {
+            int status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+            if (status == GL_FRAMEBUFFER_COMPLETE) return;
+            String what = "Canvas of " + width + "x" + height + " status " + status;
+            close();
+            throw new IllegalStateException(what);
         }
 
         /** Draw over what is in it. */

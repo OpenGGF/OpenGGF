@@ -45,7 +45,9 @@ final class CdLookHost extends LookHost<CdLookFrame, CdLookMotion> {
         }
         // A cold switch can fall between two 60 Hz waits. Start the clock on
         // a real wait, even on a display that draws several pictures per wait.
-        if (current == null && (paused() || game.fadingIn())) still();
+        // In a pause there is no second one to wait for.
+        boolean cold = current == null || !ready && !game.fadingIn();
+        if (cold && (paused() || game.fadingIn())) still();
         // Keep Original during the entry fade, and while collecting the first
         // two poses after a cold mid-stage change. Paused choices work at once.
         if (!ready && !paused()) {
@@ -67,6 +69,7 @@ final class CdLookHost extends LookHost<CdLookFrame, CdLookMotion> {
         pictures.read();
         current = sample(pictures.actors(game.titleX()));
         previous = game.fadingIn() ? current : sample(pictures.copied(game));
+        start = null;
         ready = !game.fadingIn();
         motion.accept(game.frameCount(), previous, current, 0, now());
     }

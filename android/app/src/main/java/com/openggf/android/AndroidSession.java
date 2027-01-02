@@ -173,11 +173,11 @@ final class AndroidSession {
     double requestedRate() { return requestedRate; }
 
     private void run() {
-        // At Android's usual priority this thread waits for a processor twice as often, and then a picture comes late.
-        // The sound thread stays ahead of it.
-        Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
         String failure = null;
         try {
+            // At Android's usual priority this thread waits for a processor twice as often, and then a picture comes late.
+            // The sound thread stays ahead of it.
+            Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
             try (var diagnostics = host.startDiagnostics(created)) {
                 Engine.run(host);
             }

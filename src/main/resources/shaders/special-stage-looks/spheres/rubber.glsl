@@ -41,7 +41,7 @@ vec3 rubber(Ball b, highp vec3 m, vec3 even, float w, float tilt)
     float k = pow(clamp(0.44 + 0.56 * dot(n, LAMP), 0.0, 1.0), 1.15);
     vec3 c = lit(YELLOW, 0.10 + 0.84 * k) * mix(1.0, here.y, 0.9) * (1.0 - 0.34 * grain * (1.0 - smoothstep(0.0, 0.35, skin.z)));
     // The ground keeps the light off below, and gives back a little.
-    float under = smoothstep(0.35, -0.9, dot(even, b.up)), shine = gleam(n, b.back);
+    float under = 1.0 - smoothstep(-0.9, 0.35, dot(even, b.up)), shine = gleam(n, b.back);
     c = c * (1.0 - 0.45 * under) + lin(vec3(1.0, 0.72, 0.16)) * dot(ground(), vec3(0.30, 0.55, 0.15)) * 0.22 * under;
     // It mirrors nothing. It has a wide dull sheen, and is a little paler at the edge.
     c += vec3(1.0, 0.93, 0.74) * 0.16 * (pow(shine, 9.0) + pow(shine, 40.0));

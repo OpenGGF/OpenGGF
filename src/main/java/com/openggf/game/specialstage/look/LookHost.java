@@ -43,7 +43,7 @@ public abstract class LookHost<F extends LookFrame, M extends LookMotion<?>> {
     private Display shown;
     private double shownAt;
     /** On the slowest devices a picture stays for two turns of the screen. This is the picture, whose it is, and since when. */
-    private final LookKit.Canvas kept = new LookKit.Canvas(false);
+    private LookKit.Canvas kept = new LookKit.Canvas(false);
     private Display keptFrom;
     private double keptAt;
     private int hiddenPictures;
@@ -183,7 +183,8 @@ public abstract class LookHost<F extends LookFrame, M extends LookMotion<?>> {
         Object context = GL.getCapabilities();
         if (lookContext != context) {
             painters.forEach(Painter::forget);
-            shown = null;
+            kept = new LookKit.Canvas(false);
+            shown = keptFrom = null;
         }
         lookContext = context;
         // Behind the white screen the displays take turns. Whichever is slow, the chosen one is next to be seen.
@@ -231,6 +232,7 @@ public abstract class LookHost<F extends LookFrame, M extends LookMotion<?>> {
 
     /** Opens a look here or on another thread, or takes it over from there. */
     private void open(GraphicsManager graphics, Painter painter, boolean atOnce) {
+        boolean failed = true;
         try {
             if (painter.look == null) {
                 if (art == null) art = new LookArt(sky(graphics));
@@ -247,9 +249,12 @@ public abstract class LookHost<F extends LookFrame, M extends LookMotion<?>> {
                 painter.opening.close();
                 painter.opening = null;
             }
+            failed = false;
         } catch (IOException e) {
-            painter.forget();
             throw new UncheckedIOException("Cannot open the special stage display", e);
+        } finally {
+            // This ends the game. Whoever tidies up after it must not run into the same failure again.
+            if (failed) painter.forget();
         }
     }
 
@@ -265,7 +270,8 @@ public abstract class LookHost<F extends LookFrame, M extends LookMotion<?>> {
             int lines = display.pace.lines(Math.round((float) wide * finest / high), finest);
             guarded(graphics, () -> {
                 if (unseen) {
-                    try (LookKit.Canvas aside = new LookKit.Canvas(false).begin(wide, high)) {
+                    try (LookKit.Canvas aside = new LookKit.Canvas(false)) {
+                        aside.begin(wide, high);
                         display.painter.look.draw(frame, aside(logicalWidth, display, wide, high, lines));
                     }
                     return;
@@ -308,8 +314,8 @@ public abstract class LookHost<F extends LookFrame, M extends LookMotion<?>> {
         for (Painter painter : painters) {
             if (painter.look != null && lookContext == GL.getCapabilities()) {
                 guarded(graphics, () -> {
-                    open(graphics, painter, true);
-                    painter.look.close();
+                    // One that failed on the other thread was never open, and nobody waits for it any more.
+                    if (painter.opening == null || painter.opening.join()) painter.look.close();
                 });
             }
             painter.forget();

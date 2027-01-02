@@ -30,13 +30,14 @@ vec3 steel(Ball b, highp vec3 m, vec3 even, float w, float tilt)
     vec3 above = vec3(0.50, 0.53, 0.60) + overhead() * 0.12;
     vec3 below = mix(vec3(dot(ground(), vec3(0.30, 0.55, 0.15))), ground(), 0.6) * 0.46 + 0.08;
     vec3 c = mix(below, above, smoothstep(-0.75, 0.55, high)) * (0.62 + 0.50 * smoothstep(-0.5, 0.9, dot(n, LAMP)));
-    c *= mix(1.0, 0.55, smoothstep(0.2, -0.95, up));
+    c *= mix(0.55, 1.0, smoothstep(-0.95, 0.2, up));
     c += vec3(1.0, 0.98, 0.95) * (0.30 * pow(shine, 8.0) + 0.34 * pow(shine, 22.0));
     c += (0.10 + 0.25 * above) * pow(1.0 - m.z, 3.0) * smoothstep(-0.5, 0.5, up);
 
     // Find the nearest arm, and which way its side faces. x across, y down.
     float angle = atan(p.x, -p.y + 0.00001) + 0.5 * FIFTH, arm = floor(angle / FIFTH) * FIFTH, turn = angle - arm - 0.5 * FIFTH;
-    float r = length(p), d = (0.72 - r * (cos(turn) + 2.64 * abs(sin(turn)))) / 2.82, pixel = max(w, 0.9 * fwidth(r));
+    highp float r = length(p);
+    float d = (0.72 - r * (cos(turn) + 2.64 * abs(sin(turn)))) / 2.82, pixel = max(w, 0.9 * fwidth(r));
     vec2 side = vec2(turn < 0.0 ? -0.9352 : 0.9352, -0.3542);
     side = vec2(cos(arm) * side.x - sin(arm) * side.y, sin(arm) * side.x + cos(arm) * side.y);
     vec3 slope = normalize(even - (b.right * side.x - b.top * side.y) * 0.75);
