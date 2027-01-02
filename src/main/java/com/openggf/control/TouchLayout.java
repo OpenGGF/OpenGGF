@@ -97,26 +97,29 @@ public final class TouchLayout {
         private TouchPreferences saved;
         private TouchControlContext mode;
         private boolean history;
+        private boolean fitted;
         private Layout layout;
 
         public boolean changeSurface(int w, int h, int x, int vw, int vh, HostWindow.Insets safe,
                                      double density, TouchPreferences preferences) {
             if (screen != null && w == screen.width && h == screen.height && x == screen.viewportX
                     && vw == screen.viewportWidth && vh == screen.viewportHeight && screen.safe.equals(safe)
-                    && density == screen.density && saved.equals(preferences)) return false;
+                    && Double.compare(density, screen.density) == 0 && saved.equals(preferences)) return false;
             screen = new Screen(w, h, x, vw, vh, safe, density);
             saved = preferences;
-            layout = null;
+            fitted = false;
             return true;
         }
 
         public Screen screen() { return screen; }
 
         public Layout fit(TouchControlContext context, boolean rewind) {
-            if (layout == null || mode != context || history != rewind) {
+            if (!fitted || mode != context || history != rewind) {
+                layout = screen.fit(context, rewind, saved);
                 mode = context;
                 history = rewind;
-                layout = screen.fit(context, rewind, saved);
+                // A temporarily empty viewport has a valid null result.
+                fitted = true;
             }
             return layout;
         }
