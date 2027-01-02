@@ -1,9 +1,21 @@
 package com.openggf.game.sonic1;
 
+import com.openggf.game.GameModule;
+import com.openggf.game.GameServices;
+import com.openggf.game.ObjectArtOverlayProvider;
+import com.openggf.level.objects.InvincibilityStarsObjectInstance;
+import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectRenderManager;
+import com.openggf.level.objects.ObjectSpriteSheet;
+import com.openggf.level.objects.StubObjectServices;
+import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
 
 import static com.openggf.game.sonic1.constants.Sonic1Constants.*;
 import static com.openggf.level.objects.ObjectArtKeys.*;
@@ -23,6 +35,29 @@ class TestSonic1ObjectArtZones {
             assertFalse(stars.getFrame(4).pieces().isEmpty(), "the first star keeps its ROM index");
             requireSheets(art, SCENERY, BRIDGE, ROCK, GHZ_EDGE_WALL, BREAKABLE_WALL);
             requireSheets(art, CRABMEAT, BUZZ_BOMBER, CHOPPER, MOTOBUG, NEWTRON, CATERKILLER, BATBRAIN, YADRIN, ROLLER);
+        }
+    }
+
+    @Test
+    void fourPictureStarReplacementUsesAllFourModPictures() throws Exception {
+        var sonic = HeadlessTestFixture.builder().withZoneAndAct(0, 0).build().sprite();
+        var art = GameServices.module().getObjectArtProvider();
+        var sheet = art.getSheet(INVINCIBILITY_STARS);
+        var replacement = new ObjectSpriteSheet(sheet.getPatterns(),
+                List.of(sheet.getFrame(4), sheet.getFrame(5), sheet.getFrame(6), sheet.getFrame(7)), 0, 1);
+        var renderer = new ObjectRenderManager(new ObjectArtOverlayProvider(art, Map.of(INVINCIBILITY_STARS, replacement)));
+        var services = new StubObjectServices() {
+            @Override public ObjectRenderManager renderManager() { return renderer; }
+            @Override public GameModule gameModule() { return GameServices.module(); }
+        };
+        var stars = ObjectConstructionContext.construct(services, () -> new InvincibilityStarsObjectInstance(sonic));
+        stars.setServices(services);
+        stars.update(0, sonic);
+        for (int tick = 0; tick < 24; tick++) {
+            stars.update(tick + 1, sonic);
+            var calls = SpriteFrameCaptureInternalAccess.capture(() -> stars.appendRenderCommands(List.of())).calls();
+            assertEquals(tick / 6, ((SpriteFrameCaptureInternalAccess.FrameCall) calls.getFirst()).frameIndex());
+            if (tick % 6 == 2) assertEquals(1, calls.size(), "three gaps must stay empty");
         }
     }
 

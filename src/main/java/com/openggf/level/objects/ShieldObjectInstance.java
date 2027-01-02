@@ -4,6 +4,7 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.game.internal.PowerUpDisplayOverride;
+import com.openggf.physics.Direction;
 import com.openggf.graphics.RenderPriority;
 
 import com.openggf.graphics.GLCommand;
@@ -30,6 +31,9 @@ public class ShieldObjectInstance extends AbstractObjectInstance
     private final int[] animationSequence;
     @RewindTransient(reason = "animation speed is constructor-selected immutable game/art configuration")
     private final int animationSpeed;
+    private boolean initialized;
+    private boolean hFlip;
+    private boolean vFlip;
     private int sequenceIndex = 0;
     private int animationFrameTimer;
     private boolean destroyed = false;
@@ -74,7 +78,19 @@ public class ShieldObjectInstance extends AbstractObjectInstance
             if (!this.player.hasShield()) { destroy(); return; }
             visible = true;
         }
-        if (PowerUpDisplayOverride.hides(tryServices(), this.player)) return;
+        var display = displayOverride();
+        if (!initialized) {
+            initialized = true;
+            if (display != null && display.shieldHasSetupTick()) return;
+        }
+        if (hidden(display)) return;
+        // Anim_SetFrameAndFlipFlags (_incObj/sub AnimateSprite.asm:34-49), Anim_Next
+        // (s2.asm:30442-30451), Animate_Sprite (sonic3k.asm:36197-36223) and AnimateObject
+        // (Level/Object Animate.asm:14-46) copy status bits only when loading a picture.
+        if (this.player != null && (animationFrameTimer == animationSpeed || animationFrameTimer == 0)) {
+            hFlip = this.player.getDirection() == Direction.LEFT;
+            vFlip = this.player.getAir();
+        }
         // AnimateSprite uses this object's obTimeFrame countdown; it is not
         // synchronized to the global V-int counter. The script delay is one less
         // than the number of updates each mapping frame remains displayed.
@@ -92,21 +108,32 @@ public class ShieldObjectInstance extends AbstractObjectInstance
                 () -> appendNativeRenderCommands(commands));
     }
 
+    private PowerUpDisplayOverride displayOverride() {
+        return matchesShieldType(ShieldType.BASIC) ? PowerUpDisplayOverride.find(tryServices()) : null;
+    }
+
+    private boolean hidden(PowerUpDisplayOverride display) {
+        return display != null && (display.displacedByTimeTravel() || player.getInvincibleFrames() > 0);
+    }
+
     private void appendNativeRenderCommands(List<GLCommand> commands) {
         ObjectRenderManager renderManager = tryServices() != null ? getRenderManager() : null;
         PatternSpriteRenderer activeRenderer = renderManager != null
                 ? renderManager.getShieldRenderer() : renderer;
-        if (destroyed || !visible || activeRenderer == null || PowerUpDisplayOverride.hides(tryServices(), this.player)) {
+        var display = displayOverride();
+        if (destroyed || !visible || activeRenderer == null || hidden(display)
+                || (display != null && display.shieldHasSetupTick() && scriptTick() == 0)) {
             return;
         }
 
         int currentFrame = getCurrentFrame();
-        activeRenderer.drawFrameIndex(currentFrame, player.getCentreX(), player.getCentreY(), false, false);
+        activeRenderer.drawFrameIndex(currentFrame, player.getCentreX(), player.getCentreY(), hFlip, vFlip);
     }
 
     @Override
     public boolean isHighPriority() {
-        return player != null && player.isHighPriority();
+        var display = displayOverride();
+        return display != null ? display.highPriority() : player != null && player.isHighPriority();
     }
 
     @Override

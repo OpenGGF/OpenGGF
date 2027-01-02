@@ -328,11 +328,35 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
         }
         int fixedSlot = fixedPowerUpSlotIndex(object);
         if (fixedSlot >= 0) {
+            if (anotherPlayerHoldsSlot(object, fixedSlot)) {
+                objectManager.addRewindableAuxiliaryDynamicObject(object);
+                return;
+            }
             detachDestroyedFixedSlotPredecessors(fixedSlot);
             ObjectLifetimeOps.addDynamicAtReservedSlot(objectManager, object, fixedSlot);
             return;
         }
         objectManager.addDynamicObject(object);
+    }
+
+    // A second team member has no second native slot. Keep the existing owner's
+    // update and put the extra effect outside the level object pool.
+    private boolean anotherPlayerHoldsSlot(ObjectInstance effect, int slot) {
+        var owner = powerUpOwner(effect);
+        if (owner == null) return false;
+        for (var instance : objectManager.getActiveObjects()) {
+            if (instance instanceof AbstractObjectInstance other && other.getSlotIndex() == slot
+                    && !other.isDestroyed()) {
+                var holder = powerUpOwner(other);
+                if (holder != null && holder != owner) return true;
+            }
+        }
+        return false;
+    }
+
+    private static PlayableEntity powerUpOwner(ObjectInstance effect) {
+        if (effect instanceof ShieldObjectInstance shield) return shield.getPlayer();
+        return effect instanceof InvincibilityStarsObjectInstance stars ? stars.boundPlayer() : null;
     }
 
     /**

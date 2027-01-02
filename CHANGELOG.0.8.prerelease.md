@@ -12,9 +12,13 @@ under the matching area heading; see the
   level when it prepares objects at the sides of the screen. Thanks to Ralsei
   peluche for testing on the Galaxy Tab A7 Lite!
 - Fixed Sonic CD’s shield flashing the wrong pictures and the invincibility
-  stars flickering out. Thanks to SYM for reporting both.
+  stars flickering out. Both now stay in front of the scenery on the near
+  path in Metallic Madness. Thanks to SYM for reporting both glitches!
 - Sonic 1’s invincibility stars now leave the original gaps in the trail
-  behind Sonic.
+  behind Sonic. Four-picture star replacements from 0.7 still work.
+- Ordinary shields now turn with the player. In Sonic 1 and Sonic CD, the
+  stars turn too, and two invincible teammates each keep their moving trail
+  when you switch leaders or rewind.
 
 ## Mods
 

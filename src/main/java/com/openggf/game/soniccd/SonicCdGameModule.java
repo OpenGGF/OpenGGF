@@ -386,7 +386,18 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
                     object instanceof com.openggf.game.soniccd.objects.common.CdTitleCard && !object.isDestroyed());
     // ObjPowerup_Shield and ObjPowerup_InvStars (Level/_Objects/Powerup/Main.asm:40-83)
     // return before moving, animating or drawing while the time-warp stars are active.
-    private final PowerUpDisplayOverride warpStars = timeTravel::starsActive;
+    private final PowerUpDisplayOverride powerUpDisplay = new PowerUpDisplayOverride() {
+        @Override public boolean displacedByTimeTravel() { return timeTravel.starsActive(); }
+        // ObjPowerup_Init (Level/_Objects/Powerup/Main.asm:21-36) returns before drawing.
+        @Override public boolean shieldHasSetupTick() { return true; }
+
+        @Override public boolean highPriority() {
+            // ObjPowerup_ShowStars (Level/_Objects/Powerup/Main.asm:95-103), as for the shield.
+            var level = game != null ? game.currentLevel() : null;
+            return level != null && level.payload().stage().zone() == CdZone.METALLIC_MADNESS
+                    && playerStage.profile(level).playerLayerForObjects() == 0;
+        }
+    };
     private final com.openggf.game.internal.NativeTimedRun timedRun = scenes::timeAttackMode;
 
     @Override
@@ -490,7 +501,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         }
         // Title exits to programs other than stages run in the OPTIONS host (docs/architecture/plans/2026-11-12-sonic-cd-programs.md).
         if (type == com.openggf.game.nativemenu.NativeTitleModeProvider.class) return type.cast(programHost);
-        if (type == PowerUpDisplayOverride.class) return type.cast(warpStars);
+        if (type == PowerUpDisplayOverride.class) return type.cast(powerUpDisplay);
         if (type == com.openggf.game.internal.NativeTimedRun.class) {
             return type.cast(timedRun);
         }

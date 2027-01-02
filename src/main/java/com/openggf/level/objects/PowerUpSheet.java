@@ -30,6 +30,13 @@ public final class PowerUpSheet extends ObjectSpriteSheet {
         loops = source.loops;
     }
 
+    /** 0.7 mod sheets stored just stars 4–7 at 0–3. Only the overlay indices change. */
+    static boolean compactStarOverlay(ObjectRenderManager renderers) {
+        String key = ObjectArtKeys.INVINCIBILITY_STARS;
+        return ObjectArtOverlayProvider.overrides(renderers.getArtProvider(), key)
+                && renderers.getSheet(key).getFrameCount() == 4;
+    }
+
     static Loop[] find(ObjectRenderManager renderers, String key) {
         // A character donor or static art overlay keeps the host's power-up scripts.
         var provider = renderers != null ? renderers.getArtProvider() : null;

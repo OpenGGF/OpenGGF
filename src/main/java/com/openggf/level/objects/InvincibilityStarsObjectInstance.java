@@ -99,8 +99,9 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
     // Shi_Stars (_incObj/38 Shield and Invincibility.asm:80-107) and ObjPowerup_ShowStars
     // (Level/_Objects/Powerup/Main.asm:104-133) use the same six-position spacing and phase.
     private static final int S1_TRAIL_PHASE_COUNT = 6;
-    // All four scripts start together. Rewind only needs the number of active ticks.
+    // The scripts share one clock. Each layer holds its own flips until the next picture.
     private int trailTick = -2;
+    private final int[] trailFlips = new int[STAR_COUNT];
 
     InvincibilityStarsObjectInstance() {
         this(null);
@@ -168,8 +169,16 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
 
     private void updateSonic1Trail() {
         // ObjPowerup_Init (Level/_Objects/Powerup/Main.asm:21-36) returns without drawing.
-        if (trailTick == -2 || !PowerUpDisplayOverride.active(tryServices())) {
-            trailTick++;
+        if (trailTick != -2 && PowerUpDisplayOverride.starsHidden(tryServices())) return;
+        if (++trailTick < 0) return;
+        var trail = PowerUpSheet.find(getRenderManager(), ObjectArtKeys.INVINCIBILITY_STARS);
+        if (trail == null) return;
+        // Shi_Stars (_incObj/38 Shield and Invincibility.asm:99-107) and ObjPowerup_ShowStars
+        // (Level/_Objects/Powerup/Main.asm:127-133) feed player status to the animator.
+        // The first layer holds its flips for six ticks while the others reload every tick.
+        int flips = (player.getDirection() == Direction.LEFT ? 1 : 0) | (player.getAir() ? 2 : 0);
+        for (int i = 0; i < STAR_COUNT; i++) {
+            if (trailTick % trail[i].ticks() == 0) trailFlips[i] = flips;
         }
     }
 
@@ -224,10 +233,10 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
     }
 
     private void appendSonic1TrailRenderCommands(PatternSpriteRenderer renderer, ObjectRenderManager renderManager) {
-        if (trailTick < 0 || PowerUpDisplayOverride.active(tryServices())) return;
+        if (trailTick < 0 || PowerUpDisplayOverride.starsHidden(tryServices())) return;
         var trail = PowerUpSheet.find(renderManager, ObjectArtKeys.INVINCIBILITY_STARS);
         if (trail == null) return;
-        boolean hFlip = player.getDirection() == Direction.LEFT;
+        boolean compact = PowerUpSheet.compactStarOverlay(renderManager);
 
         for (int i = 0; i < STAR_COUNT; i++) {
             // ObjPowerup_ShowStars (Level/_Objects/Powerup/Main.asm:104-133) counts from
@@ -237,7 +246,11 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
             int starY = player.getCentreY(framesBehind);
             var loop = trail[i];
             int frameIndex = loop.frames()[(trailTick / loop.ticks()) % loop.frames().length];
-            renderer.drawFrameIndex(frameIndex, starX, starY, hFlip, false);
+            if (compact) {
+                if (frameIndex == 0) continue;
+                frameIndex -= 4;
+            }
+            renderer.drawFrameIndex(frameIndex, starX, starY, (trailFlips[i] & 1) != 0, (trailFlips[i] & 2) != 0);
         }
     }
 
@@ -262,7 +275,8 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean isHighPriority() {
-        return false;
+        var display = PowerUpDisplayOverride.find(tryServices());
+        return display != null && display.highPriority();
     }
 
     @Override
