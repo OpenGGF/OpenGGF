@@ -113,6 +113,11 @@ public class SignpostObjectInstance extends BoxObjectInstance implements Sonic2N
         return new SignpostObjectInstance(ctx.spawn(), "Signpost");
     }
 
+    @Override
+    public boolean endsInWalkOff() {
+        return competitionSession() == null;
+    }
+
     private Sonic2CompetitionSession competitionSession() {
         // Authored goals use campaign completion even when the host exposes a competition session.
         return AUTHORED_GOAL_KEY.equals(spawn.objectKey()) ? null

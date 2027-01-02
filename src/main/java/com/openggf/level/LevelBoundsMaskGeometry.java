@@ -40,8 +40,9 @@ final class LevelBoundsMaskGeometry {
             for (var object : level.objectManager.getActiveObjects()) {
                 if (object instanceof LevelSpritePresentation.WalkOffSignpost sign && !sign.isDestroyed()
                         && sign.getX() >= level.camera.getMaxX()
-                        && sign.getX() < level.camera.getMaxX() + ArenaMaskState.NATIVE_WIDTH) {
-                    return walkOffBounds(level.level, currentMaxX, sign.getY());
+                        && sign.getX() < level.camera.getMaxX() + ArenaMaskState.NATIVE_WIDTH
+                        && sign.endsInWalkOff()) {
+                    return walkOffBounds(level.level, currentMaxX, sign.groundY());
                 }
             }
         }
@@ -55,12 +56,12 @@ final class LevelBoundsMaskGeometry {
         return new Bounds(level.camera.getMinX(), currentMaxX);
     }
 
-    private static Bounds walkOffBounds(Level level, int currentMaxX, int signY) {
+    private static Bounds walkOffBounds(Level level, int currentMaxX, int groundY) {
         // Keep the ordinary playable strip. Beyond it, follow the ground at the sign
         // only to the first empty layout block. Emerald Hill has zero-filled padding
         // before the end of its map, while Palmtree Panic ends at the map edge.
         int size = level.getBlockPixelSize();
-        int row = signY / size;
+        int row = groundY / size;
         int end = currentMaxX + ArenaMaskState.NATIVE_WIDTH;
         int width = level.getLayerWidthBlocks(0);
         if (row >= 0 && row < level.getLayerHeightBlocks(0)) {

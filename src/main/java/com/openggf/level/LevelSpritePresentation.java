@@ -17,7 +17,10 @@ public final class LevelSpritePresentation {
     private LevelSpritePresentation() { }
 
     /** A running finish closes the camera behind the player, without enclosing an arena. */
-    public interface WalkOffSignpost extends com.openggf.level.objects.ObjectInstance { }
+    public interface WalkOffSignpost extends com.openggf.level.objects.ObjectInstance {
+        default boolean endsInWalkOff() { return true; }
+        default int groundY() { return getY(); }
+    }
 
     /** Screen-space tally admitted with the objects but shown above the widescreen cover. */
     public interface ActResults { }

@@ -14,6 +14,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.Pattern;
 import com.openggf.level.render.NumericPatternWriter;
 import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.objects.ZeroScalarArgsRewindRecreatable;
@@ -402,7 +403,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         // first movement belongs to that following pass, with no extra delay.
         // Keep the non-native host-return policy's existing expiry boundary.
         if (services().runPolicy().returnsToHostOnActCompletion()
-                || (!specialStageAfter && isSBZ2())) {
+                || (!specialStageAfter && continuesPastSign(services()))) {
             super.updateWait();
         } else if (stateTimer > getWaitDuration()) {
             state = STATE_EXIT;
@@ -428,7 +429,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         }
         if (specialStageAfter) {
             advanceToSpecialStage();
-        } else if (isSBZ2()) {
+        } else if (continuesPastSign(services())) {
             // ROM: Got_ChkBonus lines 122-124: addq.b #4,obRoutine skips
             // Got_NextLevel and goes to Got_Wait($C) -> Got_Move2($E) -> loc_C766($10).
             // The 180-frame wait (STATE_WAIT) has already elapsed; now enter slide-out.
@@ -520,10 +521,10 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
      * Checks whether the current level is SBZ Act 2 (zone word $0501).
      * ROM: cmpi.w #(id_SBZ<<8)+1,(v_zone).w
      */
-    private boolean isSBZ2() {
-        return services().currentLevel() != null
-                && services().romZoneId() == Sonic1ZoneConstants.ZONE_SBZ
-                && services().currentAct() == 1;
+    static boolean continuesPastSign(ObjectServices services) {
+        return services.currentLevel() != null
+                && services.romZoneId() == Sonic1ZoneConstants.ZONE_SBZ
+                && services.currentAct() == 1;
     }
 
     /**
@@ -612,7 +613,9 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (!plcReadinessPassed) {
+        // Got_SBZ2_StartCutscene (3A Got Through Card.asm:258-269) deletes the
+        // cards. Only the invisible ring bonus controller survives to scroll.
+        if (!plcReadinessPassed || state == STATE_SBZ2_SCROLL) {
             return;
         }
         var camera = services().camera();
@@ -653,6 +656,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         for (int i = 0; i < CARD_PARTS.length; i++) {
             CardPart part = CARD_PARTS[nativeOrder ? i : CARD_PARTS.length - 1 - i];
             int element = part.element();
+            if (elemExited[element]) continue;
             int frame = element == ELEM_ACT ? FRAME_ACT_BASE + actNumber - 1 : part.frame();
             if (element == ELEM_SONIC_HAS) {
                 frame = Sonic1CharacterPresentation.actHeader(renderManager.getResultsSheet(), services().spriteManager());

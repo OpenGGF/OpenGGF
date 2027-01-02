@@ -1288,6 +1288,11 @@ public final class LevelRenderer {
     }
     private void drawPresentedSprites(SpritePresentation.Frame frame, int cameraX, int cameraY,
                                       java.util.function.Predicate<SpritePresentation.Layer> visible) {
+        drawPresentedSprites(frame, cameraX, cameraY, visible, false);
+    }
+
+    private void drawPresentedSprites(SpritePresentation.Frame frame, int cameraX, int cameraY,
+                                      java.util.function.Predicate<SpritePresentation.Layer> visible, boolean overlay) {
         int flushInset = CameraPresentationAccess.inset(lm.camera, lm.camera.getX()
                 + com.openggf.graphics.SpriteMotionInternalAccess.cameraOffset(lm.graphicsManager).x());
         // At a bound the last completed picture can have a different margin
@@ -1297,12 +1302,23 @@ public final class LevelRenderer {
                 ? CameraPresentationAccess.inset(lm.camera, picture.registers().cameraX()) : flushInset;
         int originX = cameraX + inset - flushInset;
         if (motionSpriteProjection == null) {
-            com.openggf.level.render.SpritePresentationRenderer.drawNative(lm.graphicsManager, frame,
-                    originX, cameraY, visible, presentationRuntime(), inset);
+            drawSpriteFrame(frame, originX, cameraY, visible, inset, overlay);
         } else {
             com.openggf.graphics.SpriteMotionInternalAccess.withProjection(lm.graphicsManager, motionSpriteProjection,
-                    () -> com.openggf.level.render.SpritePresentationRenderer.drawNative(lm.graphicsManager, frame,
-                            originX, cameraY, visible, presentationRuntime(), inset));
+                    () -> drawSpriteFrame(frame, originX, cameraY, visible, inset, overlay));
+        }
+    }
+
+    private void drawSpriteFrame(SpritePresentation.Frame frame, int x, int y,
+                                 java.util.function.Predicate<SpritePresentation.Layer> visible, int inset, boolean overlay) {
+        if (overlay) {
+            // The native pass clears the scene stencil and resets the scissor. The
+            // tally already passed sprite admission, so paint it in plain layer order.
+            com.openggf.level.render.SpritePresentationRenderer.draw(lm.graphicsManager, frame,
+                    x, y, visible, presentationRuntime(), inset);
+        } else {
+            com.openggf.level.render.SpritePresentationRenderer.drawNative(lm.graphicsManager, frame,
+                    x, y, visible, presentationRuntime(), inset);
         }
     }
 
@@ -2237,16 +2253,13 @@ public final class LevelRenderer {
     private com.openggf.graphics.ArenaMaskState drawSceneSprites(
             SpriteManager spriteManager, LevelManager.LevelRenderOptions options, Camera camera) {
         DebugOverlayManager overlayManager = lm.overlayManager;
-        var mask = options.hasGameplayPass() && !drawingLinkedStop() && !(cinematicDraw && cinematicBoundsMaskSuppressed)
-                ? displayedArenaMask() : null;
-        boolean deferResults = mask != null && options.includeObjectSprites() && mask.visible(CameraPresentationAccess.width(camera));
         if (options.hasGameplayPass()) {
             if (options.includePlayerSprites()
                     && options.includeObjectSprites()
                     && options.includeRings()) {
-                renderSpriteObjectPass(spriteManager, options.includeWaterSurface(), deferResults);
+                renderSpriteObjectPass(spriteManager, options.includeWaterSurface());
             } else {
-                renderSpriteObjectPassFiltered(spriteManager, options, deferResults);
+                renderSpriteObjectPassFiltered(spriteManager, options);
             }
             if (options.includeObjectSprites() && !cinematicDraw && lm.runway.stop != null) {
                 lm.runway.stop.drawBreakEffects();
@@ -2268,16 +2281,20 @@ public final class LevelRenderer {
         }
 
         // Share only the mask enqueued for this picture with the join painter.
-        if (mask == null) return null;
+        if (!options.hasGameplayPass() || drawingLinkedStop() || (cinematicDraw && cinematicBoundsMaskSuppressed)) return null;
+        var mask = displayedArenaMask();
         com.openggf.graphics.ArenaMaskRenderer.enqueue(lm.graphicsManager, mask);
-        // Keep the admitted tally above the covered columns. Runners and scenery stay underneath.
-        if (deferResults) {
+        // Preserve the original sprite order against rings and water everywhere in the
+        // world. Only repeat already admitted tally pieces where the mask painted over them.
+        int width = CameraPresentationAccess.width(camera);
+        if (options.includeObjectSprites() && mask.visible(width)) {
             boolean filtered = !options.includePlayerSprites() || !options.includeRings();
             var frame = LevelSpritePresentation.enabled(lm) && (filtered || !cinematicDraw)
                     ? spriteTables.published() : liveSpriteFrame;
             if (frame != null && frame.hasLayer(layer -> layer == SpritePresentation.Layer.RESULTS)) {
-                drawPresentedSprites(frame, camera.getXWithShake(), camera.getYWithShake(),
-                        layer -> layer == SpritePresentation.Layer.RESULTS);
+                com.openggf.graphics.ArenaMaskRenderer.drawOverCover(lm.graphicsManager, mask, width,
+                        () -> drawPresentedSprites(frame, camera.getXWithShake(), camera.getYWithShake(),
+                                layer -> layer == SpritePresentation.Layer.RESULTS, true));
             }
         }
         return mask;
@@ -2593,23 +2610,17 @@ public final class LevelRenderer {
      * sprites/objects visible while the level tiles remain hidden.
      */
     public void renderSpriteObjectPass(SpriteManager spriteManager, boolean includeWaterSurface) {
-        renderSpriteObjectPass(spriteManager, includeWaterSurface, false);
-    }
-
-    private void renderSpriteObjectPass(SpriteManager spriteManager, boolean includeWaterSurface, boolean deferResults) {
         if (beginStopSpritePass(true, true, includeWaterSurface)) return;
-        java.util.function.Predicate<SpritePresentation.Layer> visible = layer ->
-                !layer.isHud() && !(deferResults && layer == SpritePresentation.Layer.RESULTS);
         if (!preparingSpritePresentation && LevelSpritePresentation.enabled(lm) && !cinematicDraw) {
             drawHomingAttackEffects(spriteTables.published());
-            drawPublishedSprites(visible);
+            drawPublishedSprites(layer -> !layer.isHud());
             drawHomingAttackOverlay();
         } else if (preparingSpritePresentation) {
             prepareOrDrawLiveSprites(spriteManager);
         } else {
             if (!motionAdopted || liveSpriteFrame == null) liveSpriteFrame = liveSpriteTableForDraw(spriteManager);
             drawHomingAttackEffects(liveSpriteFrame);
-            drawPresentedSprites(liveSpriteFrame, lm.camera.getXWithShake(), lm.camera.getYWithShake(), visible);
+            drawPresentedSprites(liveSpriteFrame, lm.camera.getXWithShake(), lm.camera.getYWithShake(), layer -> !layer.isHud());
             drawHomingAttackOverlay();
         }
         if (preparingSpritePresentation) return;
@@ -2794,8 +2805,7 @@ public final class LevelRenderer {
         return true;
     }
 
-    private void renderSpriteObjectPassFiltered(SpriteManager spriteManager, LevelManager.LevelRenderOptions options,
-                                                boolean deferResults) {
+    private void renderSpriteObjectPassFiltered(SpriteManager spriteManager, LevelManager.LevelRenderOptions options) {
         if (beginStopSpritePass(options.includePlayerSprites(), options.includeObjectSprites(), options.includeWaterSurface())) return;
         PerformanceProfiler profiler = lm.profiler;
         ObjectManager objectManager = lm.objectManager;
@@ -2806,8 +2816,7 @@ public final class LevelRenderer {
 
         java.util.function.Predicate<SpritePresentation.Layer> visible = layer -> switch (layer) {
             case PLAYER -> options.includePlayerSprites();
-            case OBJECT -> options.includeObjectSprites();
-            case RESULTS -> options.includeObjectSprites() && !deferResults;
+            case OBJECT, RESULTS -> options.includeObjectSprites();
             case RINGS -> options.includeRings();
             case HUD, HUD_COUNTERS -> false;
         };
