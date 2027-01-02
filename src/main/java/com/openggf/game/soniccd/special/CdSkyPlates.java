@@ -135,6 +135,17 @@ final class CdSkyPlates implements LookKit.Resource {
                 paint.array("uBalls", plate.kind() == Kind.STRIP && plate.from() > BACK ? CdBalls.observatories(dots.pixels) : new float[8]);
             }
             case "cd/castle.frag" -> paint.texture("uBillows", 1, billows).texture("uBlocks", 3, numbers(CdCastle.WIDE, CdCastle.HIGH, CdCastle.blocks(dots.pixels)));
+            case "cd/towers.frag" -> {
+                var towers = new CdTowers(dots.pixels);
+                ball = towers.pyramid;
+                paint.texture("uTowers", 1, numbers(HORIZON, CdTowers.MOST, towers.towers));
+            }
+            case "cd/wild.frag" -> paint.texture("uBillows", 1, billows);
+            case "cd/works.frag" -> paint.texture("uWorks", 1, numbers(CdWorks.WIDE, CdWorks.HIGH, CdWorks.parts(dots.pixels)));
+            case "cd/overhead.frag" -> {
+                ball = CdBalls.overhead(dots.pixels);
+                left = Math.round(ball[0]) - plate.wide() / 2;
+            }
             case "cd/base.frag" -> paint.array("uBalls", CdBalls.domes(dots.pixels));
             case "cd/giant.frag" -> {
                 ball = CdBalls.giant(dots.pixels);

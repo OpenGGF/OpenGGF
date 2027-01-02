@@ -40,3 +40,11 @@ float cloud(vec2 p, float wrap, int octaves, float fall)
     }
     return sum / all;
 }
+
+// Which way gas turns: round the hills and hollows of a noise, so that it curls and never piles up. Repeats after 1024 cells.
+vec2 curl(vec2 p)
+{
+    const float E = 0.07;
+    float o = cloud(p, 1024.0, 3, 0.5);
+    return vec2(cloud(p + vec2(0.0, E), 1024.0, 3, 0.5) - o, o - cloud(p + vec2(E, 0.0), 1024.0, 3, 0.5)) / E;
+}

@@ -3,6 +3,7 @@
 #include "modern/noise.glsl"
 uniform sampler2D uSky;    // the sky, small and soft, from the horizon upwards
 uniform mediump vec3 uFar, uNear;  // its own colour at the horizon and close by
+uniform mediump float uMirror;  // how much of the sky it throws back
 uniform vec3 uEye;         // where Sonic is on the map, and how high the camera stands
 uniform vec2 uAngle;       // sine and cosine of its turn
 uniform float uWidth;      // dots across the picture
@@ -31,5 +32,5 @@ void main()
     vec2 up = vec2((vAt.x - 128.0) / uWidth + 0.5, down * 1.3 / 128.0) + lean * vec2(0.04, 0.18);
     mediump vec3 own = mix(lin(uFar), lin(uNear), close_) * (0.85 + 0.6 * lean.x);
     mediump vec3 sky = lin(textureLod(uSky, clamp(up, vec2(0.0), vec2(1.0, 0.98)), 0.0).rgb);
-    outColour = vec4(shown(mix(own, sky * 0.8 + own * 0.35, mirror * 0.75)), 0.0);
+    outColour = vec4(shown(mix(own, sky * 0.8 + own * 0.35, mirror * uMirror)), 0.0);
 }

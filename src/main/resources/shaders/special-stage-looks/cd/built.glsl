@@ -1,6 +1,5 @@
 // What people have built, out of the disc's dots. Every surface is the side of a body: it has a lit and a dark side, and edges.
-// A map says what each dot is: red the kind, green how much light falls on it, alpha its number on the disc (cd/cells3.frag
-// and the like). Needs modern/light.glsl, modern/noise.glsl and cd/plate.glsl, and every place has to add the four below.
+// A map says what each dot is (cd/kinds.glsl), and in alpha its number on the disc. Needs modern/light.glsl, modern/noise.glsl and cd/plate.glsl, and every place has to add the four below.
 #include "cd/kinds.glsl"
 
 uniform sampler2D uMap;
@@ -15,8 +14,6 @@ vec3 stuff(vec3 c, vec2 at, vec4 to, int number);
 // The light of a window or a lamp, at a place within its dot. number: the disc's. light: how bright it is, as for a wall.
 vec3 shining(int number, float light, ivec2 cell, vec2 in_);
 
-int kind(vec4 its) { return int(its.r * 255.0 + 0.5); }
-float light(vec4 its) { return its.g * 6.0 - 1.0; }
 int kind(ivec2 c) { return kind(dot_(c)); }
 
 // Whether two dots belong to one surface.
