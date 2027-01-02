@@ -8,6 +8,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Solid ground before the bar in Boss Rush:** stopping just left of the bar
+  and jumping no longer drops you through the floor before Angel Island 1 or 2.
+  The same fix covers fast falls at every other arrival. Thanks to Enixoy for
+  the report.
+
 ## Mods
 
 ## Setup

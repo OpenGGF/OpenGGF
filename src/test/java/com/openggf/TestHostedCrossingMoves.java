@@ -4,6 +4,7 @@ import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.game.ShieldType;
 import com.openggf.game.session.GameplayRunPolicy;
+import com.openggf.game.session.SessionManager;
 import com.openggf.level.PreparedLevelWorkerTestSync;
 import com.openggf.mods.run.RunArea;
 import com.openggf.mods.run.RunHandle;
@@ -33,6 +34,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /** Each character uses the moves of the game it stands in, on both sides of the bar between two cartridges. */
 class TestHostedCrossingMoves {
     private static final RunHandle.Runway AIZ_STRIP = new RunHandle.Runway(0x1100, 128, 0xD00, 0x1500, 0x1250);
+    private static final RunHandle.Encounter AIZ_2 = new RunHandle.Encounter(0, 1, 0x4830, 0x1F9, 2);
     private GameplayCaptureSession session;
     private AbstractPlayableSprite player;
     private Tails departedPartner;
@@ -121,6 +123,34 @@ class TestHostedCrossingMoves {
         assertTrue(fireDash(), "the picture behind the bar still shows the fire shield");
         walkTo(bar + 24);
         assertFalse(fireDash());
+    }
+
+    /** Angel Island 2's surface cell is 3 pixels deep. The ground before the bar needs the solid cells below it too. */
+    @Test void jumpsLandOnTheShallowGroundBeforeTheBar() throws Exception {
+        var rom = RomTestUtils.ensureSonic3kRomAvailable();
+        enter(GameId.S3K, rom, AIZ, AIZ_STRIP, GameId.S3K, rom, AIZ_2, "sonic", null);
+        walkTo(bar - 60);
+        int standing = player.getCentreY();
+        var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+        for (int hold = 2; hold <= 20; hold += 2) {
+            for (int i = 0; i < hold; i++) step(session, INPUT_JUMP);
+            assertTrue(player.getAir());
+            while (player.getYSpeed() <= 0) step(session, 0);
+            var falling = rewind.capture();
+            int frames = land(standing, hold);
+            rewind.restore(falling);
+            assertEquals(frames, land(standing, hold), "a rewind lands on the same frame");
+        }
+    }
+
+    private int land(int standing, int hold) {
+        int frames = 0;
+        for (; player.getAir(); frames++) {
+            step(session, 0);
+            assertTrue(player.getCentreY() <= standing + 8, "fell through the floor, jump held for " + hold);
+        }
+        assertEquals(standing, player.getCentreY());
+        return frames;
     }
 
     private void fly() {
