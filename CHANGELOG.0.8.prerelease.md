@@ -8,6 +8,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In Edge widescreen, you can now get past the tower in **Launch Base 1**
+  and reach Final Zone past the false floor and spring in **Scrap Brain**.
+  Knuckles and Eggman also turn up where they should in Hydrocity, Carnival
+  Night and Flying Battery.
+
 - **Solid ground before the bar in Boss Rush:** stopping just left of the bar
   and jumping no longer drops you through the floor before Angel Island 1 or 2.
   Other entrances with solid ground underneath now catch fast falls too. Thanks
