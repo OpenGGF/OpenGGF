@@ -1776,16 +1776,13 @@ public final class IczEndBossInstance extends AbstractBossInstance
     // loc_71C36 loads the boss attributes (sonic3k.asm:150686-150688).
     // ObjDat3_72306 supplies high art priority and $280 (sonic3k.asm:151341-151345).
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x280);
-    // Draw the folded children in their own priority lists. Top, both
-    // platforms and frost use the four entries at sonic3k.asm:151346-151359.
-    // The head, ship and flame each use $280 (sonic3k.asm:136710-136714,136720-136727).
+    // Both piston sections share the body's $280 list. Top and frost use
+    // separate lists in the table at word_72312 (sonic3k.asm:151346-151359).
+    // ObjDat_RobotnikShip also uses $280 (sonic3k.asm:136720-136724).
     // CreateChild1_Normal copies the parent's art word (sonic3k.asm:177015-177024).
     // Child_SyncDraw keeps bit 15 in sync (sonic3k.asm:138906-138916).
     private static final int TOP_CHILD_BUCKET = RenderPriority.fromS3kWord(0x200);
-    private static final int MIDDLE_CHILD_BUCKET = RenderPriority.fromS3kWord(0x280);
-    private static final int BOTTOM_CHILD_BUCKET = RenderPriority.fromS3kWord(0x280);
     private static final int FROST_PUFF_BUCKET = RenderPriority.fromS3kWord(0x80);
-    private static final int ROBOTNIK_SHIP_BUCKET = RenderPriority.fromS3kWord(0x280);
     private static final boolean PARTS_HIGH_PRIORITY = true;
     private static final int[] NO_EXTRA_BUCKETS = new int[0];
     private static final int[][] EXTRA_BUCKETS_BY_MASK =
@@ -1811,28 +1808,18 @@ public final class IczEndBossInstance extends AbstractBossInstance
 
     @Override
     public int[] extraRenderBuckets() {
-        if (!arenaGateInitialized) {
+        if (!arenaGateInitialized || defeatHandoffComplete) {
             return NO_EXTRA_BUCKETS;
         }
-        int mask = 0;
-        if (robotnikShipVisible) {
-            mask |= bucketBit(ROBOTNIK_SHIP_BUCKET);
-        }
-        if (!defeatHandoffComplete) {
-            if (structuralChildren != null) {
-                mask |= bucketBit(TOP_CHILD_BUCKET) | bucketBit(MIDDLE_CHILD_BUCKET)
-                        | bucketBit(BOTTOM_CHILD_BUCKET);
-            }
-            if (effectChildren != null) {
-                for (EffectChild child : effectChildren) {
-                    if (child.isVisible()) {
-                        mask |= bucketBit(FROST_PUFF_BUCKET);
-                        break;
-                    }
+        int mask = structuralChildren == null ? 0 : bucketBit(TOP_CHILD_BUCKET);
+        if (effectChildren != null) {
+            for (EffectChild child : effectChildren) {
+                if (child.isVisible()) {
+                    mask |= bucketBit(FROST_PUFF_BUCKET);
+                    break;
                 }
             }
         }
-        mask &= ~bucketBit(PRIORITY_BUCKET);
         return extraBucketsForMask(mask);
     }
 
@@ -1868,45 +1855,52 @@ public final class IczEndBossInstance extends AbstractBossInstance
         if (!arenaGateInitialized) {
             return;
         }
-        if (defeatHandoffComplete) {
-            if (bucket == ROBOTNIK_SHIP_BUCKET) {
-                renderRobotnikShip();
-            }
-            return;
-        }
-        PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.ICZ_END_BOSS);
-        if (renderer == null || !renderer.isReady()) {
+        // The ship continues flying after the shell hands off to the capsule.
+        PatternSpriteRenderer renderer = defeatHandoffComplete ? null : getRenderer(Sonic3kObjectArtKeys.ICZ_END_BOSS);
+        if (!defeatHandoffComplete && renderer == null) {
             return;
         }
 
-        if (bucket == FROST_PUFF_BUCKET) {
+        if (bucket == PRIORITY_BUCKET) {
+            drawMainAssembly(renderer);
+        } else if (renderer != null && bucket == FROST_PUFF_BUCKET) {
             drawFrostPuffs(renderer);
+        } else if (renderer != null && bucket == TOP_CHILD_BUCKET) {
+            drawStructuralChild(renderer, 0);
         }
-        // Draw_Sprite appends in Process_Sprites slot order and lower sprite-table
-        // entries win. loc_71C36 allocates the ship before the three body children
-        // (150625-150632), so within a shared list the parent is on top, then the
-        // ship group, then top, middle and bottom. Painter's order therefore runs
-        // bottom, middle, ship, body; the top child sits in its own $200 list.
-        if (structuralChildren != null) {
-            if (bucket == BOTTOM_CHILD_BUCKET) {
-                drawStructuralChild(renderer, BOTTOM_CHILD_INDEX);
-            }
-            if (bucket == MIDDLE_CHILD_BUCKET) {
-                drawStructuralChild(renderer, MIDDLE_CHILD_INDEX);
-            }
+    }
+
+    private void drawMainAssembly(PatternSpriteRenderer renderer) {
+        // loc_71C36 creates the ship before the piston children (sonic3k.asm:150686-150700).
+        // sub_1AAFC walks slots forward (sonic3k.asm:36024-36032). Draw_Sprite
+        // appends to the list (sonic3k.asm:36171-36180), and loc_1AD4A consumes
+        // it front to back (sonic3k.asm:36371-36377). First opaque pixel wins.
+        // The manager orders whole objects, so this folded assembly must order its own parts.
+        var ship = robotnikShipVisible ? getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP) : null;
+        var graphics = services().graphicsManager();
+        if (graphics != null && graphics.isSpriteSatCollectionActive()) {
+            drawHull(renderer);
+            drawShip(ship);
+            drawStructuralChild(renderer, MIDDLE_CHILD_INDEX);
+            drawStructuralChild(renderer, BOTTOM_CHILD_INDEX);
+            drawShipChildren(ship, true);
+        } else {
+            // Direct painting puts the last opaque pixel in front.
+            drawShipChildren(ship, false);
+            drawStructuralChild(renderer, BOTTOM_CHILD_INDEX);
+            drawStructuralChild(renderer, MIDDLE_CHILD_INDEX);
+            drawShip(ship);
+            drawHull(renderer);
         }
-        if (bucket == ROBOTNIK_SHIP_BUCKET) {
-            renderRobotnikShip();
-        }
+    }
+
+    private void drawHull(PatternSpriteRenderer renderer) {
         // loc_71D80 installs the non-drawing Obj_Wait for the capsule.
         // The ship and fragments have their own lifetimes (sonic3k.asm:150788-150796,178040-178048).
-        if (bucket == PRIORITY_BUCKET && !defeatShellReleased) {
+        if (renderer != null && !defeatShellReleased) {
             boolean flipped = (state.renderFlags & 1) != 0;
             renderer.drawFrameIndexWithPaletteBase(mappingFrame, state.x, state.y, flipped, false,
                     BODY_PALETTE_BASE);
-        }
-        if (structuralChildren != null && bucket == TOP_CHILD_BUCKET) {
-            drawStructuralChild(renderer, 0);
         }
     }
 
@@ -1935,48 +1929,60 @@ public final class IczEndBossInstance extends AbstractBossInstance
     }
 
     private void drawStructuralChild(PatternSpriteRenderer renderer, int index) {
-        if (index < 0 || structuralChildren == null || index >= structuralChildren.length) {
+        if (renderer == null || structuralChildren == null || index >= structuralChildren.length) {
             return;
         }
         StructuralChildElement child = structuralChildren[index];
         if (!S3kBossFlickerMove.isVisible(child.flickerCounter)) {
             return;
         }
+        // The middle section's art extends beyond its 8 by 12 half-extents.
+        // loc_71ECA (sonic3k.asm:150902-150904) loads word_72318 (sonic3k.asm:151349-151351).
+        // Render_Sprites checks that child's own bounds before emitting any pieces
+        // (sonic3k.asm:36384-36405), even when the bottom section is already visible.
+        if (index == MIDDLE_CHILD_INDEX && !isWithinBuildSpritesBounds(child.x, child.y, 8, 0xC)) {
+            return;
+        }
         renderer.drawFrameIndexWithPaletteBase(child.frame, child.x, child.y, child.flipX, false,
                 BODY_PALETTE_BASE);
     }
 
-    private void renderRobotnikShip() {
-        if (!robotnikShipVisible) {
+    private void drawShip(PatternSpriteRenderer ship) {
+        if (ship != null) {
+            ship.drawFrameIndex(robotnikShipFrame, robotnikShipX, robotnikShipY, robotnikShipFlipX(), false,
+                    ROBOTNIK_SHIP_PALETTE_LINE);
+        }
+    }
+
+    private void drawShipChildren(PatternSpriteRenderer ship, boolean frontToBack) {
+        if (ship == null) {
             return;
         }
-        PatternSpriteRenderer shipRenderer = getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
-        if (shipRenderer == null || !shipRenderer.isReady()) {
-            return;
-        }
+        // Obj_RobotnikShipInit creates the pilot after the piston slots are taken
+        // (sonic3k.asm:136475-136481,177015-177025). The flame created at loc_67F1E
+        // (sonic3k.asm:136528-136534) can reuse a freed slot ahead of the pilot.
         boolean flipped = robotnikShipFlipX();
-        // ChildObjDat_72336 allocates Obj_RobotnikShip4 (151295-151298); its
-        // Obj_RobotnikShipInit creates the head with Child1_MakeRoboHead
-        // (136415-136416) and Obj_RobotnikShipReady later creates the flame with
-        // Child1_MakeRoboShipFlame (136465-136466), each through
-        // CreateChild1_Normal / AllocateObjectAfterCurrent (176924-176929). All
-        // three carry priority $280 (136645-136662), so within the list the
-        // lower slot wins: ship in front of head in front of flame. Painter's
-        // order therefore runs flame, head, ship.
-        if (robotnikShipFlameVisible) {
-            int flameDx = flipped ? -ROBOTNIK_SHIP_FLAME_DX : ROBOTNIK_SHIP_FLAME_DX;
-            shipRenderer.drawFrameIndex(ROBOTNIK_SHIP_FLAME_FRAME, robotnikShipX + flameDx, robotnikShipY,
-                    flipped, false, ROBOTNIK_SHIP_PALETTE_LINE);
+        boolean hasPilot = hasPilotSlot();
+        boolean flameFirst = hasPilot && shipFlameSlot < structuralChildSlots[FOLDED_HEAD_CHILD_INDEX];
+        if (robotnikShipFlameVisible && frontToBack == flameFirst) {
+            drawFlame(ship, flipped);
         }
-        if (hasPilotSlot()) {
+        if (hasPilot) {
             var head = getRenderer(pilot.artKey());
-            if (head != null && head.isReady()) {
+            if (head != null) {
                 head.drawFrameIndex(pilot.frame(), robotnikShipX, robotnikShipY + ROBOTNIK_HEAD_Y_OFFSET,
                         flipped, false, ROBOTNIK_SHIP_PALETTE_LINE);
             }
         }
-        shipRenderer.drawFrameIndex(robotnikShipFrame, robotnikShipX, robotnikShipY, flipped, false,
-                ROBOTNIK_SHIP_PALETTE_LINE);
+        if (robotnikShipFlameVisible && frontToBack != flameFirst) {
+            drawFlame(ship, flipped);
+        }
+    }
+
+    private void drawFlame(PatternSpriteRenderer ship, boolean flipped) {
+        int flameDx = flipped ? -ROBOTNIK_SHIP_FLAME_DX : ROBOTNIK_SHIP_FLAME_DX;
+        ship.drawFrameIndex(ROBOTNIK_SHIP_FLAME_FRAME, robotnikShipX + flameDx, robotnikShipY,
+                flipped, false, ROBOTNIK_SHIP_PALETTE_LINE);
     }
 
     private boolean robotnikShipFlipX() {

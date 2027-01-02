@@ -2,7 +2,9 @@
 
 The [Knuckles comparison](../architecture/validation/levels/s3k-icz-act2.md#knuckles-boss-comparison)
 checks the [Act 1 sign](../architecture/validation/levels/s3k-icz-act1.md#signpost-animation),
-IceCap cockpit and shell fragments against the recorded run. The other
+IceCap cockpit and shell fragments against the recorded run. The
+[piston check](../architecture/validation/levels/s3k-icz-act2.md#piston-and-cockpit)
+adds the entry boundary and the order of overlapping parts. The other
 Act 2 pilots have selected picture checks. Full-frame and all-route
 rendering comparisons remain open.
 

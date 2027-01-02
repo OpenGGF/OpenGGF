@@ -15,6 +15,8 @@ import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.BossExplosionAnimationRom;
 import com.openggf.game.sonic3k.objects.S3kBossExplosionChild;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.RenderPriority;
 import com.openggf.level.Palette;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -154,6 +156,64 @@ class TestS3kEndBossCameraGateRewind {
         assertEquals(0x4390, camera.getMinX() & 0xFFFF);
         assertEquals(0x4390, camera.getMaxX() & 0xFFFF);
         assertBranchesMatch(260);
+    }
+
+    @Test
+    void iceCapRetractedPistonStaysBehindTheHullInBothRenderPaths() {
+        descendIceCapBossTo(36);
+        var graphics = mocks.mock(GraphicsManager.class);
+        services.withGraphicsManager(graphics);
+        var shell = readyArt(Sonic3kObjectArtKeys.ICZ_END_BOSS);
+        var ship = readyArt(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
+        List<String> parts = new ArrayList<>();
+        var mappings = List.of("hull", "middle", "bottom", "top");
+        doAnswer(call -> parts.add(mappings.get(call.getArgument(0, Integer.class)))).when(shell)
+                .drawFrameIndexWithPaletteBase(anyInt(), anyInt(), anyInt(), anyBoolean(), anyBoolean(), anyInt());
+        // Robotnik uses the same sheet as the ship. The rim of frame 9 covers his face.
+        doAnswer(call -> parts.add(call.getArgument(0, Integer.class) == 9 ? "ship" : "pilot")).when(ship)
+                .drawFrameIndex(anyInt(), anyInt(), anyInt(), anyBoolean(), anyBoolean(), anyInt());
+
+        // Retracted: the middle and bottom mappings overlap the body at the same priority.
+        assertEquals(icz().getState().y + 0x2D, icz().getBottomChildYForTesting());
+        icz().appendRenderCommands(List.of());
+        assertEquals(List.of("pilot", "bottom", "middle", "ship", "hull"), parts,
+                "direct draws paint the hull last");
+
+        parts.clear();
+        when(graphics.isSpriteSatCollectionActive()).thenReturn(true);
+        icz().appendRenderCommands(List.of());
+        assertEquals(List.of("hull", "ship", "middle", "bottom", "pilot"), parts,
+                "first opaque sprite wins in the sprite table");
+
+        parts.clear();
+        icz().appendRenderCommands(List.of(), RenderPriority.fromS3kWord(0x200));
+        assertEquals(List.of("top"), parts, "the top unit keeps its own priority");
+    }
+
+    @Test
+    void iceCapPistonEntersOnItsOwnBounds() {
+        // The middle centre is 11 pixels below the hull. At −13 only the bottom is visible.
+        descendIceCapBossTo(-24);
+        var shell = readyArt(Sonic3kObjectArtKeys.ICZ_END_BOSS);
+        var state = icz().getState();
+        icz().appendRenderCommands(List.of());
+        verify(shell).drawFrameIndexWithPaletteBase(2, state.x, state.y + 0x2D, false, false, 1);
+        verify(shell, never()).drawFrameIndexWithPaletteBase(eq(1), anyInt(), anyInt(),
+                anyBoolean(), anyBoolean(), anyInt());
+
+        stepTo(tick + 2); // Half a pixel per update, now exactly at the −12 boundary.
+        icz().appendRenderCommands(List.of());
+        verify(shell).drawFrameIndexWithPaletteBase(1, state.x, camera.getY() - 12, false, false, 1);
+    }
+
+    private void descendIceCapBossTo(int screenY) {
+        // The recorded fight starts at (256, −64) relative to the locked camera.
+        setUp(IczEndBossInstance.class, new ObjectSpawn(0x4490, 0x5B8, Sonic3kObjectIds.ICZ_END_BOSS, 0, 0, false, 0),
+                t -> new int[] {0x4390, 0x5F8}, -1);
+        do {
+            step();
+        } while (tick < 400 && icz().getState().y - camera.getY() < screenY);
+        assertEquals(screenY, icz().getState().y - camera.getY());
     }
 
     @Test
