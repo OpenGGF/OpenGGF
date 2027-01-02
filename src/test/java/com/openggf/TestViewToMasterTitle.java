@@ -16,6 +16,7 @@ import com.openggf.game.launch.MasterTitleLaunchCoordinator;
 import com.openggf.game.launch.SuspendedSettings;
 import com.openggf.game.patch.GameplayLaunchRequest;
 import com.openggf.game.GameServices;
+import com.openggf.graphics.SpecialStageDisplayController;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static com.openggf.control.PhysicalGamepad.*;
@@ -59,6 +61,27 @@ class TestViewToMasterTitle {
             controller.update(mode, input);
             input.update();
         }
+    }
+
+    /** In a special stage a tap shows the next display, even while steering. Anything longer is on its way to the shelf. */
+    @ParameterizedTest
+    @CsvSource({"1, true, 3D_LOW, 0", "14, false, 3D_LOW, 0", "20, false, ORIGINAL, 0", "61, false, ORIGINAL, 1"})
+    void aTapChangesTheSpecialStageDisplay(int ticks, boolean steering, String display, int left, @TempDir Path home) {
+        var config = SonicConfigurationService.createStandalone(home);
+        var displays = new SpecialStageDisplayController(config);
+        first[BUTTON_DPAD_LEFT] = steering;
+        input.pollPhysicalGamepads();
+        for (int i = 0; i <= ticks + 5; i++) {
+            first[BUTTON_BACK] = i < ticks;
+            nanos += 16_666_667L;
+            input.pollPhysicalGamepads();
+            input.refreshLogicalSnapshot();
+            displays.update(input, returns == 0 ? SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY : null);
+            controller.update(GameMode.SPECIAL_STAGE, input);
+            input.update();
+        }
+        assertEquals(display, config.getString(SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY));
+        assertEquals(left, returns);
     }
 
     @ParameterizedTest
