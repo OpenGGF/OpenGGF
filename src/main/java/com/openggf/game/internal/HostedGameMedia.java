@@ -90,6 +90,11 @@ public interface HostedGameMedia {
      */
     GameDataSource openConfiguredMedia(SonicConfigurationService config) throws IOException;
 
+    /** Silent menu illustrations need the player's game image but no separate soundtrack. */
+    default GameDataSource openPlayerAssets(SonicConfigurationService config) throws IOException {
+        return openForPlayer(config, MediaCheckProgress.NONE);
+    }
+
     /**
      * {@link #openConfiguredMedia(SonicConfigurationService)} telling {@code progress} how far the
      * check has come. The listener only hears; media without a measurable check ignores it.

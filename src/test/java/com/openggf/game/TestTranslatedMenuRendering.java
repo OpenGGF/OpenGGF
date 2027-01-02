@@ -6,6 +6,9 @@ import com.openggf.graphics.*;
 import com.openggf.graphics.text.*;
 import com.openggf.i18n.UiMessages;
 import com.openggf.platform.AppUpdates;
+import com.openggf.game.achievements.Achievement;
+import com.openggf.mods.ui.AchievementScenes;
+import com.openggf.tests.RomTestUtils;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -64,6 +67,24 @@ class TestTranslatedMenuRendering {
                 }
                 for (var language : UiMessages.languages()) {
                     UiMessages.selectLanguage(language.tag());
+                    try (var progress = new com.openggf.game.achievements.LocalAchievements(directory)) {
+                        clear(); draws.clear();
+                        font.beginMegaBatch();
+                        var symbols = new AchievementPictures(new AchievementScenes(), null, null, java.util.Set.of());
+                        new AchievementPage(progress, symbols).draw(font, 320, 12, null);
+                        font.endMegaBatch();
+                        recordBounds(draws, language.tag() + " achievements", failures);
+                        var count = draws.stream().filter(d -> d.text().contains("/")).findFirst().orElseThrow();
+                        var digits = HostText.shared().shape(count.text(), MenuPixelFont.face(count.scale()), count.language())
+                                .glyphs().stream().filter(g -> Character.isDigit(count.text().charAt(g.cluster())))
+                                .sorted(java.util.Comparator.comparingInt(PlacedGlyph::x))
+                                .map(g -> count.text().charAt(g.cluster())).toList();
+                        assertEquals(List.of('0', '5'), digits, language.tag() + " earned before total");
+                        export(language.tag() + "-achievements");
+                        clear(); draws.clear();
+                        AchievementPage.drawNotice(font, 320, com.openggf.game.achievements.Achievement.BANK);
+                        recordBounds(draws, language.tag() + " achievement notice", failures);
+                    }
                     var updates = new TestAppUpdatePage.Updates();
                     var details = new AppUpdates.Highlights(
                             "Fixes from player reports for partners, water, crashes, rewind and borrowed characters."
@@ -252,6 +273,87 @@ class TestTranslatedMenuRendering {
             } finally { font.cleanup(); renderer.cleanup(); }
         }
     }
+
+    @Test
+    void eachGoalShowsItsOwnSceneWithOrWithoutTheSelectedGameMedia() throws Exception {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var available = java.util.EnumSet.noneOf(GameId.class);
+        var cartridges = new java.io.File[] { RomTestUtils.ensureSonic1RomAvailable(),
+                RomTestUtils.ensureSonic2RomAvailable(), RomTestUtils.ensureSonic3kRomAvailable() };
+        var games = List.of(GameId.S1, GameId.S2, GameId.S3K, GameId.SCD);
+        for (int i = 0; i < cartridges.length; i++) {
+            if (cartridges[i] == null) continue;
+            var game = games.get(i);
+            config.setSessionOverride(game.romGame().configurationKey(), cartridges[i].getAbsolutePath());
+            available.add(game);
+        }
+        if (com.openggf.game.soniccd.CdTestMedia.optionalUsaDisc().isPresent()) available.add(GameId.SCD);
+        var pictures = new AchievementPictures(new AchievementScenes(), config,
+                com.openggf.data.RomImageCatalogue.forCurrentWorkingDirectory(config), available);
+        var symbols = new AchievementPictures(new AchievementScenes(), config, null, java.util.Set.of());
+        Files.writeString(directory.resolve("achievements.txt"),
+                "OpenGGF achievements 1\ns1.shield\ns2.shoes\ns3k.hundred\nscd.bank\n");
+        String before = UiMessages.locale().toLanguageTag();
+        try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
+                     PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
+             var progress = new com.openggf.game.achievements.LocalAchievements(directory)) {
+            var renderer = new TexturedQuadRenderer();
+            var font = new MenuPixelFont();
+            try {
+                renderer.init();
+                renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, 320, 0, 224));
+                font.init(null, renderer);
+                UiMessages.selectLanguage("en");
+                var page = new AchievementPage(progress, pictures);
+                var absent = new AchievementPage(progress, symbols);
+                var keys = new TitleHubNavigation();
+                for (int i = 0; i < games.size(); i++) {
+                    GameId game = games.get(i);
+                    var tab = new MasterTitlePointer(36 + i * 76, 46, false, true, false, 0);
+                    page.update(keys, tab, 320);
+                    absent.update(keys, tab, 320);
+                    assertEquals(game, page.game());
+                    assertEquals(1, progress.count(game));
+                    var cards = pictures.request(game);
+                    assertSame(cards, pictures.request(game));
+                    var ready = cards.get(45, java.util.concurrent.TimeUnit.SECONDS);
+                    var displayed = new java.util.HashSet<Integer>();
+                    var missing = new java.util.HashSet<Integer>();
+                    for (var goal : Achievement.values()) {
+                        var row = new MasterTitlePointer(149, 76 + goal.ordinal() * 23, false, true, false, 0);
+                        page.update(keys, row, 320);
+                        absent.update(keys, row, 320);
+                        assertEquals(goal, page.goal());
+                        assertSame(ready.get(goal), pictures.picture(game, goal));
+                        int fallback = renderPicture(font, absent);
+                        assertTrue(missing.add(fallback), "Repeated missing-game symbol for " + goal);
+                        if (i == 0) export("symbol-" + goal.name().toLowerCase(java.util.Locale.ROOT));
+                        int actual = renderPicture(font, page);
+                        assertEquals(available.contains(game), fallback != actual, game + " " + goal);
+                        assertTrue(displayed.add(actual), game + " repeated an illustration for " + goal);
+                        export("art-" + game.code() + "-" + goal.name().toLowerCase(java.util.Locale.ROOT));
+                    }
+                }
+                assertEquals(GL_NO_ERROR, glGetError());
+            } finally { font.cleanup(); renderer.cleanup(); }
+        } finally {
+            UiMessages.selectLanguage(before);
+        }
+    }
+
+    private static int renderPicture(PixelFont font, AchievementPage page) {
+        clear();
+        font.beginMegaBatch();
+        page.draw(font, 320, 12, null);
+        font.endMegaBatch();
+        var image = ScreenshotCapture.captureFramebuffer(320, 224);
+        int hash = 1;
+        for (int y = 72; y < 172; y++) {
+            for (int x = 12; x < 104; x++) hash = 31 * hash + image.argb(x, y);
+        }
+        return hash;
+    }
+
 
     private static void setField(Object owner, String name, Object value) throws Exception {
         var field = owner.getClass().getDeclaredField(name);

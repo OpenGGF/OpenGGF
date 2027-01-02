@@ -148,6 +148,8 @@ public class GameLoop {
 
     // The active session-owned gameplay mode. Cached fields above are sourced from this context.
     private GameplayModeContext gameplayMode;
+    /** Receives the live campaign owner, or null to retire transient feedback during playback or hosted play. */
+    Consumer<GameplayModeContext> liveCampaignFrame;
 
     /** Comparison-only pacing for special-stage object passes observed per V-blank. */
     interface SpecialStageObservationPacing {
@@ -1436,7 +1438,8 @@ public class GameLoop {
 
         profiler.beginSection("input");
         boolean debugShortcutsEnabled = debugShortcutsEnabled();
-        updateDebugShortcutInput(debugShortcutsEnabled);
+        GameLoopDebugShortcuts.updateInput(hostedRuns, debugOverlayManager, () -> inputHandler,
+                debugShortcutsEnabled, protectedInputSession(), configService, spriteManager);
 
         if (isUnmodifiedDebugKeyPressed(configService.getInt(SonicConfiguration.SPECIAL_STAGE_KEY))) {
             if (currentGameMode == GameMode.SPECIAL_STAGE) {
@@ -1859,6 +1862,12 @@ public class GameLoop {
                 LevelFrameResult frameResult = attractDemo.runLevelFrame(demo, inputHandler, gameplayMode,
                         activePlcLifecycleFrame, this::executeLevelFrame);
                 if (frameResult == LevelFrameResult.GAMEPLAY_FRAME) {
+                    if (liveCampaignFrame != null) {
+                        boolean live = executedMode == GameMode.LEVEL && demo == null && attract == null
+                                && exclusiveLiveDriver == null && !hostedRuns.isActive() && !liveRewindManager.isRewindingOrReleasing()
+                                && !replayOwnsInput() && userRecordingSessionLauncher.currentPlaybackState() == UserRecordingPlaybackState.STOPPED;
+                        liveCampaignFrame.accept(live ? executedOwner : null);
+                    }
                     playbackDebugManager.onCurrentGameplayTickExecuted();
                     if (continueScreen.finishCampaignPauseExit(executedOwner)) {
                         advanceGameplayAudioFrameForTick(doFrameStep);
@@ -2288,16 +2297,6 @@ public class GameLoop {
         }
     }
 
-    private void updateDebugShortcutInput(boolean enabled) {
-        boolean protectedSession = protectedInputSession();
-        if (spriteManager != null) {
-            com.openggf.sprites.managers.SpriteManagerInternalAccess.suppressLiveDebugInput(
-                    spriteManager, protectedSession);
-        }
-        GameLoopDebugShortcuts.updateInput(hostedRuns, debugOverlayManager, () -> inputHandler,
-                enabled, !protectedSession, configService);
-    }
-
     private boolean isUnmodifiedDebugKeyPressed(int keyCode) {
         return debugShortcutsEnabled() && !protectedInputSession()
                 && com.openggf.debug.ScreenshotKey.debugToolPressed(inputHandler, keyCode, configService);
@@ -2325,9 +2324,12 @@ public class GameLoop {
     }
 
     boolean protectedInputSession() {
+        return replayOwnsInput() || userRecordingSessionLauncher.hasActiveRecordingSession();
+    }
+
+    private boolean replayOwnsInput() {
         return demoOwnsInput() || TraceSessionLauncher.active() != null
-                || playbackDebugManager.hasActiveOrScheduledSession()
-                || userRecordingSessionLauncher.hasActiveRecordingSession();
+                || playbackDebugManager.hasActiveOrScheduledSession();
     }
 
     boolean debugShortcutsEnabled() {

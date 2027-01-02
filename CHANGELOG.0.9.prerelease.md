@@ -110,6 +110,12 @@ and are part of this branch too. Add entries under the matching area heading; se
   240 Hz for a 60 Hz game, and leaves frames as they were there. In a window on a
   Wayland desktop with several monitors, the **Auto** frame rate limit follows the
   fastest one. <!-- update:performance -->
+- Earn [achievements](docs/guide/playing/getting-started.md#achievements)
+  in Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD. For example, try
+  finishing an act with 50 rings. **Extras → Achievements** keeps a separate
+  checklist for each game on this device. Select a goal to see a scene
+  made with art from your game. Thanks to Ralsei peluche for the
+  suggestion ([#1662](https://github.com/OpenGGF/OpenGGF/issues/1662)). <!-- update:feature -->
 - With interpolation on, shields, invincibility stars and other player effects
   move with the player on every draw path. The picture shows whole frames while the
   Angel Island Act 2 battleship or the fire curtain is on screen, so the ship,

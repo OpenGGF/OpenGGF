@@ -307,6 +307,16 @@ public class MasterTitleScreen {
     private SpeedSetupPage speedPage;
     private AppUpdates appUpdates;
     private AppUpdatePage updatePage;
+    private com.openggf.game.achievements.LocalAchievements achievements;
+    private AchievementPictures.Source achievementArt;
+    private AchievementPage achievementPage;
+
+    public void setAchievements(com.openggf.game.achievements.LocalAchievements progress,
+                                AchievementPictures.Source artwork) {
+        achievements = progress;
+        achievementArt = Objects.requireNonNull(artwork);
+        navigation.setExtrasVisible(!extrasRows().isEmpty());
+    }
 
     public void setAppUpdates(AppUpdates updates) {
         appUpdates = updates;
@@ -512,7 +522,7 @@ public class MasterTitleScreen {
     private void updateMenu(InputHandler inputHandler) {
         menuInput = inputHandler;
         if (hubMusic != null) hubMusic.update(getSelectedGameId(), settingsScreen != null || helpOpen || toolsOpen
-                || romLocator != null || onboarding != null || updatePage != null || speedPage != null || setupGuide != null || licences != null || quitPrompt || endPrompt || supportNotice != null
+                || romLocator != null || onboarding != null || updatePage != null || speedPage != null || setupGuide != null || achievementPage != null || licences != null || quitPrompt || endPrompt || supportNotice != null
                 || state != State.ACTIVE);
         finishHostedPreviews();
         if (idle.update(inputHandler, onShelf() && configService.getBoolean(SonicConfiguration.DISPLAY_HUB_SCREENSAVER))) {
@@ -616,6 +626,16 @@ public class MasterTitleScreen {
             childInputPending = false;
         }
         if (catalogLoad != null) { updateCatalogLoad(); return; }
+        if (achievementPage != null) {
+            GameId before = achievementPage.game();
+            var goal = achievementPage.goal();
+            if (achievementPage.update(navigation, pointer, viewportWidth)) {
+                achievementPage = null;
+                childInputPending = true;
+                playCancelSound();
+            } else if (before != achievementPage.game() || goal != achievementPage.goal()) playNavigateSound();
+            return;
+        }
         if (updatePage != null) {
             var result = updatePage.update(navigation, pointer, viewportWidth, inputHandler);
             if (result == AppUpdatePage.Result.PAGE_CHANGED) {
@@ -893,12 +913,13 @@ public class MasterTitleScreen {
     }
 
     /**
-     * Extras rows: the engine's and mods' entries, then setup and desktop updates when available, then
+     * Extras rows: the engine's and mods' entries, then achievements, setup and desktop updates when available, then
      * the open-source licences when the package carries their index.
      */
     private List<String> extrasRows() {
-        if (setupGuideSession == null && appUpdates == null && !OpenSourceLicences.available()) return titleEntries;
+        if (achievements == null && setupGuideSession == null && appUpdates == null && !OpenSourceLicences.available()) return titleEntries;
         List<String> rows = new ArrayList<>(titleEntries);
+        if (achievements != null) rows.add(UiMessages.text("achievements.title"));
         if (setupGuideSession != null) rows.add(UiMessages.text("menu.setup.extras.entry"));
         if (appUpdates != null && !fixedLibrary) rows.add(UiMessages.text("updates.title"));
         if (OpenSourceLicences.available()) rows.add(UiMessages.text("menu.licences.entry"));
@@ -908,6 +929,16 @@ public class MasterTitleScreen {
     private void openExtrasRow(int index) {
         if (index < titleEntries.size()) { openTitleEntry(index); return; }
         playConfirmSound();
+        if (achievements != null) {
+            if (index == titleEntries.size()) {
+                achievementPage = new AchievementPage(achievements,
+                        new AchievementPictures(achievementArt, configService, romCatalogue,
+                                romCatalogue == null ? java.util.Set.of() : availableTeamMedia()));
+                childInputPending = true;
+                return;
+            }
+            index--;
+        }
         if (setupGuideSession != null && index == titleEntries.size()) openSetupGuide(true);
         else if (appUpdates != null && !fixedLibrary
                 && index == titleEntries.size() + (setupGuideSession == null ? 0 : 1)) {
@@ -969,6 +1000,7 @@ public class MasterTitleScreen {
     void openStartupChildForTest() { openStartupChild(); }
     void setSpeedSetupForTest(com.openggf.platform.SpeedSetup setup) { speedSetup = () -> setup; }
     AppUpdatePage updatePageForTest() { return updatePage; }
+    AchievementPage achievementPageForTest() { return achievementPage; }
     SpeedSetupPage speedPageForTest() { return speedPage; }
     List<String> toolLabelsForTest() { return toolActions().stream().map(ToolAction::label).toList(); }
     MenuSetupGuide setupGuideForTest() { return setupGuide; }
@@ -1908,6 +1940,12 @@ public class MasterTitleScreen {
             MenuStyle.label(font, UiMessages.text("hub.loading", java.util.Map.of("dots", ".".repeat((frameCounter / 20) % 4))), 14, 84, viewportWidth - 28, 1, 1, 1);
             MenuChrome.footer(font, viewportWidth, UiMessages.text("hub.ui.reading_files_caps"), List.of(MenuChrome.hint(MenuChrome.backKey(menuInput), UiMessages.text("hub.ui.cancel_caps"))),
                     MenuChrome.controller(menuInput), frameCounter);
+            return;
+        }
+        if (achievementPage != null) {
+            font.beginMegaBatch();
+            try { achievementPage.draw(font, viewportWidth, frameCounter, menuInput); }
+            finally { font.endMegaBatch(); }
             return;
         }
         if (updatePage != null) {
@@ -4131,6 +4169,7 @@ public class MasterTitleScreen {
         if (setupGuide != null) setupGuide.close();
         setupGuide = null;
         licences = null;
+        achievementPage = null;
         if (hubMusic != null) hubMusic.close();
         hubMusic = null;
         settingsScreen = null;
@@ -4162,7 +4201,7 @@ public class MasterTitleScreen {
                 || settingsScreen != null || launchConfigPanel != null || modManagerScreen != null
                 || playbackBrowser != null || standaloneActionOpen || extrasOpen || toolsOpen || helpOpen
                 || romLocator != null || onboarding != null || updatePage != null || speedPage != null || setupGuide != null
-                || licences != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
+                || achievementPage != null || licences != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
     }
 
     /** Menu ownership is intentionally separate from the exported title-screen API. */
@@ -4172,7 +4211,7 @@ public class MasterTitleScreen {
 
     boolean acceptsContentDrop() {
         return state == State.ACTIVE && !quitPrompt && supportNotice == null && !childInputPending
-                && romLocator == null && onboarding == null && updatePage == null && speedPage == null && setupGuide == null && licences == null && settingsScreen == null && launchConfigPanel == null
+                && romLocator == null && onboarding == null && updatePage == null && speedPage == null && setupGuide == null && achievementPage == null && licences == null && settingsScreen == null && launchConfigPanel == null
                 && (modManagerScreen == null || modManagerScreen.acceptsDrop())
                 && playbackBrowser == null && catalogLoad == null;
     }
