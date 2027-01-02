@@ -107,7 +107,7 @@ public class SwScrlCnz extends AbstractZoneScrollHandler
         // foreground through a finite room. The unbounded departure strip
         // needs CNZ's ordinary repeating sky once this room is retired.
         return state.bossBackgroundScrollActive()
-                && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull());
+                && !com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(GameServices.levelOrNull());
     }
 
     private void writeBossScroll(int[] horizScrollBuf,
@@ -147,7 +147,8 @@ public class SwScrlCnz extends AbstractZoneScrollHandler
                 && GameServices.gameState().isBackgroundCollisionFlag()) {
             Camera camera = GameServices.cameraOrNull();
             if (camera != null) {
-                return camera.getX() - BOSS_BG_X_OFFSET;
+                return camera.getX() - BOSS_BG_X_OFFSET
+                        + com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(GameServices.levelOrNull());
             }
         }
         return bossBgCameraX;

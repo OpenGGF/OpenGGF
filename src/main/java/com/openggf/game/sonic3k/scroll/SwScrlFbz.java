@@ -96,6 +96,8 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
         if (state != null) {
             cameraX = state.scrollPublication().cameraX();
             cameraY = state.scrollPublication().cameraY();
+            // A departing runner's wrap can follow the publication, so read the camera it moved.
+            if (state.scrollPublication().mode() != 2 && travel() != 0) cameraX = GameServices.camera().getXCopy() + travel();
         }
         presentationCameraY = cameraY;
         // FBZ2BGE_BossEvent is Events_routine_bg=$10. Stages 4/8/12 are
@@ -139,6 +141,18 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
                 INDOOR_HEIGHTS, 0, value -> negWord(value));
     }
 
+    /** The ship's interior, for the track a departing runner takes out of the cloud room. {@code left} is
+     * the picture's edge, {@code inset} columns before the native camera. */
+    public static com.openggf.level.LevelSpritePresentation.BackgroundScroll interior(int left, int cameraY, int inset) {
+        var view = new ScrollEffectComposer();
+        // Every band repeats within 512 pixels at a multiple of 1/16 speed.
+        composeIndoor(view, ScrollValueTable.ofLength(256), Math.floorMod(left + inset, 512 * 16), cameraY);
+        int[] words = view.packedScrollWords();
+        for (int line = 0; line < words.length; line++) words[line] = words[line] + inset & 0xffff;
+        return new com.openggf.level.LevelSpritePresentation.BackgroundScroll(
+                words, view.getVscrollFactorBG(), null, 512);
+    }
+
     private void updateOutdoor(int cameraX, int frameCounter, FbzZoneRuntimeState state) {
         presentationMode = 1;
         presentationBob = state.scrollPublication().bob();
@@ -172,7 +186,7 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
         presentationBob = state.scrollPublication().bob();
         presentationForegroundY = state.scrollPublication().foregroundY();
         int shake = presentationShake;
-        int bgY = composeCloudBoss(composer, hScrollTable, cameraX, cameraY, presentationOffsetX,
+        int bgY = composeCloudBoss(composer, hScrollTable, cameraX, travel(), cameraY, presentationOffsetX,
                 presentationOffsetY, shake, presentationForegroundY, presentationDrift);
         int cloudY = (short) (bgY - shake);
         cloudY >>= 1;
@@ -193,8 +207,15 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
         cloudPositionCount = CLOUD_POSITION_FRAME_DATA.length;
     }
 
+    /** The cloud room has one sky, held behind a departing runner. Its plane is in the
+     * foreground word, which the runway moves back into the strip after this pass. */
+    private static int travel() {
+        return GameServices.hasRuntime()
+                ? com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(GameServices.levelOrNull()) : 0;
+    }
+
     private static int composeCloudBoss(ScrollEffectComposer composer, ScrollValueTable hScrollTable,
-                                        int cameraX, int cameraY, int offsetX, int offsetY, int shake,
+                                        int cameraX, int travel, int cameraY, int offsetX, int offsetY, int shake,
                                         int foregroundY, int drift) {
         int bgY = (short) (cameraY - 0x300 + offsetY + shake);
         int bgX = (short) (cameraX - 0x2600 - offsetX);
@@ -208,7 +229,7 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
         }
         composer.setVscrollFactorBG((short) bgY);
         composer.setVscrollFactorFG((short) foregroundY);
-        composer.fillPackedScrollWords(0, composer.visibleLineCount(), negWord(bgX), negWord(cameraX));
+        composer.fillPackedScrollWords(0, composer.visibleLineCount(), negWord(bgX + travel), negWord(cameraX));
         return bgY;
     }
 
@@ -327,10 +348,11 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
             nativeCloudX[slot] = cloudPositionSlots[slot].x();
             nativeCloudY[slot] = cloudPositionSlots[slot].y();
         }
+        int travel = travel();
         return view -> {
             var output = new ScrollEffectComposer(view.height());
             var table = ScrollValueTable.ofLength(256);
-            if (mode == 2) composeCloudBoss(output, table, view.cameraX(), (short) (view.cameraY() + cameraCopyDeltaY), offsetX,
+            if (mode == 2) composeCloudBoss(output, table, view.cameraX() - travel, travel, (short) (view.cameraY() + cameraCopyDeltaY), offsetX,
                     offsetY, shake, foregroundY, drift);
             else if (mode == 1) composeOutdoor(output, table, view.cameraX(), bob, drift);
             else composeIndoor(output, table, view.cameraX(), (short) (view.cameraY() + cameraCopyDeltaY));

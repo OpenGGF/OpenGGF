@@ -2285,12 +2285,16 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 && registry.current().usesPersistentBackgroundVdpPlane();
     }
 
-    void ensureForegroundTilemapData() {
+    void ensureForegroundTilemapData() { ensureForegroundTilemapData(runway.foregroundStrip()); }
+
+    void ensureForegroundTilemapData(LevelRunway.Strip drawn) {
         if (tilemapManager != null) {
             boolean linked = runway.showingLinkedStop();
             if (camera != null) tilemapManager.setForegroundStreamFocus(linked ? 0 : camera.getX(), cachedScreenWidth);
-            tilemapManager.setForegroundStrip(runway.foregroundStrip());
-            tilemapManager.ensureForegroundTilemapData(this::getBlockAtPosition,
+            tilemapManager.setForegroundStrip(drawn);
+            tilemapManager.ensureForegroundTilemapData(drawn == runway.foregroundStrip() ? this::getBlockAtPosition
+                            : (layer, x, y) -> layoutLookup.getBlockAtPosition(layer, x, y,
+                                    layer == 0 && drawn != null && drawn.test(x) ? drawn : null),
                     linked ? null : zoneFeatureProvider, currentZone, parallaxManager, verticalWrapEnabled);
             // The render-side ensure draws one slice of a streamed foreground; gameplay
             // readers of single tiles go to the tilemap manager and never advance it.

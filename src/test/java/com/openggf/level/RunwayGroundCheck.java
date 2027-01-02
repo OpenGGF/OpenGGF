@@ -80,7 +80,8 @@ public final class RunwayGroundCheck {
         var manager = GameServices.level();
         var owner = manager.activeGameModule().getLevelEventProvider();
         var layer = owner instanceof HostedEncounterEntry entry ? entry.scrollingPlatformLayer() : java.util.OptionalInt.empty();
-        var strip = manager.runway.foregroundStrip();
+        // The fought room can still cover the left of the picture. Check the floor the runner is on.
+        var strip = manager.runway.ground();
         assertNotNull(strip, label);
         verifyDrawing(label, manager, strip, layer.orElse(0));
         // A scrolling platform supports its own riders independently of its plane.
@@ -90,7 +91,9 @@ public final class RunwayGroundCheck {
             var recipe = strip.recipe();
             // Marble fits just one repeat beyond the native slope. Include
             // its actual join, then wrap the probe at the map edge.
-            int x = Math.min(recipe.left() + strip.period(), recipe.right() - strip.period());
+            var exit = manager.runway.capture().extension();
+            int start = exit != null && exit.solid() ? exit.nativeEnd() : recipe.left() + strip.period();
+            int x = Math.min(start, recipe.right() - strip.period());
             int row = recipe.floorY();
             int previous = surface(manager, sensor, x - 1, row);
             for (int i = 0; i <= strip.period(); i++) {

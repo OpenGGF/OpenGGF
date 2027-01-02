@@ -1759,15 +1759,27 @@ public class ObjectManager {
         return false;
     }
 
-    void retireRunwayObjects(java.util.function.IntPredicate inStrip) {
+    /** What {@link #retireRunwayObjects} is about to remove, as it stands in the picture. */
+    List<RunwayRemnant> captureRunwayRemnants(java.util.function.IntPredicate inStrip,
+            com.openggf.level.scroll.ScrollView picture) {
+        return objectDrawing.captureRemnants(object -> retiresWithArena(object, inStrip, true), picture);
+    }
+
+    private boolean retiresWithArena(ObjectInstance object, java.util.function.IntPredicate inStrip, boolean keepBursts) {
+        if (object instanceof com.openggf.game.internal.HostedEncounterEntry.Burst burst) {
+            if (keepBursts && burst.burning()) return false;
+        } else if (object instanceof com.openggf.game.PowerUpObject
+                || object instanceof com.openggf.game.internal.HostedEncounterEntry.CarriedEffect
+                || object instanceof com.openggf.game.internal.HostedEncounterEntry.Support support
+                && support.supportsRunway()) return false;
+        ObjectSpawn spawn = population.spawnByInstance.get(object);
+        return inStrip.test(objectCallbacks.positionX(object)) || spawn != null && inStrip.test(spawn.x());
+    }
+
+    void retireRunwayObjects(java.util.function.IntPredicate inStrip, boolean keepBursts) {
         for (ObjectInstance object : List.copyOf(getActiveObjects())) {
-            if (object instanceof com.openggf.game.PowerUpObject
-                    || object instanceof com.openggf.game.internal.HostedEncounterEntry.CarriedEffect
-                    || object instanceof com.openggf.game.internal.HostedEncounterEntry.Support support
-                    && support.supportsRunway()) continue;
+            if (!retiresWithArena(object, inStrip, keepBursts)) continue;
             ObjectSpawn spawn = population.spawnByInstance.get(object);
-            if (!inStrip.test(objectCallbacks.positionX(object))
-                    && (spawn == null || !inStrip.test(spawn.x()))) continue;
             if (spawn == null) {
                 removeDynamicObject(object);
             } else {

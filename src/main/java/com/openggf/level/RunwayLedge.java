@@ -26,7 +26,7 @@ final class RunwayLedge {
         var classifier = ObjectManagerInternalAccess.placementClassifier(level.objectManager);
         profile = classifier.supplyPlatform(level.getCurrentZone(), level.getCurrentAct());
         top = floor - (profile == null ? 72 : profile.rise());
-        terrain = profile == null ? bank(level, level.runway.foregroundStrip(), floor) : null;
+        terrain = profile == null ? bank(level, level.runway.ground(), floor) : null;
         var contacts = runner == null ? level.objectManager : runner.contacts();
         left = place(level.objectManager, contacts, origin, LEFT);
         right = place(level.objectManager, contacts, origin, RIGHT);
