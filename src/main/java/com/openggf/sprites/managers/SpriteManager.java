@@ -2536,12 +2536,9 @@ public class SpriteManager implements PlayableSstDispatcher {
 		}
 		boolean waitingForLeader = PlayableSpriteInternalAccess.waitsForDeadLeader(playable);
 		if (waitingForLeader && !hurtAtTickStart && !deadAtTickStart
-				&& PlayableSpriteInternalAccess.standsOnPausedSupport(playable)) {
-			// Hold the last supported position, including on slopes and segmented bridges.
-			// Objects that still run can carry and release their riders as usual.
-			playable.setGSpeed((short) 0);
-			playable.setXSpeed((short) 0);
-			playable.setYSpeed((short) 0);
+				&& PlayableSpriteInternalAccess.standsOnPausedSupport(playable)
+				&& playable.getMovementManager() instanceof PlayableSpriteMovement movement) {
+			movement.standOnPausedSupport();
 		} else if (playable instanceof CustomPlayablePhysics customPhysics) {
 			customPhysics.tickCustomPhysics(up, down, left, right, jump, test, speedUp, slowDown,
 					levelManager, frameCounter);

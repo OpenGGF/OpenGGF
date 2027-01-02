@@ -15,6 +15,7 @@ import com.openggf.level.LevelManager;
 import com.openggf.level.SolidTile;
 import com.openggf.level.WaterSystem;
 import com.openggf.physics.Direction;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.trace.TraceCharacterState;
 import org.junit.jupiter.api.AfterEach;
@@ -764,8 +765,9 @@ class TestRespawnStrategies {
                 "TailsCPU_Respawn clamps target_y to Water_Level_1-$10, not the non-oscillated base level");
     }
 
-    @Test
-    void walkingPartnerWaitsOnPausedSupportWithoutTouchingItemsUntilTheLeaderReturns() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void walkingPartnerWaitsOnPausedSupportWithoutTouchingItemsUntilTheLeaderReturns(boolean rolling) {
         var leader = new Sonic("sonic", (short) 120, (short) 80);
         var partner = new Sonic("sonic_p2", (short) 80, (short) 80);
         partner.setCpuControlled(true);
@@ -775,9 +777,19 @@ class TestRespawnStrategies {
         cpu.update(1);
         partner.setAir(false);
         partner.setOnObject(true);
+        var profile = new ScriptedVelocityAnimationProfile().setIdleAnimId(17).setWalkAnimId(3).setRollAnimId(6);
+        partner.setAnimationProfile(profile);
+        partner.setAnimationId(profile.getWalkAnimId());
+        if (rolling) {
+            partner.setRolling(true);
+            partner.setY((short) (partner.getY() + partner.getRollHeightAdjustment()));
+        } else {
+            partner.setSpindash(true);
+            partner.setSpindashCounter((short) 0x400);
+        }
         partner.setGSpeed((short) 0x300);
-        partner.setSpindash(true);
-        partner.setSpindashCounter((short) 0x400);
+        partner.getAnimationManager().captureGroundMovementAnimSpeed((short) 1);
+        int feet = partner.getCentreY() + partner.getYRadius();
         int x = partner.getCentreX();
         var level = mock(LevelManager.class);
         leader.applyCrushDeath();
@@ -794,6 +806,12 @@ class TestRespawnStrategies {
                 () -> assertTrue(partner.isOnObject()),
                 () -> assertFalse(partner.getAir()),
                 () -> assertEquals(0, partner.getGSpeed()),
+                () -> assertFalse(partner.getRolling()),
+                () -> assertEquals(partner.getStandXRadius(), partner.getXRadius()),
+                () -> assertEquals(partner.getStandYRadius(), partner.getYRadius()),
+                () -> assertEquals(feet, partner.getCentreY() + partner.getYRadius()),
+                () -> assertEquals(0, partner.getAnimationManager().getGroundMovementAnimSpeed()),
+                () -> assertEquals(profile.getIdleAnimId(), partner.getAnimationId()),
                 () -> assertFalse(partner.getSpindash()),
                 () -> assertEquals(0, partner.getSpindashCounter()),
                 () -> verify(level, never()).applyTouchResponses(partner),
