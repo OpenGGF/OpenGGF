@@ -15,7 +15,7 @@ final class CdCourse {
     enum Part {
         STONE, RAIL, STAR, FAN, SPRING, DOOR, BOOSTER, LAUNCHER,
         GRATE, SLOTS, DRAIN, LID, HALF_GRATE, JOINT, QUAY, SLOT, STRIPES, ROLLERS, END, CHANNEL,
-        NOTCH, CLAMP, RAM, VENT, RIM, TRUSS, GIRDER, BRACKET;
+        NOTCH, CLAMP, RAM, VENT, RIM, TRUSS, GIRDER, BRACKET, LADDER, PLATE, FLUTE, TREAD;
 
         boolean machine() { return this != STONE && ordinal() < GRATE.ordinal(); }
 
@@ -25,7 +25,7 @@ final class CdCourse {
     /** Track and rough ground share a palette. The ground selects the materials
      * in surfaces.frag and road.frag when the display opens. */
     enum Ground {
-        CONCRETE(10, 18), GRAVEL(14, 18), LAWN(14, 23);
+        CONCRETE(10, 18), GRAVEL(14, 18), LAWN(14, 23), SANDSTONE(14, 23);
 
         final int lamp, grate;
 
@@ -77,6 +77,11 @@ final class CdCourse {
 
     private void fittings() {
         fit(Part.GRATE, 0, ground.grate);
+        if (ground == Ground.LAWN || ground == Ground.SANDSTONE) {
+            fit(Part.NOTCH, 0, 21, 22);
+            fit(Part.RAM, 0, 33);
+            fit(Part.VENT, 0, 41);
+        }
         switch (ground) {
             case CONCRETE -> {
                 fit(Part.SLOTS, 1, 55);
@@ -94,15 +99,21 @@ final class CdCourse {
                 fit(Part.CHANNEL, 0, 22);
             }
             case LAWN -> {
-                fit(Part.NOTCH, 0, 21, 22);
                 fit(Part.LID, 0, 31);
                 fit(Part.CLAMP, 0, 32, 34);
-                fit(Part.RAM, 0, 33, 35);
-                fit(Part.VENT, 0, 41);
+                fit(Part.RAM, 0, 35);
                 fit(Part.RIM, 3, 85, 88, 91);
                 fit(Part.TRUSS, 0, 102);
                 fit(Part.GIRDER, 0, 103, 104);
                 fit(Part.BRACKET, 0, 40, 97, 105);
+            }
+            case SANDSTONE -> {
+                fit(Part.LADDER, 0, 40);
+                fit(Part.PLATE, 0, 38);
+                fit(Part.FLUTE, 0, 49);
+                fit(Part.FLUTE, 2, 57);
+                fit(Part.TREAD, 0, 48);
+                fit(Part.TREAD, 2, 56);
             }
         }
     }

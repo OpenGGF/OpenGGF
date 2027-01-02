@@ -1,7 +1,7 @@
 #include "cd/circuit.glsl"
 uniform sampler2D uGrid, uEdges, uNatural, uReflection;
 uniform vec2 uPictureSize;
-uniform mediump vec3 uPool; // deep water, from the same palette as cd/sea.frag
+uniform mediump vec3 uPool, uStud; // deep water, from the same palette as cd/sea.frag
 uniform vec3 uSweep;          // translation and turn over the shutter interval
 in vec2 vScreen;
 out vec4 outColour;
@@ -210,6 +210,15 @@ mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
         mediump float light = (0.34 + 0.94 * max(dot(n, SUN), 0.0)) * (0.55 + 0.45 * smoothstep(0.0, 0.55, blade.a));
         turf = own * mix(vec3(0.20, 0.25, 0.32), vec3(2.6, 2.45, 1.52), 1.15 * tip * tip);
         turf *= (1.0 + 0.44 * broad) * light * (0.52 + 0.48 * smoothstep(0.2, 3.5, -shape.b));
+#ifdef STAGE_4
+        // The mower ran diagonally, in eight-dot squares. The light
+        // diamonds occupy 24 of the 64 dots. At speed blend back to
+        // that mean over the same swept footprint as the blades.
+        vec2 cut = abs(mod(p + 4.0, 8.0) - 4.0);
+        float sweep = length(longer);
+        mediump float check = cover((3.5 - cut.x - cut.y) * 0.7071, max(pixel, 0.65 * sweep));
+        turf *= mix(0.46 + 1.44 * check, 1.0, smoothstep(1.8, 5.6, sweep));
+#endif
         if (grass >= 1.0) return turf;
     }
     vec2 outward = slopeAt(p, 0);
@@ -220,6 +229,11 @@ mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
     float along = abs(outward.x) > abs(outward.y) ? p.y : p.x;
     float joint = abs(mod(along + 12.0, 24.0) - 12.0);
     kerb *= 1.0 - 0.48 * cover(0.18 - joint, max(pixel, 0.3)) * detail;
+#ifdef STAGE_4
+    float lamp = -field(p, true).r;
+    kerb = mix(kerb, vec3(0.024), cover(0.84 + lamp, pixel));
+    kerb = mix(kerb, lin(uStud) + 0.07, cover(0.12 + lamp, pixel));
+#endif
     return mix(kerb * (0.34 + 0.94 * max(0.0, dot(n, SUN))), turf, grass);
 }
 #endif
@@ -268,7 +282,7 @@ mediump vec3 pool(vec2 p, vec2 ray, float bank, float low, vec3 view)
     // and a little green light from the rails move over it.
     mediump vec3 bottom = deep * (0.84 + 0.56 * swell.x + 0.37 * net * detail);
     bottom *= 0.42 + 0.58 * smoothstep(0.0, 14.0 * low + 1.0, bank);
-#elif defined(STAGE_3)
+#elif defined(STAGE_3) || defined(STAGE_4)
     // Points of sky in the deep blue. Filter both the glints and their
     // reflections through the same moving footprint as the waves.
     mediump vec3 bottom = mix(own, deep, 0.36) * (0.72 + 0.39 * net * detail);

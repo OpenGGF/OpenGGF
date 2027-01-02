@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.special;
 
 import java.util.Arrays;
 
+import static com.openggf.game.soniccd.special.CdCourse.Ground;
 import static com.openggf.game.soniccd.special.CdCourse.Part;
 import static com.openggf.game.soniccd.special.CdStampFloor.STAMP_EDGE;
 
@@ -39,7 +40,7 @@ final class CdCourseStamp {
             switch (course.ground) {
                 case CONCRETE -> concrete();
                 case GRAVEL -> gravel(course.map.entry(x, y) >> 2 & 511);
-                case LAWN -> lawn();
+                case LAWN, SANDSTONE -> lawn(course.ground == Ground.SANDSTONE);
             }
         } else if (part == Part.NOTCH || part == Part.RAM || part == Part.CLAMP || part == Part.VENT) {
             // The darker half of a fitting lies in the same painted shadow as its slab.
@@ -86,14 +87,22 @@ final class CdCourseStamp {
 
     // Black on the outside of a yellow band is the shadow on its bevel.
     // Black beside blue or around the glittering pools is the deep part.
-    private void lawn() {
+    private void lawn(boolean checks) {
         boolean field = has(9) || has(15);
         boolean bank = type == 3 || has(0) || has(8);
+        boolean offshore = type == 3 && !has(5) && !has(6);
         for (int i = 0; i < AREA; i++) {
             int c = dots[i];
-            if (c == 9 || c == 15 || c == 8 && field && (beside(i, 9, 9) || beside(i, 15, 15))) {
+            // Even the islands beyond the track are cut from the lawn.
+            // The little blue studs set in the fourth course's yellow line
+            // share an ink with the points of light on the open water.
+            if (checks && c == 13 && band) {
+                relief[i] = HIGH;
+                paint[i] = WHITE;
+            } else if (c == 9 || c == 15 || c == 8 && field
+                    && (offshore || beside(i, 9, 9) || beside(i, 15, 15))) {
                 relief[i] = HIGH | ROUGH;
-            } else if (c == 0 || c >= 10 && c <= 13 || c == 8 && !band && (solid(i) || type == 3 && !has(5) && !has(6))) {
+            } else if (c == 0 || c >= 10 && c <= 13 || c == 8 && !band && (offshore || solid(i))) {
                 relief[i] = WATER;
             }
             mark(i, band, !band && !bank, !band && !bank);

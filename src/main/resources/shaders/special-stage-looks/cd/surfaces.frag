@@ -39,6 +39,11 @@ vec4 stone(vec2 uv)
     vec3 grain = grainsAt(uv, 72.0);
     float chip = (grain.z - 0.5) * smoothstep(0.0, 0.39, grain.y - grain.x);
     float sand = noiseAt(uv, 286.0) - 0.5, pit = smoothstep(0.82, 1.0, noiseAt(uv, 99.0));
+#ifdef STAGE_4
+    vec2 bend = uv + vec2(0.0, 0.046 * noiseAt(uv, 4.0));
+    float bed = noiseAt(bend, vec2(4, 43)) - 0.5;
+    chip = 0.59 * chip + 0.62 * bed + 0.35 * (noiseAt(uv, 220.0) - 0.5);
+#endif
     return surface(0.5 + 0.55 * chip + 0.24 * sand - 0.32 * pit, 0.6 + 0.10 * chip + 0.08 * sand - 0.45 * pit, 9.0);
 }
 
@@ -87,7 +92,7 @@ vec4 pool(vec2 uv)
     float net = max(exp(-12.0 * (a.y - a.x)), 0.56 * exp(-14.0 * (b.y - b.x)));
     float wave = 0.16 + 0.48 * noiseAt(uv, 11.0) + 0.19 * noiseAt(uv, 26.0);
     vec4 water = surface(net, wave, 56.0);
-#ifdef STAGE_3
+#if defined(STAGE_3) || defined(STAGE_4)
     water.a = 1.0 - smoothstep(0.012, 0.115, b.x);
 #endif
     return water;

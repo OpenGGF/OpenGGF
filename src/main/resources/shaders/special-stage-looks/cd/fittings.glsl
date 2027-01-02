@@ -2,7 +2,8 @@
 // middle of the stamp, turned into the orientation in which its art was drawn.
 const int GRATE = 8, SLOTS = 9, DRAIN = 10, LID = 11, HALF_GRATE = 12,
           JOINT = 13, QUAY = 14, SLOT = 15, STRIPES = 16, ROLLERS = 17, END = 18, CHANNEL = 19,
-          NOTCH = 20, CLAMP = 21, RAM = 22, VENT = 23, RIM = 24, TRUSS = 25, GIRDER = 26, BRACKET = 27;
+          NOTCH = 20, CLAMP = 21, RAM = 22, VENT = 23, RIM = 24, TRUSS = 25, GIRDER = 26, BRACKET = 27,
+          LADDER = 28, PLATE = 29, FLUTE = 30, TREAD = 31;
 
 float rounded(vec2 p, vec2 extent, float radius)
 {
@@ -130,8 +131,12 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
         colour = mix(colour, steel * (1.0 - 0.62 * sign(d)), cover(0.9 - abs(d), pixel));
         if (kind == VENT) {
             vec2 q = c - vec2(0.0, -1.0);
+#ifdef STAGE_4
+            grate(colour, q + vec2(0.0, 3.6), vec2(7.5, 3.0), run, low, chip);
+#else
             if (abs(q.y) < 4.5) cut(colour, vec2(q.x, mod(q.y + 1.5, 3.0) - 1.5), vec2(7.6, 0.82),
                     0.52, 3.2 * low, 0.35, run, sun, vec3(0.034));
+#endif
         } else if (kind == RAM) {
             vec2 q = c - vec2(0.0, 4.0);
             cut(colour, q, vec2(6.3, 10.4), 1.6, 3.4 * low, 1.0, run, sun, vec3(0.024));
@@ -142,6 +147,48 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
             float pin = length(vec2(mod(c.x, 8.0) - 4.0, c.y + 4.8));
             colour = mix(colour, steel * (1.9 - 1.7 * smoothstep(0.5, 1.0, pin)), cover(1.2 - pin, pixel));
         }
+#ifdef STAGE_4
+    } else if (kind == LADDER) {
+        // Two runs of rungs with a rail at either edge and a spine down
+        // the middle. The next stamp continues the same dark channel.
+        vec2 q = vec2(mod(c.x, 16.0) - 8.0, mod(c.y, 4.0) - 2.0);
+        vec2 end = walls(q, vec2(6.6, 1.40), run);
+        float toward = end.x < end.y ? sign(run.x) * sun.x : sign(run.y) * sun.y;
+        mediump float side = 0.13 + max(0.0, -toward) * 0.38;
+        float drop = max(0.0, min(end.x, end.y));
+        mediump vec3 wall = steel * side * exp(-drop / (1.4 * low)) + 0.009;
+        // A pixel travelling across the rungs can see several of them
+        // during one exposure. The pair of long rails stays sharp.
+        float blur = max(pixel, abs(turn(longer * flip, angle & 3).y));
+        mediump float rung = cover(abs(q.y) - 1.4, blur);
+        rung = mix(rung, 0.30, smoothstep(1.6, 4.0, blur));
+        mediump float rail = cover(abs(q.x) - 6.6, pixel);
+        steel = mix(steel, vec3(0.32, 0.35, 0.40), 0.62);
+        mediump float sheen = 0.95 + 0.40 * sign(q.y) * sun.y * detail / (1.0 + blur);
+        colour = mix(wall, steel * sheen, rung);
+        colour = mix(colour, steel * (1.22 + 0.48 * sign(q.x) * sun.x), rail);
+    } else if (kind == FLUTE || kind == TREAD) {
+        // Half a pair of long recesses. Turn the other half around to
+        // meet these without a joint, with or without anti-slip bars.
+        vec2 off = vec2(mod(c.x, 16.0) - 8.0, c.y - 16.0);
+        float d = rounded(off, vec2(5.1, 29.2), 2.3);
+        mediump float light = 0.44 + 0.40 * sign(off.x) * sun.x;
+        colour = mix(colour, steel * light, cover(0.77 - abs(d), pixel));
+        colour *= 1.0 - 0.13 * cover(-d, pixel);
+        if (kind == TREAD && off.y > -8.0) {
+            float bar = abs(mod(off.y + 0.5, 2.0) - 1.0);
+            colour = mix(colour, vec3(0.035), cover(0.52 - bar, pixel) * cover(-d + 0.6, pixel));
+        }
+    } else if (kind == PLATE) {
+        vec2 off = abs(c);
+        float m = max(off.x, off.y);
+        vec2 normal = sign(c) * (off.x > off.y ? vec2(1, 0) : vec2(0, 1));
+        mediump float face = smoothstep(2.6, 4.6, m) - smoothstep(12.5, 14.5, m);
+        mediump vec3 plate = steel * (0.85 - 0.65 * face * dot(normal, sun));
+        float joint = min(abs(off.x - off.y) * 0.7071, abs(m - 13.5));
+        colour = mix(plate, steel * 0.12, cover(0.47 - joint, max(0.40, pixel)) * smoothstep(2.8, 3.9, m));
+        colour = mix(colour, vec3(0.045), cover(1.0 - length(off - 8.2), pixel));
+#else
     } else if (kind == CLAMP) {
         vec2 off = c - vec2(0, 1.8);
         float d = rounded(off, vec2(9.6, 8.2), 2.8);
@@ -160,7 +207,8 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
         colour = mix(vec3(0.017), steel * (0.38 + 0.55 * smoothstep(-0.6, 1.7, -bar)), cover(-bar, pixel));
         if (kind == BRACKET) colour = mix(colour, lin(uLamp), cover(3.0 - length(c), pixel));
 #endif
-#if !defined(STAGE_2)
+#endif
+#if !defined(STAGE_2) && !defined(STAGE_4)
     } else if (kind == LID || kind == QUAY) {
         // The plates set into the stone at the edge of the water have a pair
         // of bolts each. The square access covers have one in each corner.
