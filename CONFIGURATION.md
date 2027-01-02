@@ -500,7 +500,8 @@ marks a player with overrides. Choose **Done** to return to the draft.
 Back from the team page cancels those edits.
 
 **Screen** holds Aspect ratio. **Extras** holds Rewind, Debug tools and Mods.
-Sonic 3 & Knuckles groups these under **Options** alongside **Soundtrack**.
+Sonic 3 & Knuckles groups these under **Options** alongside **Soundtrack**
+and **Knuckles intro**.
 Up/Down moves between rows. Left/Right or `Enter` changes the value.
 `Backspace` (controller north button) resets the focused row.
 
@@ -509,6 +510,17 @@ the original songs from the Sonic 3 half of the same ROM, including the title,
 Data Select, Knuckles' theme, minibosses, extra lives and credits. Sound effects
 stay the same. The hub's optional music follows the saved choice. A
 suspended game keeps its current soundtrack until you start a new game.
+
+**Knuckles intro** is off by default. Turn it on and save, then start
+**Sonic 3 & Knuckles**. On Data Select, choose Knuckles alone on **No Save**
+or an empty slot. Play starts beside the palm on Angel Island. Press
+**Start** on either controller to skip the scene and play from the same
+spot. Head left to collect the rings on the way back to the waterfall.
+
+If Knuckles loses a life before the first star post, he starts by the
+palm again without replaying the scene. Star posts still work as usual.
+Loading a save, using Level Select or setting `debug.startup.s3kSkipIntros`
+keeps the usual start.
 
 Rewind, Debug tools and Aspect ratio follow the all-games Settings value until a
 game overrides them. Those rows show **Use global (Off)**, with the current all-games
@@ -701,6 +713,7 @@ Stock defaults:
 | `LAUNCH_S3K_MAIN_CHARACTER` | `launch.s3k.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
 | `LAUNCH_S3K_SIDEKICK` | `launch.s3k.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S3K_SOUNDTRACK` | `launch.s3k.soundtrack` | enum | `"s3k"` | Use `"s3k"` for Sonic 3 & Knuckles music or `"s3"` for the Sonic 3 versions. Applies on the next manual launch. |
+| `LAUNCH_S3K_KNUCKLES_INTRO` | `launch.s3k.knucklesIntro` | bool | `false` | Start a new solo game as Knuckles with the opening by the palm on Angel Island. Applies on the next manual launch. |
 
 Launch profile values
 
