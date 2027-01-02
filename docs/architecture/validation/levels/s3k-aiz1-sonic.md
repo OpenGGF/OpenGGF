@@ -1,5 +1,67 @@
 # S3K AIZ act 1 — Sonic route matrix
 
+## Knuckles opening on Angel Island
+
+The locked-on game starts Knuckles on the mainland. The standalone
+`CutsceneKnux_SKIntro` gate (sonic3k.asm:130611-130617) leaves no
+locked-on movie to replay here. The optional scene borrows the bomb
+rebound and fuse from `loc_637EC` (sonic3k.asm:130912-130934) and the
+recovery poses from Mushroom Hill. The loose coconut uses frame 6 and
+palette line 0 from `ObjDat_MonkeyDudeCoconut` (sonic3k.asm:183371-183375).
+The timing, coconut bounce, flock and exit belong to the new staging on
+Angel Island.
+
+At 320 pixels the camera starts at `$1A7F, $0355`. The palm is at
+screen X 201 and Knuckles sleeps just to its right at X 228. The
+blast throws him 68 pixels left to the playable centre at
+`$1B1F, $03DC`. The camera moves down 39 pixels over EggRobo's
+30-tick exit, ending at `$1A7F, $037C`. The act uses the normal
+mainland objects and terrain throughout.
+
+`TestS3kAizKnucklesIntro` enters through Data Select with the locked-on
+ROM and no donor. Run it with `TestS3kAiz1SkipHeadless` and the Sonic
+intro tests.
+
+- At 320×224, enable **Knuckles intro** and choose Knuckles alone on
+  **No Save**. The clock waits at zero. Check the palm stripe against
+  the terrain alone. The coconut hits on tick 90. Knuckles flinches
+  four pixels up, sits up looking the other way and goes back to sleep
+  before the bomb drops. Check the poses and the bomb against the
+  rendered terrain.
+- The full white flash covers the palette change from bomb to EggRobo.
+  Check the same grove scroll on both sides. The player takes control
+  on tick 692 where the actor lands. The normal camera follows him
+  from there. The title clears before the first jump even with Right
+  held from the start.
+- Rewind from the act card to the falling coconut, skip the scene and
+  rewind again. Compare pixels and restored state at the coconut,
+  seated look, fuse, flash, camera descent and card on replay.
+- In `NATIVE` at 320, 352, 400, 528 and 800 pixels, exercise **Start**
+  on both pads across the fade, coconut, fuse, shake, peak white,
+  recovery and descent. Check the foreground lines, palette, clock,
+  controls and position immediately after the skip.
+- In `EDGE` with interpolation, skip during the descent at 528 pixels
+  and watch the whole shot at 800. The skip snaps to play and the
+  ordinary descent blends. Leave Knuckles idle for four seconds on
+  first entry and retry. The Rhinobot at `$1C40` stays put until its
+  waiting box reaches the central 320 pixels. Run right and use a
+  jump and glide to clear the patrol and both rows of spikes.
+- Widen a running 320-pixel EDGE view to 800 pixels. The camera takes
+  a few ticks to centre on Knuckles. The patrol must wait for him to
+  approach even if the wider view reveals it during that move.
+- Go left past the spring and collect rings on the way back to the
+  waterfall. Reach the original camera limit at `$1308`. Retry twice
+  before a star post and check the same palm start without the scene.
+  Load the act's post 2 and check that a retry honours `$2778, $025C`.
+- Load a return at the big ring below the shelf, at `$1BC8, $04C0`.
+  Without a star post, the next death still returns Knuckles to the palm.
+- An empty slot gets the opening once. Loading it again, turning the
+  option off, forcing intros off or bringing Tails keeps the regular
+  waterfall start and leaves the extra art unloaded.
+
+The rest of Knuckles' route, donor characters and other combinations
+of width and screen limits remain open.
+
 ## First descent
 
 `TestAngelIslandLevelLimits` drops Sonic from `($1BB0, $410)` in an

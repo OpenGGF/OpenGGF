@@ -13,7 +13,10 @@ import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.SidekickSpawnOffset;
 import com.openggf.game.StaticFixup;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.AizKnucklesIntroInstance;
 import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
+import com.openggf.game.sonic3k.objects.badniks.RhinobotBadnikInstance;
+import com.openggf.level.LevelEntryInitialization;
 import com.openggf.sprites.NativePositionOps;
 
 import java.util.List;
@@ -463,7 +466,16 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
     @Override
     public List<InitStep> levelLoadSteps(LevelLoadContext ctx) {
         List<InitStep> steps = buildCoreSteps(ctx);
-        if (ctx.getLevelIndex() == com.openggf.level.LevelData.S3K_ANGEL_ISLAND_2.levelIndex()) {
+        if (ctx.getLevelIndex() == com.openggf.level.LevelData.S3K_ANGEL_ISLAND_1.levelIndex()
+                && Sonic3kBootstrapResolver.stageKnucklesIntro(Sonic3kZoneIds.ZONE_AIZ, 0)) {
+            // Select the opening cue once, before the zone playlist can start.
+            steps.replaceAll(step -> step.name().equals("InitAudio")
+                    ? ioStep("InitAudio", "Knuckles opening theme", () -> {
+                        var level = GameServices.level();
+                        level.configureAudio();
+                        level.publishPreparedLevelMusic(com.openggf.game.sonic3k.audio.Sonic3kMusic.KNUCKLES.id);
+                    }) : step);
+        } else if (ctx.getLevelIndex() == com.openggf.level.LevelData.S3K_ANGEL_ISLAND_2.levelIndex()) {
             steps.replaceAll(step -> step.name().equals("InitAudio")
                     ? ioStep("InitAudio", "loc_61FC: select Angel Island music", () -> initAngelIslandMusic(ctx))
                     : step);
@@ -721,6 +733,17 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                 }
                 levelEventManager.applyZonePlayerStateForLoad(savedEntry,
                         ctx.permitsInitialProcessSpritesRequest());
+                if (savedEntry || !ctx.permitsInitialProcessSpritesRequest()
+                        || !Sonic3kBootstrapResolver.useKnucklesPalmStart(zone, act)) return;
+                // The view can widen on resume without reloading the opening shelf.
+                var objects = level.getObjectManager();
+                objects.objectQuery().activeObjectsOfType(RhinobotBadnikInstance.class)
+                        .forEach(RhinobotBadnikInstance::waitForNativeView);
+                if (!LevelEntryInitialization.isNewGame(level)) return;
+                AizKnucklesIntroInstance.start(objects, GameServices.sprites().getMainPlayable());
+                if (level.getAnimatedPatternManager() instanceof Sonic3kLevelAnimationManager animator) {
+                    animator.includeOpeningActorsInFade();
+                }
             });
     }
 

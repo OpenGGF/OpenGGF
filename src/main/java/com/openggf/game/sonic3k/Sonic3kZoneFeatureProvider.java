@@ -1657,7 +1657,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                 || !com.openggf.game.session.GameplayRunRouting.currentPolicy().zoneIntros()) {
             return false;
         }
-        return Sonic3kBootstrapResolver.isSonicMain(configService);
+        return Sonic3kBootstrapResolver.isSonicMain(configService)
+                || Sonic3kBootstrapResolver.stageKnucklesIntro(zoneIndex, actIndex);
     }
 
     @Override
