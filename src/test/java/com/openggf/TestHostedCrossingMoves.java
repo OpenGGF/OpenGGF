@@ -135,7 +135,8 @@ class TestHostedCrossingMoves {
         for (int hold = 2; hold <= 20; hold += 2) {
             for (int i = 0; i < hold; i++) step(session, INPUT_JUMP);
             assertTrue(player.getAir());
-            while (player.getYSpeed() <= 0) step(session, 0);
+            for (int i = 0; i < 120 && player.getYSpeed() <= 0; i++) step(session, 0);
+            assertTrue(player.getYSpeed() > 0, "never started falling, jump held for " + hold);
             var falling = rewind.capture();
             int frames = land(standing, hold);
             rewind.restore(falling);
@@ -145,10 +146,11 @@ class TestHostedCrossingMoves {
 
     private int land(int standing, int hold) {
         int frames = 0;
-        for (; player.getAir(); frames++) {
+        for (; frames < 120 && player.getAir(); frames++) {
             step(session, 0);
             assertTrue(player.getCentreY() <= standing + 8, "fell through the floor, jump held for " + hold);
         }
+        assertFalse(player.getAir(), "never landed, jump held for " + hold);
         assertEquals(standing, player.getCentreY());
         return frames;
     }
