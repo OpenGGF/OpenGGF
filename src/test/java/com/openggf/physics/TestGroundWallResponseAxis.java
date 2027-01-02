@@ -1,5 +1,6 @@
 package com.openggf.physics;
 
+import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.sonic3k.Sonic3kZoneFeatureProvider;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
@@ -29,26 +30,14 @@ class TestGroundWallResponseAxis {
     })
     void responseBiasChangesOnlyNegativeSozQuadrantBoundary(int zone,int angle,int groundSpeed,
             int distance,boolean tails,int vx,int vy,int g) throws Exception {
-        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
-        var mode=TestEnvironment.activeGameplayMode();
-        var terrain=mode.getTerrainCollisionManager();
-        var collision=new CollisionSystem(terrain);
-        var level=mock(LevelManager.class);
-        when(level.getCurrentLevel()).thenReturn(mock(Level.class));
-        var feature=new Sonic3kZoneFeatureProvider(){
-            @Override protected int getFeatureZoneId(){return zone;}
-        };
-        when(level.getZoneFeatureProvider()).thenReturn(feature);
-        mode.attachLevelManagers(mode.getWaterSystem(),mode.getParallaxManager(),terrain,
-            collision,mode.getSpriteManager(),level);
+        var probe=mock(GroundSensor.class);
+        var collision=collisionFor(SonicGame.SONIC_3K, zone, probe);
         AbstractPlayableSprite player=tails?new Tails("tails",(short)0,(short)0):new Sonic("sonic",(short)0,(short)0);
         player.setCentreX((short)0x400);player.setCentreY((short)0x400);
         player.setAngle((byte)angle);player.setAir(false);
         player.setGSpeed((short)groundSpeed);player.setXSpeed((short)545);player.setYSpeed((short)545);
-        var probe=mock(GroundSensor.class);
         when(probe.scanWorld(any(Direction.class),anyShort(),anyShort(),anyShort(),anyShort(),anyInt()))
             .thenReturn(new SensorResult((byte)angle,(byte)distance,1,Direction.DOWN));
-        var field=CollisionSystem.class.getDeclaredField("calcRoomProbe");field.setAccessible(true);field.set(collision,probe);
         var declaredProbe=CollisionSystem.describeCalcRoomInFrontProbe(angle,(short)groundSpeed);
         var before=player.captureRewindState();
         for(int replay=0;replay<2;replay++){
@@ -58,5 +47,46 @@ class TestGroundWallResponseAxis {
         }
         verify(probe,times(2)).scanWorld(eq(declaredProbe.globalDirection()),
             eq(declaredProbe.offsetX()),eq(declaredProbe.offsetY()),anyShort(),anyShort(),anyInt());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"SONIC_1,false,false", "SONIC_2,false,false", "SONIC_2,true,false", "SONIC_3K,false,true"})
+    void ceilingRunKeepsMomentumUntilTheHostChecksForAWall(SonicGame game, boolean tails,
+                                                            boolean checksCeiling) throws Exception {
+        var probe = mock(GroundSensor.class);
+        var collision = collisionFor(game, 1, probe);
+        AbstractPlayableSprite player = tails ? new Tails("tails", (short) 0, (short) 0)
+                : new Sonic("sonic", (short) 0, (short) 0);
+        player.setAngle((byte) 0x80);
+        player.setGSpeed((short) 0x800);
+        player.setXSpeed((short) -0x800);
+        when(probe.scanWorld(any(), anyShort(), anyShort(), anyShort(), anyShort(), anyInt()))
+                .thenReturn(new SensorResult((byte) 0x80, (byte) -2, 1, Direction.LEFT));
+
+        collision.resolveGroundWallCollision(player);
+        assertEquals(checksCeiling ? 0 : 0x800, player.getGSpeed());
+
+        TestEnvironment.activeGameplayMode().beginGameplayRun(GameplayRunPolicy.competition(), 1, 0);
+        player.setGSpeed((short) 0x800);
+        collision.resolveGroundWallCollision(player);
+        assertEquals(0, player.getGSpeed(), "published races retain the cardinal check");
+    }
+
+    private static CollisionSystem collisionFor(SonicGame game, int zone, GroundSensor probe) throws Exception {
+        TestEnvironment.configureGameModuleFixture(game);
+        var mode=TestEnvironment.activeGameplayMode();
+        var terrain=mode.getTerrainCollisionManager();
+        var collision=new CollisionSystem(terrain);
+        var level=mock(LevelManager.class);
+        when(level.getCurrentLevel()).thenReturn(mock(Level.class));
+        when(level.getGameModule()).thenReturn(mode.getWorldSession().getGameModule());
+        var feature=new Sonic3kZoneFeatureProvider(){
+            @Override protected int getFeatureZoneId(){return zone;}
+        };
+        when(level.getZoneFeatureProvider()).thenReturn(feature);
+        mode.attachLevelManagers(mode.getWaterSystem(),mode.getParallaxManager(),terrain,
+            collision,mode.getSpriteManager(),level);
+        var field=CollisionSystem.class.getDeclaredField("calcRoomProbe");field.setAccessible(true);field.set(collision,probe);
+        return collision;
     }
 }

@@ -1,20 +1,26 @@
 package com.openggf.game.internal;
 
 import com.openggf.game.GameModule;
+import com.openggf.game.session.GameplayRunRouting;
 
-/**
- * Which ground angles skip the player's wall check in front ({@code CalcRoomInFront}). Sonic 3&amp;K
- * skips when {@code angle + $40} is negative unless the angle is an exact cardinal, so a run on
- * a flat ceiling ($80) still checks (sonic3k.asm:22743-22751). A host whose check skips on the
- * sign alone registers {@link #SIGN}: Sonic CD's {@code addi.b #$40,d0; bmi.s} before the probe
- * (scddisasm src/Level/_Objects/Sonic/Main.asm:1179-1182; src/objects/player.asm:1127-1130).
- * Without a registration the shared check keeps the cardinal exception it is certified on.
- */
+/** The host terrain owns the front wall check, including for borrowed characters. */
 public enum GroundWallCheckAngleGate {
-    /** Skip while {@code angle + $40} is negative, except on an exact cardinal angle. */
     SIGN_EXCEPT_CARDINAL,
-    /** Skip while {@code angle + $40} is negative: a ceiling run at $80 never checks. */
-    SIGN;
+    SIGN,
+    SIGN_UNLESS_PUBLISHED;
+
+    public boolean skips(int angle) {
+        // The byte addition is negative from $40 through $BF. Only $40 and
+        // $80 in that range can take the later games' cardinal exception.
+        if (((angle + 0x40) & 0x80) == 0) return false;
+        if ((angle & 0x3F) != 0) return true;
+        return switch (this) {
+            case SIGN_EXCEPT_CARDINAL -> false;
+            case SIGN -> true;
+            // The shared racing build and existing movies used the S3K check.
+            case SIGN_UNLESS_PUBLISHED -> !GameplayRunRouting.usesPublishedRunRules();
+        };
+    }
 
     public static GroundWallCheckAngleGate forHost(GameModule host) {
         GroundWallCheckAngleGate gate = host == null ? null : host.getGameService(GroundWallCheckAngleGate.class);
