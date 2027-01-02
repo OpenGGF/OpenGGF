@@ -70,6 +70,12 @@ class TestTranslatedMenuRendering {
                         new AchievementPage(progress).draw(font, 320, 12, null);
                         font.endMegaBatch();
                         recordBounds(draws, language.tag() + " achievements", failures);
+                        var count = draws.stream().filter(d -> d.text().contains("/")).findFirst().orElseThrow();
+                        var digits = HostText.shared().shape(count.text(), MenuPixelFont.face(count.scale()), count.language())
+                                .glyphs().stream().filter(g -> Character.isDigit(count.text().charAt(g.cluster())))
+                                .sorted(java.util.Comparator.comparingInt(PlacedGlyph::x))
+                                .map(g -> count.text().charAt(g.cluster())).toList();
+                        assertEquals(List.of('0', '5'), digits, language.tag() + " earned before total");
                         export(language.tag() + "-achievements");
                         clear(); draws.clear();
                         AchievementPage.drawNotice(font, 320, com.openggf.game.achievements.Achievement.BANK);

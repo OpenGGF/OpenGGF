@@ -49,7 +49,8 @@ public final class AchievementPage {
         int earned = progress.count(game);
         int w = width(screen), x = (screen - w) / 2, tab = tabWidth(screen);
         MenuChrome.background(font, screen);
-        MenuChrome.header(font, screen, UiMessages.text("achievements.title"), earned + " / " + GOALS.size());
+        // Keep one numeric run. Spaces around the slash reverse the two numbers in an RTL header.
+        MenuChrome.header(font, screen, UiMessages.text("achievements.title"), earned + "/" + GOALS.size());
         for (int i = 0; i < GAMES.size(); i++) {
             String label = MenuStyle.pageText(GAMES.get(i).localizedMenuLabel(), tab - 10, MenuStyle.COMPACT, ticks);
             MenuChrome.button(font, x + i * tab, TOP, tab - 2, TAB_HEIGHT, label, i == selected, false, ticks);
