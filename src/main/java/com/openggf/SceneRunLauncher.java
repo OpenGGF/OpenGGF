@@ -19,6 +19,8 @@ import java.util.function.UnaryOperator;
  * next frame boundary. When the run ends the scene is resumed.
  */
 final class SceneRunLauncher implements SceneGameplay {
+    /** The bundled mod whose fights each start with the act behind the entrance closed. */
+    static final String BOSS_RUSH_MOD_ID = "boss-rush";
     private final GameLoop gameLoop;
     private final UnaryOperator<RunHost> guard;
     private final List<String> games;
@@ -101,6 +103,7 @@ final class SceneRunLauncher implements SceneGameplay {
             }
         });
         gameLoop.hostedRuns.returnThroughSceneFade();
+        if (BOSS_RUSH_MOD_ID.equals(gameLoop.modSceneHost.ownerModId())) gameLoop.hostedRuns.closeEntrances();
         if (behindScene) {
             gameLoop.hostedRuns.setSceneOverlay(new HostedRunController.SceneOverlay() {
                 @Override public void update(com.openggf.control.InputHandler input) {
