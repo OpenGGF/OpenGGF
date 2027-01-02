@@ -80,7 +80,7 @@ class TestBossRushCartridges extends BossRushClassicRoute {
 
     /** Issue #1980: the act behind an entrance was open, with the clock waiting at zero. */
     @ParameterizedTest
-    @CsvSource({"s1,sonic,GHZ,320,EDGE", "s2,sonic,EHZ,400,EDGE", "s3k,sonic,MHZ1,400,NATIVE", "s3k,knuckles,AIZ1K,800,EDGE"})
+    @CsvSource({"s1,sonic,GHZ,320,EDGE", "s1,sonic,SBZ,400,EDGE", "s2,sonic,EHZ,400,EDGE", "s3k,sonic,MHZ1,400,NATIVE", "s3k,knuckles,AIZ1K,800,EDGE"})
     void entranceStopsTheRunnerLikeALevelsLeftLimit(String game, String runner, String id, int width,
                                                      String drawMode) throws Exception {
         screenWidth = width;
@@ -162,6 +162,17 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         input.handleKeyEvent(left, GLFW_RELEASE);
         assertEquals(0x1660 + 320, camera.getMaxX() + 320, "the room still ends here");
         assertEquals(camera.getMaxX() + 320, camera.getX() + 800);
+
+        // The bridge drops into a band where the act opens its right edge.
+        int picture = camera.getX();
+        input.handleKeyEvent(left, GLFW_PRESS);
+        for (int i = 0; i < 200 && camera.getMaxX() == 0x1660; i++) tick();
+        assertTrue(camera.getMaxX() > 0x1660, "the act opens below the bridge");
+        for (int i = 0; i < 300 && driver.loads == 1; i++) {
+            assertEquals(picture, camera.getX(), "the picture must not jump during the fall");
+            tick();
+        }
+        assertEquals(2, driver.loads);
     }
 
     /** RunArea promises every other mod that the level owns its bounds without a fence. */

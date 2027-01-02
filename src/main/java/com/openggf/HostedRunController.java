@@ -262,6 +262,9 @@ final class HostedRunController {
         int pictureLeft = approach.isPresent() ? limit
                 : Math.max(0, Math.min(NativeViewportFraming.visibleLeft(limit, camera.getWidth()),
                         camera.getMaxX() + NATIVE_SCREEN - camera.getWidth()));
+        // The act can open its right edge while the runner is still here (loc_5777E, sonic3k.asm:116388-116390).
+        // Let the picture follow the runner to the new limit. Moving it there at once is a visible jump.
+        if (entranceFramed && approach.isEmpty()) pictureLeft = Math.min(pictureLeft, Math.max(0, camera.getX()));
         if (!NativeViewportFraming.shutEntrance(camera, limit, pictureLeft)) return;
         if (!entranceFramed && camera.getX() < pictureLeft && runner != null) {
             // The load placed the camera under the act's opening bounds, which can end far behind the spawn.
