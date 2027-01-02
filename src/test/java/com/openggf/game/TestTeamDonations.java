@@ -653,14 +653,14 @@ class TestTeamDonations {
     @Test
     @RequiresRom(SonicGame.SONIC_2)
     void theLivesIconAfterAHeroesSwitchMatchesABorrowedTailsInSonic2() throws Exception {
-        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_2, "sonic", "s2", "tails", "s3k");
+        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_2, "sonic", "s2", "tails", "s3k", 0, 0);
     }
 
     @ParameterizedTest
     @CsvSource({"tails, s2", "sonic, s1"})
     @RequiresRom(SonicGame.SONIC_3K)
     void theLivesIconAfterAHeroesSwitchMatchesTheBorrowedPaletteInSonic3k(String character, String donor) throws Exception {
-        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_3K, "knuckles", "s3k", character, donor);
+        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_3K, "knuckles", "s3k", character, donor, 0, 0);
     }
 
     /** #1987: the same team in the two games that kept the starting character's icon. */
@@ -672,13 +672,24 @@ class TestTeamDonations {
     }
 
     /** The level load gives these starters the host's own face. */
+    @Test
+    void aBorrowedStarterShowsTheirOwnLivesIconInSonic1() throws Exception {
+        assertBorrowedFace(SONIC_1, "sonic", "s3k", "sonic", "s1", 0, 0);
+    }
+
     @ParameterizedTest
-    @CsvSource({"SONIC_1, sonic, s3k, s1", "SONIC_2, sonic, s1, s2", "SONIC_2, tails, s3k, s2", "SONIC_3K, sonic, s2, s3k"})
-    void aBorrowedStarterShowsTheirOwnLivesIcon(MasterTitleScreen.GameEntry game, String first, String donor,
-                                               String host) throws Exception {
-        var fixture = boot(game, List.of(first, "sonic"), donor + "," + host);
-        fixture.stepIdleFrames(12);
-        assertLivesIconFollows(2, () -> fixture.stepIdleFrames(1), TestTeamDonations::hudFace);
+    @CsvSource({"sonic, s1", "tails, s3k"})
+    @RequiresRom(SonicGame.SONIC_2)
+    void aBorrowedStarterShowsTheirOwnLivesIconInSonic2(String first, String donor) throws Exception {
+        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_2, first, donor, "sonic", "s2", 0, 0);
+    }
+
+    /** Angel Island's opening holds the controls, so this starts in Carnival Night 2. */
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void aBorrowedStarterShowsTheirOwnLivesIconInSonic3k() throws Exception {
+        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_3K, "sonic", "s2", "sonic", "s3k",
+                com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_CNZ, 1);
     }
 
     private static com.openggf.level.Pattern[] hudFace() {
@@ -749,10 +760,10 @@ class TestTeamDonations {
                 .mapToObj(i -> (int) tile.getPixel(i % 8, i / 8))).toList();
     }
 
-    private void assertBorrowedFace(MasterTitleScreen.GameEntry game, String first, String host,
-                                    String character, String donor) throws Exception {
-        var fixture = boot(game, List.of(first, character), host + "," + donor);
-        assertEquals(host, GameServices.module().getGameId().code());
+    private void assertBorrowedFace(MasterTitleScreen.GameEntry game, String first, String firstGame,
+                                    String second, String secondGame, int zone, int act) throws Exception {
+        var fixture = boot(game, List.of(first, second), firstGame + "," + secondGame, zone, act);
+        assertEquals(game.gameId, GameServices.module().getGameId().code());
         fixture.stepIdleFrames(12);
         assertLivesIconFollows(2, () -> fixture.stepIdleFrames(1), TestTeamDonations::hudFace);
     }
