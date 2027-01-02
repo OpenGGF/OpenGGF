@@ -681,11 +681,12 @@ public class MasterTitleScreen {
         if (catalogLoad != null) { updateCatalogLoad(); return; }
         if (achievementPage != null) {
             GameId before = achievementPage.game();
+            var goal = achievementPage.goal();
             if (achievementPage.update(navigation, pointer, viewportWidth)) {
                 achievementPage = null;
                 childInputPending = true;
                 playCancelSound();
-            } else if (before != achievementPage.game()) playNavigateSound();
+            } else if (before != achievementPage.game() || goal != achievementPage.goal()) playNavigateSound();
             return;
         }
         if (updatePage != null) {
@@ -996,7 +997,9 @@ public class MasterTitleScreen {
         playConfirmSound();
         if (achievements != null) {
             if (index == titleEntries.size()) {
-                achievementPage = new AchievementPage(achievements);
+                achievementPage = new AchievementPage(achievements,
+                        new AchievementPictures(configService, romCatalogue,
+                                romCatalogue == null ? java.util.Set.of() : availableTeamMedia()));
                 childInputPending = true;
                 return;
             }

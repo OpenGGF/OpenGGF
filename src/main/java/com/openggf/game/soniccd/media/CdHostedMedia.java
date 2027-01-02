@@ -129,6 +129,7 @@ public final class CdHostedMedia implements HostedGameMedia {
     }
 
     /** Silent previews and donated art and effects only need the game disc. */
+    @Override
     public CdDiscDataSource openPlayerAssets(SonicConfigurationService config) throws IOException {
         return openForPlayer(configuredPath(config), playerCheckRecord(),
                 com.openggf.game.internal.MediaCheckProgress.NONE);

@@ -234,6 +234,11 @@ Each game has its own five goals. Pick up a shield, get Speed Shoes, hold
 100 rings at once, finish an act, and finish with at least 50 rings.
 You can earn both finish awards at the same goal.
 
+Press Up or Down, point to a goal or tap its row to see the picture.
+OpenGGF stages each scene with art from that game's cartridge or disc.
+You'll see a symbol while it loads, or if the game is missing. A gold
+border and a check mark show which goals you've earned.
+
 Play a regular campaign with debug tools off. A check mark appears briefly
 as you earn each achievement. Demos, replays, editor playtests and hosted
 challenges such as Boss Rush don't count. Rewinding keeps an achievement
