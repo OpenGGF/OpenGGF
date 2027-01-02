@@ -10,13 +10,16 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.configuration.WidescreenAspect;
 import com.openggf.game.GameServices;
 import com.openggf.game.SpecialStageEntryPresentationController;
+import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.SpecialStageViewport;
-import com.openggf.game.sonic2.Sonic2SpecialStageProvider;
+import com.openggf.game.internal.SpecialStageDisplays;
 import com.openggf.graphics.FadeManager;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.mods.code.DevelopmentPatchLoader;
+import com.openggf.trace.TraceMetadata;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -30,6 +33,10 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 
+import static com.openggf.platform.gl.GL.GL_SCISSOR_TEST;
+import static com.openggf.platform.gl.GL.glDisable;
+import static com.openggf.platform.gl.GL.glEnable;
+import static com.openggf.platform.gl.GL.glScissor;
 import static org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.GL_RENDERER;
@@ -46,13 +53,14 @@ import static org.lwjgl.opengl.GL33.GL_TIME_ELAPSED;
 import static org.lwjgl.opengl.GL33.glGetQueryObjecti64;
 
 /**
- * Films a recorded Sonic 2 special stage as the original and as another display, side by side, from
- * one run of the stage: the original on the left, the other on the right.
+ * Films a Sonic 2 or Sonic 3 &amp; Knuckles special stage from one recording. The left picture
+ * shows the original. A Blue Spheres film of Original alone compares the native 320 columns
+ * with the wider picture. With a 3D display the left picture is the wide Original.
  *
  * <pre>
  * --recording DIR   a trace folder with metadata.json (required)
  * --out DIR         where to write (required)
- * --display NAME    a value of display.s2SpecialStage; default 3D_HIGH. With --swap, name several and they take turns
+ * --display NAME    display name. Defaults to 3D_HIGH in Sonic 2, ORIGINAL in Blue Spheres. Repeat for --swap
  * --view VIEW       both (default), display, or difference
  * --size WxH        each picture; default 1280x720
  * --rows A-B        film these rows only; default the whole stage. 60 rows are one second
@@ -65,6 +73,7 @@ import static org.lwjgl.opengl.GL33.glGetQueryObjecti64;
  * --crf N           x264 quality, lower is better; default 16
  * --no-video        stills and measurements only
  * --states          write a checksum of the whole stage after every row to states.csv
+ * --draw-mode MODE  edge (default) or native
  * --hud-edge        put the counters at the edges, as the player's HUD setting can
  * --team CODES      play it as someone else, such as knuckles or tails,sonic. The run goes its own way then
  * --mod JAR         with a mod, whose characters --team can name, such as mica-and-talon:mica
@@ -92,8 +101,10 @@ public final class SpecialStageLookCaptureTool {
 
     private GameLoop loop;
     private GraphicsManager graphics;
-    private Sonic2SpecialStageProvider stage;
-    private float logicalWidth;
+    private SpecialStageProvider stage;
+    private int logicalWidth;
+    private boolean spheres, loading;
+    private String drawMode = "EDGE";
     private final List<Long> processor = new ArrayList<>(), graphicsTime = new ArrayList<>(), switches = new ArrayList<>();
     private String shown;
     private int query;
@@ -128,6 +139,7 @@ public final class SpecialStageLookCaptureTool {
                 case "--no-sfx" -> sfx = false;
                 case "--no-video" -> video = false;
                 case "--states" -> states = true;
+                case "--draw-mode" -> drawMode = args[++i].toUpperCase(Locale.ROOT);
                 case "--hud-edge" -> hudAtEdge = true;
                 case "--timings" -> timings = true;
                 case "--team" -> team = args[++i];
@@ -137,8 +149,13 @@ public final class SpecialStageLookCaptureTool {
             }
         }
         if (recording == null || out == null) throw new IllegalArgumentException("--recording and --out are required");
-        if (displays.isEmpty()) displays.add("3D_HIGH");
-        List<String> choices = ConfigCatalog.meta(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY).choices();
+        String game = TraceMetadata.load(recording.resolve("metadata.json")).game();
+        spheres = "s3k".equals(game);
+        if (!spheres && !"s2".equals(game)) throw new IllegalArgumentException("Expected an S2 or S3K recording");
+        if (!Set.of("EDGE", "NATIVE").contains(drawMode)) throw new IllegalArgumentException("Use --draw-mode edge or native");
+        if (displays.isEmpty()) displays.add(spheres ? ORIGINAL : "3D_HIGH");
+        List<String> choices = ConfigCatalog.meta(spheres ? SonicConfiguration.S3K_SPECIAL_STAGE_DISPLAY
+                : SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY).choices();
         if (!choices.containsAll(displays)) throw new IllegalArgumentException("The displays are " + choices);
         if (displays.size() > 1 && swap == 0) throw new IllegalArgumentException("Several displays need --swap");
         if (slow > 1 && audio) throw new IllegalArgumentException("A slowed film has no sound");
@@ -156,12 +173,17 @@ public final class SpecialStageLookCaptureTool {
                 var loaded = DevelopmentPatchLoader.openJar(mod);
                 boot.setLaunchModuleDecorator((module, request) -> new GameplayCaptureSession.DevelopmentResolverScope().decorate(loaded, module, request));
             }
-            Path rom = TraceToolRomLocations.resolve("s2", GameServices.configuration(), Path.of(""));
+            Path rom = TraceToolRomLocations.resolve(game, GameServices.configuration(), Path.of(""));
             loop = boot.boot(rom, 0, 0);
             graphics = GameServices.graphics();
             graphics.setViewport(0, 0, width, height);
-            stage = (Sonic2SpecialStageProvider) GameServices.module().getSpecialStageProvider();
-            film(new SpecialStageRecording(recording, stage));
+            stage = GameServices.module().getSpecialStageProvider();
+            try (var run = new SpecialStageRecording(recording, stage)) {
+                film(run);
+            } finally {
+                stage.reset();
+                graphics.cleanup();
+            }
         }
     }
 
@@ -169,7 +191,7 @@ public final class SpecialStageLookCaptureTool {
         SonicConfigurationService config = GameServices.configuration();
         config.clearSessionOverrides();
         config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect.name());
-        config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
+        config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, drawMode);
         config.setSessionOverride(SonicConfiguration.DISPLAY_HUD_ANCHOR, hudAtEdge ? "LEFT_EDGE" : "DEFAULT");
         config.setSessionOverride(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE, false);
         config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH, aspect.pixelWidth());
@@ -192,9 +214,11 @@ public final class SpecialStageLookCaptureTool {
         byte[] film = new byte[filmWidth * height * 4], other = new byte[width * height * 4];
         Path silent = out.resolve("silent.mp4"), pcm = out.resolve("audio.pcm");
         int[] row = {0}, part = {0};
-        stage.displayClock(() -> (row[0] * slow + part[0]) * 1_000_000_000L / (FPS * slow));
+        if (stage instanceof SpecialStageDisplays selectable) {
+            selectable.displayClock(() -> (row[0] * slow + part[0]) * 1_000_000_000L / (FPS * slow));
+        }
         List<String> turns = displays.size() > 1 ? displays : List.of(displays.getFirst(), ORIGINAL);
-        int last = Math.min(to, run.finishRow() + EXIT_FADE);
+        int last = Math.min(to, run.finishRow() + (spheres ? 0 : EXIT_FADE));
         FadeManager fade = graphics.getFadeManager();
         var entry = new SpecialStageEntryPresentationController();
         long updates = 0, filmed = 0, began = System.nanoTime();
@@ -214,7 +238,9 @@ public final class SpecialStageLookCaptureTool {
                 if (r <= run.finishRow()) {
                     updates += run.step();
                     if (sums != null) sums.write(r + "," + Long.toHexString(run.state()) + "\n");
-                    entry.update(stage, fade, music);
+                    loading = run.loading();
+                    if (!loading) entry.update(stage, fade, music);
+                    if (spheres && stage.isFinished()) last = r;
                 } else if (r == run.finishRow() + 1) {
                     fade.startFadeToWhite(null, Integer.MAX_VALUE);
                 }
@@ -229,17 +255,25 @@ public final class SpecialStageLookCaptureTool {
                         }
                     }
                 }
-                String chosen = turns.get(swap > 0 ? r / swap % turns.size() : 0);
+                String chosen = turns.get(swap > 0 ? Math.max(0, r - Math.max(0, from)) / swap % turns.size() : 0);
                 if (r < from) {
-                    // The game draws behind the white screen too, which is when the displays get ready.
-                    // Later on, keep the smoothing warm, so the first filmed picture is already in motion.
-                    if (!stage.isEntryPresentationReady() || r >= from - WARM_UP) picture(chosen);
+                    if (r >= from - WARM_UP) {
+                        // Warm Blue Spheres at the film rate. Changing from 60 Hz on the first
+                        // filmed row can repeat a picture. Keep Sonic 2's capture sequence.
+                        int pictures = spheres ? slow : 1;
+                        for (part[0] = 0; part[0] < pictures; part[0]++) picture(chosen);
+                        part[0] = 0;
+                    } else if (!stage.isEntryPresentationReady()) {
+                        // The displays get ready behind the white screen.
+                        picture(chosen);
+                    }
                     continue;
                 }
                 if (encoder == null && !timings && !states && !nearStill(r) && stage.isEntryPresentationReady()) continue;
                 for (part[0] = 0; part[0] < slow; part[0]++) {
                     if (pair || view.equals("difference")) {
-                        picture(ORIGINAL);
+                        // For a film of the wide original itself compare against the console's 320 columns.
+                        picture(ORIGINAL, spheres && displays.size() == 1 && ORIGINAL.equals(displays.getFirst()));
                         grabber.grabInto(other);
                         if (pair) place(other, film, 0);
                     }
@@ -277,8 +311,14 @@ public final class SpecialStageLookCaptureTool {
     }
 
     private void picture(String display) {
-        GameServices.configuration().setSessionOverride(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY, display);
-        if (stage.isEntryFadeToWhiteActive()) {
+        picture(display, false);
+    }
+
+    private void picture(String display, boolean nativeReference) {
+        if (stage instanceof SpecialStageDisplays selectable) {
+            GameServices.configuration().setSessionOverride(selectable.displaySetting(), display);
+        }
+        if (loading || stage.isEntryFadeToWhiteActive()) {
             // The game still shows the level here, fading to white.
             glClearColor(1, 1, 1, 1);
             glClear(GL_COLOR_BUFFER_BIT);
@@ -288,9 +328,26 @@ public final class SpecialStageLookCaptureTool {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         GameServices.camera().setX((short) 0);
         GameServices.camera().setY((short) 0);
-        stage.setSpecialStageViewport(SpecialStageViewport.fromLogicalWidth((int) logicalWidth));
-        stage.draw();
-        graphics.flush();
+        // A second draw of the same tick, with the console viewport. Shift the projection
+        // by whole logical dots so even a fractional window scale keeps both samples aligned.
+        int side = (logicalWidth - SpecialStageViewport.NATIVE_WIDTH) / 2;
+        if (nativeReference && side > 0) {
+            int border = Math.round((float) side * width / logicalWidth);
+            glEnable(GL_SCISSOR_TEST);
+            glScissor(border, 0, width - 2 * border, height);
+            graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(-side, logicalWidth - side, 0, 224));
+        }
+        try {
+            stage.setSpecialStageViewport(nativeReference ? SpecialStageViewport.nativeViewport()
+                    : SpecialStageViewport.fromLogicalWidth(logicalWidth));
+            stage.draw();
+            graphics.flush();
+        } finally {
+            if (nativeReference && side > 0) {
+                graphics.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, logicalWidth, 0, 224));
+                glDisable(GL_SCISSOR_TEST);
+            }
+        }
         var ui = graphics.getUiRenderPipeline();
         if (ui != null) ui.renderFadePass();
         int error = glGetError();

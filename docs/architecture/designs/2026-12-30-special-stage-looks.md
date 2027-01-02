@@ -1,7 +1,8 @@
 # Special stage displays
 
-Issue [#1718](https://github.com/OpenGGF/OpenGGF/issues/1718). Status on
-31 December 2026: Sonic 2's special stage has a setting with five displays.
+Issue [#1718](https://github.com/OpenGGF/OpenGGF/issues/1718). Sonic 2 and
+[Blue Spheres](#blue-spheres-on-a-wide-screen) each have a choice of five
+displays. Here is what they do in Sonic 2.
 
 | Setting | What it shows |
 | --- | --- |
@@ -58,7 +59,7 @@ visible seam behind the original sprites.
 ## How it works
 
 ```
-stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame ──> HalfpipeLook
+stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame ──> StageLook
 (unchanged)      what changed     steady movement    one picture's      draws it
                                                      worth of facts
 ```
@@ -87,7 +88,7 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
   back to one for each frame of the game. The original stays at 60, because it has
   nothing to show in between. So do phones, to save power. The setting that smooths
   levels plays no part in this.
-- **`HalfpipeLook`** has three methods: `open`, which queues up many small steps,
+- **`StageLook`** has three methods: `open`, which queues up many small steps,
   `draw` and `close`. It must draw the same picture for the same frame, so a replay,
   a rewind or a swap can't upset it. `PlainLook` draws all three 3D displays; only the number of
   track lines differs. `ModernLook` draws Modern.
@@ -174,6 +175,16 @@ console's 320-dot modes make of 256 columns.
 - **Very wide screens.** The walls fill the bottom corners at every width up to 32:9.
   Their rims stay in sight, with sky above.
 
+## What the two stages share
+
+`game.specialstage.look` owns the GL kit, sprite pictures, palette, target and
+display clock. `LookHost` opens a `StageLook` a few steps at a time and keeps
+the previous display on screen while it does so. Its three 3D resolutions
+share one painter. `LookMotion` follows the average rate of the last twenty
+updates on the beat of the screen. Each game supplies its own rate and tells
+the clock about resets. The half-pipe's camera, track and `TrackSpace` stay
+with the half-pipe.
+
 ## Modern
 
 Modern gets the same facts for each picture as the 3D displays do, and draws them with
@@ -209,12 +220,201 @@ its own geometry, shaders and lettering in `look/modern`.
   pictures. `ModernLook.Detail` can also do with less smoothing or without the glow, if a
   phone turns out to need that.
 
+## Blue Spheres on a wide screen
+
+The runners give away the camera. `sub_953E (sonic3k.asm:11923-11944)` puts
+the centre of the ball $980 below the camera and $100 ahead.
+`sub_950C (sonic3k.asm:11903-11917)` and `sub_A206 (sonic3k.asm:13411-13431)`
+pitch the view down 45°. The focal length is $100 and the picture is centred
+on (160, 112). The runners stand at radius $800, as in
+`loc_9010 (sonic3k.asm:11471-11477)`.
+
+`S3kSpecialStageBall` uses that camera in both directions.
+
+- **Placing a sphere.** Each column is five degrees of latitude across the
+  ball and each row five degrees of longitude ahead. The sphere centres are
+  8.06 units of $100 from the middle, just above the surface. Those dimensions
+  come from the pictures. Swapping latitude and longitude missed by 10.74
+  dots on average. With latitude across, the mean distance to the centre of
+  a ROM pixel is 0.405 dots and the worst is 0.704. All 1,588 nonzero entries
+  across 23 tables agree on depth and row. The only horizontal differences
+  are 145 ties at exactly x = 160, where the ROM sometimes takes column 159.
+  The original still draws its sprites straight from the tables.
+- **Finding the floor colour.** Cast a ray through each dot, take its first
+  intersection with the ball and undo the turn. Sampling half a dot across
+  and 5/16 down gives the same palette index as the ROM at 641,660 of 645,120
+  dots across the nine maps. The two rolling pictures use all eight indices
+  that `Rotate_SSPal (sonic3k.asm:11053-11079)` cycles. The seven turn pictures
+  use just two. Comparing the columns either side of each join at every
+  palette step, at most five of the 224 lines change colour.
+- **Drawing only the sides.** The 320 original columns keep their ROM tiles.
+  The renderer makes the extra tiles in memory as each picture first appears.
+  Identical tiles share an atlas slot across all nine pictures. The stars wrap,
+  the floor hides the far side of the ball and the extra cells use the same
+  grid, sprite mappings and movement on a clear. The ROM drops a whole sphere
+  as its centre passes the old edge. Here it stays on its path and overlaps the
+  outer 16 original columns until it has left them. The first version pushed it
+  clear of those columns instead. That kept all 320 untouched, but spheres
+  jumped up to 11 dots sideways and then hung at the edge until their path
+  caught up. The two halves of each message keep going
+  at 16 dots per update until they leave the wider picture. PERFECT has only
+  one update between taking the last ring and reaching the old edge on entry.
+
+`TestSonic3kSpecialStageWidescreen` measures the camera and the joins against
+the ROM. `TestS3kWidescreenRightEdge` compares the actual pictures at all five
+widths and checks both positions of the counters.
+
+## Blue Spheres in 3D
+
+`S3kLookMotion` reads a view after each accepted stage update. The camera
+keeps the low bits of the runner's position and heading which
+`Draw_SSSprites (sonic3k.asm:12302-12343)` drops when choosing a picture.
+The view also holds the two jump heights in screen pixels, the star scroll,
+the split banner and the flight of the spheres on a clear. The cells, poses,
+colours and counters come from the latest game state. Rewinding discards
+the view history. A pause holds the last view across a change of resolution.
+
+The clock allows one screen refresh before advancing, so the picture of a
+pickup follows its update at 60, 120 and 144 Hz. A late update can arrive
+after the turn should have begun. The camera spreads the missed angle over
+the rest of the turn and stops at the next cardinal direction, as
+`loc_95BE (sonic3k.asm:11974-11989)` does. The faster exit spin goes
+straight through those directions. The squares keep their colours on the
+ball as it spins. Original freezes palette rotation at
+`Rotate_SSPal (sonic3k.asm:11053-11060)`, which exchanges light and dark
+each time the axis changes.
+
+The ROM calls the axis across the screen latitude. At the end of each
+quarter turn the other axis takes its place. Applying that change all at
+once would move distant spheres sideways. `S3kSpecialStageBall.cell`
+blends the two choices through the turn. For east and north distances
+`u` and `v` in radians and a heading `h`, the squared east component is
+`sin²(u) (1 − sin²(h) sin²(v))`. The squared north component is
+`sin²(v) (1 − cos²(h) sin²(u))`. The height remains `cos(u) cos(v)`,
+so the point stays on the unit sphere. `spheres/surface.glsl` solves the
+same equations backwards to put the chequers beneath those spheres.
+
+`S3kPlainLook` draws the stars and far side first. The floor hides the
+bottoms of the distant sprites as they rise over the horizon. At the crest
+both passes draw the same sprite, so the last few dots at the bottom can
+appear over half a cell of travel. The near side
+uses the original sprite mappings, with small changes of scale between the
+16 slots. The last six reuse three drawings in pairs, so the radius there
+changes half as fast. The floor has 224 lines in Low, 448 in Medium and one per
+output pixel in High. The people and the counters keep their own pixels
+at all three resolutions. The same renderer reads the DPLCs, private
+palettes and any character pictures supplied by a mod for every display.
+
+## Blue Spheres in Modern
+
+`S3kModernLook` draws the same grid and places the same centres as
+`S3kPlainLook`. Both use `spheres/surface.glsl`. In Modern each square is a
+pane of coloured glass between brass bars, like the panes of Sonic 2's
+half-pipe. A star is cut into its back, over a faint mosaic. The change in
+grid coordinates across one output pixel tells `spheres/globe.frag` when to
+leave out the mosaic and then the fine lines. One try-out let the far side
+of the globe show through the glass. It slid against the panes as the globe
+rolled, and the floor seemed to shimmer. So everything inside a pane stays
+with it.
+
+The distance to the horizon determines how much of a far sphere, ring or
+stone can show. Only the near ones cast shadows.
+
+To light a sphere we need its place in the world. The frame already
+has the projection of its centre and the distance to the crest along
+the normal to the ground. To recover its depth, `spheres/bead.vert`
+uses the same camera and radius as `S3kSpecialStageBall`. With the
+camera at E and the ray through the drawing's centre in direction D,
+the centre is E + tD. Its dot product with E is `CENTRES × facing`,
+so one division gives t. On a clear we undo the rise and spread in
+`Draw_SSSprite_FlyAway` (sonic3k.asm:12530-12549) to find the ground
+the sphere left. `S3kLookCheck` compares the results of the vertex
+shader with Java in a straight, a turn and a clear, on GL and ES.
+
+Each kind of sphere is made of something else:
+
+- Blue and red spheres are clear glass around a glowing crystal
+  (`spheres/crystal.glsl`). The shader bends the line of sight into the
+  crystal and follows it past two faces at the back. It looks up how bright
+  it is out there and how close the line came to the light in the middle, so
+  every facet shows its own piece of the glow. The crystal stands still on
+  the ground, so its facets change as you run past. Two samples in a pixel
+  keep their edges smooth. The polish of the glass reflects the same grid
+  as the floor.
+  A blue sphere turns red from the inside out. It brightens while the runner
+  is on it, also through a turn. When the runner steps off, the red runs from
+  its heart through the facets to the rim, and on through its glow and over
+  the floor. That takes nine updates at the first speed and half as many at
+  the last, so it's done before the sphere leaves the picture. The ROM waits
+  ten updates at every speed, and at the last one a sphere is below the
+  picture by then. The stage forgets a sphere once it's red, so
+  `S3kLookMotion` keeps those times. They survive a rewind.
+- Bumpers are sand-blasted steel (`spheres/steel.glsl`). Their red enamel
+  stars travel down as they approach, following the position of the paint
+  in the sixteen ROM drawings.
+- The ROM leaves the yellow spheres plain. In Modern they are rubber with
+  the skin of a basketball (`spheres/rubber.glsl`). The spring from the
+  levels is moulded into it in the same yellow, to show what they do.
+
+The lamp casts their shadows on the floor. Glass adds a spot of light in
+its own colour, and the glow of a crystal lights the pane it stands on
+(`spheres/shade.frag`). The rest of the glow is around the sphere itself
+(`spheres/bead.frag`), so nearer spheres cover it. The host leaves out a
+sphere that is behind the horizon or 17 pixels outside the picture. Its glow
+and shadow reach further than that, so they fade as it goes.
+
+The two small planets show the sky through their night side. The
+runners keep their shadows on the ground during a jump. Both ovals
+are drawn together, using the nearer centre at each pixel so their
+overlap gets the same shade as the rest.
+
+The grid still decides a sphere's colour. The ring timer sets its angle
+and the collision queue tells us how far a sparkle has got. Neither needs
+a second clock. The two halves of a message travel with their own wings.
+The counters and letters go straight to the output after the scene, even
+when `LookPace` asks for fewer lines.
+
+The runners, lettering, rings, emeralds, sparks and glow live in
+`game/specialstage/look/modern`. Each game supplies its own camera and
+layout. In Blue Spheres the frame already holds projected coordinates,
+so the rings and emerald use an orthographic projection with depth
+measured from the crest of the ball. A ring has a dark outer wire with
+the gold wire just inside. This keeps its edge even as it turns.
+
+The camera sees both emeralds from the side at the horizon. The wider
+Super Emerald keeps its flat top parallel to the ground. The round Chaos
+Emerald tips up sooner. We look almost straight at its flat top, called
+the table, by drawing 3 in `Map_SStageChaosEmerald` (sonic3k.asm:13470-13471).
+In the last three drawings the table dips and catches a nearly white light.
+Keep the twelve rays visible across it and a narrow coloured rim below.
+The rim, shoulder and table take turns defining the height of the cut.
+Scale to the tallest of the three to keep the outline round as it tips.
+Both stones cast coloured light on the ground around their foot. The
+Super Emerald stands on a point, so its contact shadow is smaller.
+The pale shade comes from the stage's own four colours in
+`Pal_SStage_Emeralds` (sonic3k.asm:12723-12725).
+
 ## Try it
 
-Choose **Settings → Display → Picture → S2 Special Stage display**, or press H during a
-stage. `tools/special-stage-looks/look.sh film` films any part of a recorded stage as
+Choose **S2 Special Stage display** or **S3K Special Stage display** under
+**Settings → Display → Picture**, or press H during a stage. `tools/special-stage-looks/look.sh film` films any part of a recorded stage as
 one display or two side by side, also with another team or a mod's characters, and
-`look.sh check` runs the checks above in about a minute.
+`look.sh check` runs the checks above for Sonic 2. Use `look.sh check s3k` for Blue Spheres.
+
+For Blue Spheres, give the tool a recorded stage from a run. This films the
+same ticks twice, with the original 320 columns on the left and the wider
+view on the right. Use `--size 1056x448` for 21:9 or `1600x448` for 32:9.
+Add `--hud-edge` to move the counters out to the corners. With
+`--display 3D_HIGH` the left picture is the wide Original and the
+right picture shows the rolling ball at full resolution. Use
+`--display MODERN` to compare it with the glass globe instead.
+
+```bash
+tools/special-stage-looks/look.sh build
+tools/special-stage-looks/look.sh film \
+  --recording src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/ss \
+  --rows 165-644 --size 800x448 --out target/look-spheres
+```
 
 ## The prototypes
 
@@ -253,6 +453,4 @@ display from the best parts of all six:
   picture, of the 16.7 ms that 60 a second allows, and the plain 3D track 12. Drawing at
   75% of the width and height takes 6 to 8. Modern has yet to be timed on a phone.
 - Competition's special stage has a renderer of its own for its split screen, and always
-  shows the original pictures. Sonic 1's maze and Sonic 3's spheres have no displays yet.
-  The same split into tick, motion, frame and look should suit the spheres, but only the
-  half-pipe has been built.
+  shows the original pictures. Sonic 1's maze still has only the original display.

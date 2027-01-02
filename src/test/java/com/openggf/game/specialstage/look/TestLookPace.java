@@ -1,6 +1,5 @@
-package com.openggf.game.sonic2.specialstage;
+package com.openggf.game.specialstage.look;
 
-import com.openggf.game.sonic2.specialstage.look.LookPace;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

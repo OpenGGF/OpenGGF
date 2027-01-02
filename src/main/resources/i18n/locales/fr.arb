@@ -27919,6 +27919,22 @@
       "reviewed": false
     }
   },
+  "settings.key.s3k_special_stage_display.label": "Affichage du stage spécial de S3K",
+  "@settings.key.s3k_special_stage_display.label": {
+    "x-openggf": {
+      "sourceHash": "bcdbe162478500e825aa97d225068bc33d37ef52b5094029ce3c0e31232e24d5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s3k_special_stage_display.help": "Original utilise les images du jeu. En 3D, la boule roule en douceur. L est aussi pixelisé que l’original, M plus fin et H net. En mode Moderne, les boules sont en verre et les anneaux en or.",
+  "@settings.key.s3k_special_stage_display.help": {
+    "x-openggf": {
+      "sourceHash": "4cc9ed904b4e8b59515617ee9dcfb0a8c5276ef0b2a1d7ea1664e4dad909a876",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "Raccourci d’affichage du stage spécial",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

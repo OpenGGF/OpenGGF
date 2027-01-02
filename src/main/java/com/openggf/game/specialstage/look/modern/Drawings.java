@@ -1,6 +1,6 @@
-package com.openggf.game.sonic2.specialstage.look.modern;
+package com.openggf.game.specialstage.look.modern;
 
-import com.openggf.game.sonic2.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookKit;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
@@ -43,7 +43,7 @@ final class Drawings implements AutoCloseable {
     private final List<Job> jobs = new ArrayList<>();
     private int count, shelfX, shelfY, shelfHeight;
 
-    Drawings(Scene scene) {
+    Drawings(ModernScene scene) {
         for (int i = 0; i < LETTERS.length; i += AT_ONCE) {
             int from = i, to = Math.min(i + AT_ONCE, LETTERS.length);
             scene.making.add(() -> { for (int k = from; k < to; k++) letter(LETTERS[k]); });

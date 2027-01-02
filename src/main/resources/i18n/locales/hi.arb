@@ -27919,6 +27919,22 @@
       "reviewed": false
     }
   },
+  "settings.key.s3k_special_stage_display.label": "S3K स्पेशल स्टेज डिस्प्ले",
+  "@settings.key.s3k_special_stage_display.label": {
+    "x-openggf": {
+      "sourceHash": "bcdbe162478500e825aa97d225068bc33d37ef52b5094029ce3c0e31232e24d5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s3k_special_stage_display.help": "‘मूल’ गेम की अपनी तस्वीरें इस्तेमाल करता है। 3D में गेंद सहजता से लुढ़कती है। L मूल जितना ही पिक्सेल वाला, M उससे बारीक और H एकदम साफ़ है। ‘आधुनिक’ में काँच की गेंदें और सोने के छल्ले दिखते हैं।",
+  "@settings.key.s3k_special_stage_display.help": {
+    "x-openggf": {
+      "sourceHash": "4cc9ed904b4e8b59515617ee9dcfb0a8c5276ef0b2a1d7ea1664e4dad909a876",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "स्पेशल स्टेज डिस्प्ले शॉर्टकट",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

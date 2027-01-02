@@ -1,9 +1,9 @@
 package com.openggf.game.sonic2.specialstage.look.modern;
 
-import com.openggf.game.sonic2.specialstage.look.HalfpipeArt;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeCamera;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
-import com.openggf.game.sonic2.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookArt;
+import com.openggf.game.specialstage.look.LookKit;
 
 import static com.openggf.platform.gl.GL.*;
 
@@ -34,7 +34,7 @@ final class Sky implements AutoCloseable {
     private final LookKit.Canvas beyond = new LookKit.Canvas(1);
     private double lean;
 
-    Sky(Scene scene, HalfpipeArt art) {
+    Sky(Scene scene, LookArt art) {
         this.scene = scene;
         sky = scene.brush("sky", "sky");
         Textures.noise(noise, scene.making);

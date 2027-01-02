@@ -27917,6 +27917,22 @@
       "reviewed": false
     }
   },
+  "settings.key.s3k_special_stage_display.label": "S3K 特殊关卡画面",
+  "@settings.key.s3k_special_stage_display.label": {
+    "x-openggf": {
+      "sourceHash": "bcdbe162478500e825aa97d225068bc33d37ef52b5094029ce3c0e31232e24d5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s3k_special_stage_display.help": "“原版”使用游戏自带的画面。在 3D 模式下，球体会平滑滚动。L 与原版一样粗糙，M 更细腻，H 最清晰。“现代”会显示玻璃球和金环。",
+  "@settings.key.s3k_special_stage_display.help": {
+    "x-openggf": {
+      "sourceHash": "4cc9ed904b4e8b59515617ee9dcfb0a8c5276ef0b2a1d7ea1664e4dad909a876",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "特殊关卡画面快捷键",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

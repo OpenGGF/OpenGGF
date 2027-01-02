@@ -1,19 +1,29 @@
 package com.openggf.tools;
 
+import com.openggf.LevelFrameContext;
+import com.openggf.LevelFrameStep;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.debug.playback.RecordedInputSnapshots;
+import com.openggf.game.EmeraldRewardKind;
 import com.openggf.game.SpecialStageInputMapper;
+import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.SpecialStageStartupPolicy;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.session.SessionManager;
-import com.openggf.game.sonic2.Sonic2SpecialStageProvider;
 import com.openggf.game.sonic2.specialstage.Sonic2SpecialStageIntro;
+import com.openggf.game.sonic3k.specialstage.S3kSpecialStageTraceData;
+import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageProvider;
 import com.openggf.trace.SpecialStageRunObjectsPassBinder;
 import com.openggf.trace.SpecialStageRunObjectsPassBinder.CompletedPass;
 import com.openggf.trace.SpecialStageTraceData;
+import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
+import com.openggf.trace.replay.TraceSegmentCarriedStateImport;
 import com.openggf.trace.replay.runs.SpecialStageRecordedPassPacing;
+import com.openggf.trace.timing.HardwareTimingReplayPort;
+import com.openggf.trace.timing.HardwareTimingStreamLoader;
+import com.openggf.trace.timing.TraceHardwareTimingBoundaryObserver;
 
 import java.io.IOException;
 import java.lang.reflect.Array;
@@ -23,40 +33,107 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntUnaryOperator;
 import java.util.zip.CRC32;
 
 /**
- * Plays a recorded Sonic 2 special stage at the console's own pace: one row per video frame,
- * and updates only on the rows where the console finished one. Only the controller input and the
- * pacing come from the recording.
+ * One row per video frame. After the normal standalone stage selection, only recorded
+ * controller input and pacing reach the stage. Drawing and checksums read it independently.
  */
-final class SpecialStageRecording {
-    private final SpecialStageTraceData trace;
+final class SpecialStageRecording implements AutoCloseable {
     private final Bk2Movie movie;
-    private final Sonic2SpecialStageProvider provider;
-    private final SpecialStageRunObjectsPassBinder passes;
-    private final int entryRow, pacedRow;
+    private final SpecialStageProvider provider;
+    private final int offset, finishRow, revealRow;
+    private final IntUnaryOperator advance;
+    private HardwareTimingReplayPort timing;
     private int next;
 
     /** @param directory a folder with {@code metadata.json}; its BK2 lies beside it or one folder up */
-    SpecialStageRecording(Path directory, Sonic2SpecialStageProvider provider) throws IOException {
+    SpecialStageRecording(Path directory, SpecialStageProvider provider) throws IOException {
         this.provider = provider;
-        trace = load(directory);
-        String name = trace.metadata().sourceBk2();
-        Path bk2 = directory.resolve(name);
-        if (!Files.exists(bk2)) bk2 = directory.toAbsolutePath().getParent().resolve(name);
+        var metadata = TraceMetadata.load(directory.resolve("metadata.json"));
+        offset = metadata.bk2FrameOffset();
+        Path bk2 = directory.resolve(metadata.sourceBk2());
+        if (!Files.exists(bk2)) bk2 = directory.toAbsolutePath().getParent().resolve(metadata.sourceBk2());
         movie = new Bk2MovieLoader().load(bk2);
+        if (provider instanceof Sonic3kSpecialStageProvider spheres) {
+            var trace = S3kSpecialStageTraceData.load(directory);
+            revealRow = trace.firstInteractiveFrame();
+            // The segment ends just before loc_853E (sonic3k.asm:10809-10824). Keep taking
+            // input from the same movie through the stage's own sixty-frame exit spin.
+            finishRow = Math.min(movie.getFrameCount() - offset - 1, trace.frameCount() + 60);
+            advance = spheres(directory, trace, spheres);
+        } else {
+            var trace = load(directory);
+            revealRow = 0;
+            finishRow = trace.stageFinishedObservedFrame().orElse(trace.frameCount() - 1);
+            advance = halfpipe(trace);
+        }
+    }
+
+    private IntUnaryOperator spheres(Path directory, S3kSpecialStageTraceData trace,
+                                     Sonic3kSpecialStageProvider stage) throws IOException {
+        var entry = TraceSegmentCarriedStateImport.importAtSpecialStageEntry(
+                TraceSegmentCarriedStateImport.resolve(directory, trace.metadata()));
+        stage.initializeStage(entry.stageIndex(), SpecialStageStartupPolicy.TRACE_ACCURATE,
+                entry.superEmeraldSet() ? EmeraldRewardKind.SUPER_EMERALD : EmeraldRewardKind.CHAOS_EMERALD);
+        if (revealRow == 0) stage.completeEntryWhiteOut();
+        var mode = SessionManager.getCurrentGameplayMode();
+        var schedule = HardwareTimingStreamLoader.load(directory, trace.metadata());
+        if (schedule.hasRecordedInput()) {
+            timing = new HardwareTimingReplayPort(mode.activateRecordedHardwareAdmission());
+            timing.install(schedule);
+            mode.setHardwareTimingBoundaryObserver(new TraceHardwareTimingBoundaryObserver(timing));
+        }
+        var context = LevelFrameContext.from(mode);
+        return row -> {
+            // Poll through Pal_FadeToWhite. The last sample survives the masked load.
+            if (row < revealRow) {
+                if (stage.isEntryFadeToWhiteActive()) update(row);
+                return 0;
+            }
+            if (row < trace.frameCount() && trace.getFrame(row).lag()) return 0;
+            if (timing != null) timing.beginRawFrame(row);
+            mode.plcFrameLifecycle().runLogicalIteration(() -> { }, frame -> {
+                LevelFrameStep.executeHardwareTimedObjectScan(context, frame, PlcLifecyclePhase.SPECIAL_STAGE,
+                        () -> update(row));
+                return null;
+            });
+            return 1;
+        };
+    }
+
+    private IntUnaryOperator halfpipe(SpecialStageTraceData trace) throws IOException {
         int finish = trace.stageFinishedObservedFrame().orElse(-1);
-        passes = new SpecialStageRunObjectsPassBinder(trace.runObjectsEndSnapshots(), trace.frameCount(),
-                row -> !trace.getFrame(row).lag() || row == finish, trace.metadata().bk2FrameOffset(), movie.getFrames());
+        var passes = new SpecialStageRunObjectsPassBinder(trace.runObjectsEndSnapshots(), trace.frameCount(),
+                row -> !trace.getFrame(row).lag() || row == finish, offset, movie.getFrames());
         int firstLag = 0;
         while (!trace.getFrame(firstLag).lag()) firstLag++;
-        entryRow = firstLag - Sonic2SpecialStageIntro.PRE_ROLL_FRAMES;
-        pacedRow = trace.runObjectsEndSnapshots().stream()
+        int entryRow = firstLag - Sonic2SpecialStageIntro.PRE_ROLL_FRAMES;
+        int pacedRow = trace.runObjectsEndSnapshots().stream()
                 .filter(pass -> Long.decode(String.valueOf(pass.fields().get("started_at_input_sample"))) != 0)
                 .mapToInt(pass -> pass.frame()).min().orElseThrow();
         provider.initializeStage(trace.metadata().specialStageIndex(), SpecialStageStartupPolicy.TRACE_ACCURATE);
         provider.setLagCompensation(0);
+        return row -> {
+            boolean lag = trace.getFrame(row).lag();
+            List<CompletedPass> now = passes.passesForObservation(row);
+            if (row < pacedRow) {
+                boolean update = !lag && row >= entryRow;
+                run(lag, () -> {
+                    if (update) update(row);
+                });
+                return update ? 1 : 0;
+            }
+            var pacing = SpecialStageRecordedPassPacing.forObservation(movie, now, row);
+            run(lag && now.isEmpty(), () -> {
+                for (int i = 0; i < pacing.passCount(); i++) {
+                    pacing.runPass(i, provider);
+                    pacing.afterPass(i);
+                }
+            });
+            return now.size();
+        };
     }
 
     /** A stage recorded inside a longer run opens with the art transfers its level left unfinished. */
@@ -72,44 +149,33 @@ final class SpecialStageRecording {
     }
 
     static List<String> team(Path directory) throws IOException {
-        var metadata = load(directory).metadata();
+        var metadata = TraceMetadata.load(directory.resolve("metadata.json"));
         return List.of(metadata.mainCharacter() == null ? "sonic" : metadata.mainCharacter(),
                 String.join(",", metadata.recordedSidekicks()));
     }
 
-    int rows() {
-        return trace.frameCount();
+    int finishRow() {
+        return finishRow;
     }
 
-    /** The row whose update ends the stage. */
-    int finishRow() {
-        return trace.stageFinishedObservedFrame().orElse(rows() - 1);
+    boolean loading() {
+        return next <= revealRow;
     }
 
     /** Play the next row. Returns how many updates the stage ran. */
     int step() {
-        int row = next++;
-        boolean lag = trace.getFrame(row).lag();
-        List<CompletedPass> now = passes.passesForObservation(row);
-        if (row < pacedRow) {
-            boolean update = !lag && row >= entryRow;
-            run(lag, () -> {
-                if (update) update(row);
-            });
-            return update ? 1 : 0;
+        return advance.applyAsInt(next++);
+    }
+
+    @Override public void close() {
+        if (timing != null) {
+            SessionManager.getCurrentGameplayMode().setHardwareTimingBoundaryObserver(null);
+            if (provider.isFinished() || next > finishRow) timing.verifyRunComplete();
         }
-        var pacing = SpecialStageRecordedPassPacing.forObservation(movie, now, row);
-        run(lag && now.isEmpty(), () -> {
-            for (int i = 0; i < pacing.passCount(); i++) {
-                pacing.runPass(i, provider);
-                pacing.afterPass(i);
-            }
-        });
-        return now.size();
     }
 
     private void update(int row) {
-        int at = trace.metadata().bk2FrameOffset() + row;
+        int at = offset + row;
         var input = SpecialStageInputMapper.map(RecordedInputSnapshots.fromBk2(movie.getFrame(at),
                 at == 0 ? null : movie.getFrame(at - 1)));
         provider.handleInput(input.p1Held(), input.p1Pressed());

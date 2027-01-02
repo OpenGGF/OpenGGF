@@ -1,5 +1,9 @@
 package com.openggf.game.sonic2.specialstage.look;
 
+import com.openggf.game.specialstage.look.LookFrame;
+import com.openggf.game.specialstage.look.LookImage;
+import com.openggf.game.specialstage.look.LookSprite;
+
 import java.util.List;
 
 /**
@@ -14,14 +18,10 @@ import java.util.List;
  * it must look the same, so derive effects from {@link #time} and from ages, never from a
  * counter or a random number kept inside the look.</p>
  */
-public final class HalfpipeFrame {
-    public static final int PALETTE_COLOURS = 256;
-
+public final class HalfpipeFrame extends LookFrame {
     /** 0 to 6. */
     public int stage;
     public HalfpipeTrack track;
-    /** Seconds of stage time shown so far. Stops when the game stops. */
-    public double time;
     /** The camera's place along the track, in pictures. */
     public double s;
     /** Pictures per second, smoothed: about 7.8 at full speed, 0 when the stage has stopped. */
@@ -34,11 +34,11 @@ public final class HalfpipeFrame {
     public List<Player> players = List.of();
     public List<Item> items = List.of();
     /** Rings knocked out of a player. They live on the screen, not on the track. */
-    public List<HalfpipeSprite> spilledRings = List.of();
+    public List<LookSprite> spilledRings = List.of();
     /** HUD, banner, messages, checkpoint rainbow and hand, furthest back first. */
-    public List<HalfpipeSprite> overlay = List.of();
+    public List<LookSprite> overlay = List.of();
     /** The ROM's own shadows, furthest back first, for looks that do not cast theirs. */
-    public List<HalfpipeSprite> shadows = List.of();
+    public List<LookSprite> shadows = List.of();
     /** What happened in the last three seconds, newest last. */
     public List<Event> events = List.of();
 
@@ -59,21 +59,6 @@ public final class HalfpipeFrame {
     /** The rings' lightest shade: gold, but for a checkpoint, where the ROM flashes it (PalCycle_SS, s2.asm:6862-6886). */
     public static final int RINGS = 59;
 
-    /**
-     * The colours on screen now, as RGB triples 0..1 with the ROM's fades and cycling applied. The
-     * first 64 are the ROM's four lines. Later lines belong to characters from other games.
-     */
-    public final float[] palette = new float[PALETTE_COLOURS * 3];
-    /** The same 64 ROM colours without any fade, for a look that fades its finished picture. */
-    public final float[] plainPalette = new float[64 * 3];
-    /** The ROM fade to apply to a look's own colours. {@link LookKit#fade} does it on the GPU. */
-    public Fade fade = Fade.NONE;
-    /** How far that fade has gone: 0 at its start, 1 at its end. */
-    public float fadeProgress;
-
-    /** The console fades one colour channel at a time, so black goes cold and white goes warm first. */
-    public enum Fade { NONE, FROM_BLACK, TO_BLACK, FROM_WHITE, TO_WHITE }
-
     /** The ROM's starfield scroll in H32 pixels. */
     public float skyScrollX, skyScrollY;
 
@@ -82,13 +67,13 @@ public final class HalfpipeFrame {
     /** Sonic and Tails, or whoever plays them. */
     public static final class Player {
         /** SONIC is the first slot and TAILS the second, whichever characters fill them. */
-        public HalfpipeSprite.Role role;
+        public LookSprite.Role role;
         /** Hidden on alternate updates while recovering from a hit. */
         public boolean visible;
         /** The body, flips applied. Null before the character appears. */
-        public HalfpipeImage body;
+        public LookImage body;
         /** Tails' separate tails, or null. The ROM draws them in front of the body, at the same place. */
-        public HalfpipeImage tails;
+        public LookImage tails;
         public int bodyPicture;
         /** Where the ROM puts the sprite on its 256×224 screen this update. */
         public float nativeX, nativeY;
@@ -107,7 +92,7 @@ public final class HalfpipeFrame {
         /** The body's middle in 224-high screen pixels: x from the middle of the screen, y from the top. */
         public float screenX, screenY;
         /** The ROM's own shadow and where it goes on the screen, for looks that do not cast theirs. May be null. */
-        public HalfpipeImage shadow;
+        public LookImage shadow;
         public float shadowX, shadowY;
     }
 
@@ -127,9 +112,9 @@ public final class HalfpipeFrame {
         /** True once a player has touched it: a ring sparkles, a bomb explodes, the emerald is won. */
         public boolean touched;
         /** The ROM's sprite this update, or null when the ROM hides it. */
-        public HalfpipeSprite sprite;
+        public LookSprite sprite;
         /** The ROM's own shadow, which it centres {@link HalfpipeTrack#SHADOW_RADIUS} out, or null. */
-        public HalfpipeImage shadow;
+        public LookImage shadow;
         /**
          * Its middle, in the world. It floats at {@link HalfpipeTrack#ITEM_RADIUS}, and its shadow falls
          * on the pipe at the same {@link #degrees}. Real objects match the ROM's sprites when a ring's
@@ -151,6 +136,6 @@ public final class HalfpipeFrame {
         public double s, degrees;
         public final double[] world = new double[3];
         /** Which player, or null. */
-        public HalfpipeSprite.Role player;
+        public LookSprite.Role player;
     }
 }

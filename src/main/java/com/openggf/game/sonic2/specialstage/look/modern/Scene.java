@@ -2,14 +2,14 @@ package com.openggf.game.sonic2.specialstage.look.modern;
 
 import com.openggf.game.sonic2.specialstage.look.HalfpipeCamera;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeLook;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeTarget;
-import com.openggf.game.sonic2.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookTarget;
+import com.openggf.game.specialstage.look.StageLook;
+import com.openggf.game.specialstage.look.modern.ModernScene;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
-import java.util.function.Consumer;
 
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.PIPE;
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.RINGS;
@@ -18,16 +18,15 @@ import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.YELLOW;
 import static com.openggf.platform.gl.GL.*;
 
 /** What every part of the picture shares: the frame, where it is counted from, and the ways to lay things over each other. */
-final class Scene implements AutoCloseable {
+final class Scene extends ModernScene {
     /** How much track there is, in pictures behind and ahead of the camera, and into how many rows each is cut. */
     static final int BEHIND = 1, AHEAD = 32, PER_PICTURE = 4;
     /** From here on the track comes out of the night: it is drawn over the sky, and clearer the nearer it is. */
     static final int LAST = 25;
 
     final Path path = new Path(BEHIND + 1, AHEAD + 4);
-    final LookKit.Screen screen = new LookKit.Screen();
     HalfpipeFrame frame;
-    HalfpipeTarget target;
+    LookTarget target;
     /** Shaders measure along the track from here, a little before the camera, to keep their numbers small. */
     double base;
     /** True while the last stretch of the track is drawn. */
@@ -41,21 +40,15 @@ final class Scene implements AutoCloseable {
      */
     double widen;
 
-    /** The steps that make every part of the look, and those of {@link #rehearse}, which come after all of them. */
-    final Queue<HalfpipeLook.Step> making;
-    final List<HalfpipeLook.Step> rehearsing = new ArrayList<>();
-    private final LookKit.Canvas aside;
-
     private final List<Brush> brushes = new ArrayList<>();
     private final int[] shared = new int[3];
 
     private final String[] without;
 
     /** @param without what the shaders are to leave out, for tests of speed */
-    Scene(Queue<HalfpipeLook.Step> making, int samples, String... without) {
-        this.making = making;
+    Scene(Queue<StageLook.Step> making, int samples, String... without) {
+        super(making, samples);
         this.without = without;
-        aside = new LookKit.Canvas(samples);
     }
 
     /** A program of the scene, closed with it. */
@@ -66,25 +59,6 @@ final class Scene implements AutoCloseable {
         return brush;
     }
 
-    /** A program that keeps to itself. Whoever takes it closes it. */
-    void program(String vertex, String fragment, Consumer<LookKit.Program> taker) {
-        making.addAll(LookKit.Program.inSteps(vertex, fragment, taker));
-    }
-
-    /**
-     * A driver may finish a program only when it first draws. So everything draws once beforehand, aside, at no size
-     * and the way it does later.
-     */
-    void rehearse(boolean solid, Runnable draw) {
-        rehearsing.add(() -> {
-            aside.begin(16, 16);
-            glEnable(GL_DEPTH_TEST);
-            if (solid) solid();
-            else clear();
-            draw.run();
-        });
-    }
-
     void rehearse(boolean solid, Brush brush, Runnable draw) {
         rehearse(solid, () -> {
             brush.program.use();
@@ -92,7 +66,7 @@ final class Scene implements AutoCloseable {
         });
     }
 
-    void begin(HalfpipeFrame newFrame, HalfpipeTarget newTarget) {
+    void begin(HalfpipeFrame newFrame, LookTarget newTarget) {
         frame = newFrame;
         target = newTarget;
         base = Math.floor(frame.s * PER_PICTURE) / PER_PICTURE;
@@ -154,22 +128,9 @@ final class Scene implements AutoCloseable {
         program.set(name, r, g, b, r > 0.5 && g > 0.5 && b < 0.5 ? 0 : 1);
     }
 
-    void solid() {
-        glDisable(GL_BLEND);
-        glDepthMask(true);
-    }
-
-    /** Colours arrive already multiplied by how much they hide; what glows underneath goes on glowing. */
-    void clear() {
-        glEnable(GL_BLEND);
-        glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE_MINUS_SRC_ALPHA);
-        glDepthMask(false);
-    }
-
     @Override public void close() {
         for (Brush each : brushes) each.close();
         path.close();
-        screen.close();
-        aside.close();
+        super.close();
     }
 }

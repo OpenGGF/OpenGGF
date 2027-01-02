@@ -27919,6 +27919,22 @@
       "reviewed": false
     }
   },
+  "settings.key.s3k_special_stage_display.label": "S3K 스페셜 스테이지 표시",
+  "@settings.key.s3k_special_stage_display.label": {
+    "x-openggf": {
+      "sourceHash": "bcdbe162478500e825aa97d225068bc33d37ef52b5094029ce3c0e31232e24d5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s3k_special_stage_display.help": "오리지널은 게임 본래의 그림을 씁니다. 3D에서는 공이 부드럽게 굴러갑니다. L은 원작만큼 거칠고, M은 더 세밀하며, H는 선명합니다. 모던에서는 유리구슬과 금빛 링이 보입니다.",
+  "@settings.key.s3k_special_stage_display.help": {
+    "x-openggf": {
+      "sourceHash": "4cc9ed904b4e8b59515617ee9dcfb0a8c5276ef0b2a1d7ea1664e4dad909a876",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "스페셜 스테이지 표시 단축키",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

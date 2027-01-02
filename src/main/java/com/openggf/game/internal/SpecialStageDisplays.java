@@ -20,4 +20,7 @@ public interface SpecialStageDisplays {
      * it will be watched.
      */
     void displayClock(LongSupplier nanoseconds);
+
+    /** Holds a picture still through redraws and display changes while play is paused. */
+    default void displayPaused(boolean paused) {}
 }

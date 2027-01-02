@@ -1,5 +1,8 @@
 package com.openggf.game.sonic2.specialstage.look;
 
+import com.openggf.game.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookTarget;
+
 import java.io.IOException;
 
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.PIPE;
@@ -17,7 +20,7 @@ final class PlainPipe implements AutoCloseable {
     private static final float LID = 1000;
 
     private final LookKit.Program pipe, shapes;
-    private final LookKit.TrackSpace track = new LookKit.TrackSpace(BEHIND + 1, AHEAD + 4);
+    private final TrackSpace track = new TrackSpace(BEHIND + 1, AHEAD + 4);
     private final LookKit.Mesh pipeMesh = new LookKit.Mesh(2).vertices(grid());
     private final LookKit.Mesh shapeMesh = new LookKit.Mesh(new int[0], new int[] {4});
     private final float[] hoops = new float[HOOPS * 4], leans = new float[HOOPS];
@@ -67,12 +70,12 @@ final class PlainPipe implements AutoCloseable {
      *
      * @param soft smooths the painted edges by one pixel; otherwise every pixel is exactly one of the colours
      */
-    void draw(HalfpipeFrame frame, HalfpipeTarget target, boolean soft) {
+    void draw(HalfpipeFrame frame, LookTarget target, boolean soft) {
         draw(frame, target, soft, 0);
     }
 
     /** @param nearRing how much further on the nearest ring and its arrows are painted, in pipe radii */
-    void draw(HalfpipeFrame frame, HalfpipeTarget target, boolean soft, double nearRing) {
+    void draw(HalfpipeFrame frame, LookTarget target, boolean soft, double nearRing) {
         track.update(frame, target);
         HalfpipeTrack road = frame.track;
         double base = Math.floor(frame.s * PER_PICTURE) / PER_PICTURE;

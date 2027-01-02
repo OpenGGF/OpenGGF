@@ -35,6 +35,7 @@ accessible, then restart before saving any changes.
 - [How do I mute audio?](#how-do-i-mute-audio)
 - [How do I make colors less bright?](#how-do-i-make-colors-less-bright)
 - [How do I make Sonic 2's special stage smoother?](#how-do-i-make-sonic-2s-special-stage-smoother)
+- [How do I make Blue Spheres smoother?](#how-do-i-make-blue-spheres-smoother)
 - [How do I use a wider display aspect?](#how-do-i-use-a-wider-display-aspect)
 - [How do I switch between NTSC and PAL?](#how-do-i-switch-between-ntsc-and-pal)
 - [How do I use different ROM filenames?](#how-do-i-use-different-rom-filenames)
@@ -546,6 +547,31 @@ display:
   s2SpecialStage: "3D_HIGH"
 ```
 
+## How do I make Blue Spheres smoother?
+
+In **Settings → Display → Picture → S3K Special Stage display**, choose
+how the ball rolls and turns. The choice applies to Sonic 3 & Knuckles,
+Sonic & Knuckles and the separate Blue Spheres game.
+
+| Choice | What you see | `display.s3kSpecialStage` in `config.yaml` |
+|--------|--------------|------------------------------------------|
+| **Original** | The game's own pictures. This is the default. | `"ORIGINAL"` |
+| **3D (L)** | Smooth movement with the original 224 lines of detail | `"3D_LOW"` |
+| **3D (M)** | A finer chequered pattern with 448 lines of detail | `"3D_MEDIUM"` |
+| **3D (H)** | A sharp picture at your window's full resolution | `"3D_HIGH"` |
+| **Modern** | Spheres of crystal, steel and rubber on a globe of cut glass in the stage's own colours | `"MODERN"` |
+
+Try pressing `H` while you play, or pause and press it to compare the same
+scene. In Modern you can see the crystals glowing inside the blue and red
+spheres, and watch red spread through a blue one once you've run over it. Look
+for the little springs on the yellow ones that launch you into the air.
+
+The game saves your choice separately from Sonic 2's. In 3D and Modern
+the ball moves at your screen's refresh rate, even at 120 or 144 Hz.
+Phones and tablets show 60 pictures a second. On slower devices Modern
+can reduce the resolution of the scene while keeping the counters and
+messages sharp. Jumps, turns and pickups work the same in all five displays.
+
 ## How do I use a wider display aspect?
 
 Choose **Settings → Display → Aspect ratio**, or override it for one game in
@@ -587,6 +613,11 @@ if you skip the hub, or when you resume an ordinary level from the hub.
 A suspended special stage keeps its original width. Fill keeps the gameplay
 area at 320 pixels wide, even if you chose Edge for fixed presets. A mod can
 still require a particular width.
+
+In **Blue Spheres**, a wider screen shows more of the ball and the stars on
+both sides of the original picture. The sphere and ring counters stay where
+they were on a 4:3 screen. Set `display.hudAnchor` to `"LEFT_EDGE"` to put
+them in the top corners instead. This works in both widescreen draw modes.
 
 ### Same game at every width
 

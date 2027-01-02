@@ -1,16 +1,20 @@
 #!/bin/bash
-# Purpose: compile, film and check Sonic 2's special stage displays in seconds, without Maven.
-# Inputs: one Maven compile of this worktree, and the Sonic 2 ROM the Maven queue already finds.
+# Purpose: compile, film and check Sonic 2 and Blue Spheres special stage displays in seconds, without Maven.
+# Inputs: one Maven compile of this worktree, and the corresponding ROM the Maven queue already finds.
 # Origin: issue #1718. Run it from the worktree's root.
 #
 #   look.sh build                          compile the special stage and its tools
 #   look.sh sheet DISPLAY                  the moments that matter: target/look-sheets/DISPLAY/*.png
 #   look.sh strip DISPLAY ROW [RECORDING]  sixteen consecutive frames, to judge motion
-#   look.sh check                          everything the displays must pass, in about a minute
+#   look.sh check [s2|s3k]                 GL checks, replay identity and 1440p timings (default s2)
 #   look.sh film OPTIONS                   film a stage; SpecialStageLookCaptureTool lists the options
 #   look.sh cameras                        after a change to the pipe: the table that joins the wide original's sides on
 #
-# DISPLAY is a value of display.s2SpecialStage, such as 3D_HIGH or MODERN.
+# DISPLAY is a value of display.s2SpecialStage or display.s3kSpecialStage. For Blue Spheres use:
+#   look.sh film --recording src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/ss \
+#     --rows 160-540 --size 800x448 --out target/look-spheres
+# That compares the original's 320 columns with the wide picture from the same run.
+# Add --display 3D_HIGH to compare the wide original with the smooth ball.
 OUT=${LOOK_CLASSES:-target/look-classes}; CP=target/look-cp.txt; TRACES=src/test/resources/traces/s2
 RUN=$TRACES/runs/s2-sonic-tails-complete-emeralds; STAGE1=$TRACES/special_stage
 [ -d target/classes/com/openggf ] || { echo "Compile once first: python3 tools/testing/maven_queue.py -Dmse=off compile"; exit 1; }
@@ -19,12 +23,23 @@ if [ ! -s $CP ]; then
 fi
 CLASSPATH_="$OUT:src/main/resources:target/classes:$(cat $CP)"
 
+# A check uses one reservation. The probes run one after another, so the
+# measurements never include another display check competing for the GPU.
+if [ "$1" = check ]; then
+  exec agent-run --cores 4 --mem 640M --vram 384M --est 2m --label "Check special stage displays" -- \
+    bash "$0" check-in-reservation "${2:-s2}"
+fi
+budget=(agent-run --cores 4 --mem 768M --vram 320M --est "${TAKES:-15s}" --label "Special stage displays" --)
+if [ "$1" = check-in-reservation ]; then budget=(); fi
+
 run() { # ES or desktop GL, class, arguments
   local api=$1; shift
-  agent-run --cores 3 --mem 640M --vram 256M --est "${TAKES:-8s}" --label "Half-pipe displays" -- \
-    java -Xmx900m -XX:ActiveProcessorCount=3 --enable-native-access=ALL-UNNAMED -Dopenggf.headless.gl=surfaceless-egl \
+  "${budget[@]}" \
+    env -u DISPLAY -u WAYLAND_DISPLAY java -Xmx900m -XX:ActiveProcessorCount=3 --enable-native-access=ALL-UNNAMED \
+    -Dopenggf.headless.gl=surfaceless-egl \
     -Dopenggf.headless.egl.api="$api" -cp "$CLASSPATH_" "$@" 2>&1 \
     | grep -v "^WARNING\|^INFO\|^Picked up\|^[A-Z][a-z][a-z] [0-9]*, 20\|^agent-run: requested\|SmpsPhysicalDevice\|^$"
+  return "${PIPESTATUS[0]}"
 }
 film() { run desktop com.openggf.tools.SpecialStageLookCaptureTool "$@"; }
 stills() { # folder, recording, rows, view, size
@@ -35,9 +50,10 @@ case "$1" in
   build)
     mkdir -p $OUT
     javac -proc:none -nowarn -d $OUT -cp "target/classes:$(cat $CP)" \
-      $(find src/main/java/com/openggf/game/sonic2/specialstage -name '*.java') src/main/java/com/openggf/tools/SpecialStage*.java \
+      $(find src/main/java/com/openggf/game/{sonic2,sonic3k}/specialstage src/main/java/com/openggf/game/specialstage/look -name '*.java') src/main/java/com/openggf/tools/SpecialStage*.java \
       src/test/java/com/openggf/tools/PresentationOffscreenTestContext.java \
-      src/test/java/com/openggf/tools/HalfpipeLookCheck.java 2>&1 | grep -v "^Note:\|^Picked up"
+      src/test/java/com/openggf/tools/{StageLookCheck,HalfpipeLookCheck}.java \
+      src/test/java/com/openggf/game/sonic3k/specialstage/S3kLookCheck.java 2>&1 | grep -v "^Note:\|^Picked up"
     exit "${PIPESTATUS[0]}" ;;
   film)
     shift; film "$@" ;;
@@ -66,13 +82,28 @@ case "$1" in
       \( "$work"/widest/*.png -resize 800x +append \) -append "$work/shapes.png" &
     wait
     ls "$work"/*.png ;;
-  check)
-    work=target/look-check; rm -rf "$work"; mkdir -p "$work"; bad=0
-    for api in desktop es; do run $api com.openggf.tools.HalfpipeLookCheck > "$work/$api.txt" & done
-    film --recording $STAGE1 --display ORIGINAL --view display --size 320x224 --no-video --states --out "$work/original" > "$work/original.txt" &
-    film --recording $STAGE1 --display ORIGINAL --display 3D_LOW --display 3D_MEDIUM --display 3D_HIGH --display MODERN --swap 45 \
-      --view display --size 640x360 --no-video --states --out "$work/swapped" > "$work/swapped.txt" &
-    wait
+  check-in-reservation)
+    set -o pipefail
+    case "$2" in
+      s2)
+        work=target/look-check; recording=$STAGE1
+        checker=com.openggf.tools.HalfpipeLookCheck
+        displays=(ORIGINAL 3D_LOW 3D_MEDIUM 3D_HIGH MODERN) ;;
+      s3k)
+        work=target/look-check-s3k; recording=src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/ss_13
+        CLASSPATH_="$CLASSPATH_:src/test/resources"  # vertex check for the ball
+        checker=com.openggf.game.sonic3k.specialstage.S3kLookCheck
+        displays=(ORIGINAL 3D_LOW 3D_MEDIUM 3D_HIGH MODERN) ;;
+      *) echo "Use look.sh check s2 or look.sh check s3k"; exit 1 ;;
+    esac
+    mkdir -p "$work"; bad=0
+    choices=()
+    for name in "${displays[@]}"; do choices+=(--display "$name"); done
+    for api in desktop es; do run "$api" "$checker" > "$work/$api.txt" || bad=1; done
+    film --recording "$recording" --display ORIGINAL --view display --size 320x224 --no-video --states \
+      --out "$work/original" > "$work/original.txt" || bad=1
+    film --recording "$recording" "${choices[@]}" --swap 45 \
+      --view display --size 640x360 --no-video --states --out "$work/swapped" > "$work/swapped.txt" || bad=1
     for api in desktop es; do
       head -12 "$work/$api.txt"; grep -q "^Passed on" "$work/$api.txt" || { echo "FAILED on $api"; bad=1; }
     done
@@ -82,11 +113,12 @@ case "$1" in
     else
       echo "FAILED, the stage changed or the film stopped"; tail -12 "$work/swapped.txt"; bad=1
     fi
-    for name in ORIGINAL 3D_LOW 3D_MEDIUM 3D_HIGH MODERN; do
-      echo "$name: $(film --recording $STAGE1 --display $name --view display --size 2560x1440 --no-video --timings --rows 2200-3100 \
-        --out "$work/time" | grep "processor median")"
+    for name in "${displays[@]}"; do
+      times=$(film --recording "$recording" --display "$name" --view display --size 2560x1440 --no-video --timings --rows 2200-3100 \
+        --out "$work/time" | grep "processor median") || bad=1
+      echo "$name: $times"
     done
-    film --recording $STAGE1 --view display --size 2560x1440 --no-video --timings --rows 2200-3100 --swap 45 --out "$work/time" | grep "switches"
+    film --recording "$recording" --display 3D_HIGH --view display --size 2560x1440 --no-video --timings --rows 2200-3100 --swap 45 --out "$work/time" | grep "switches" || bad=1
     exit $bad ;;
-  *) sed -n 2,13p "$0"; exit 1 ;;
+  *) sed -n 2,16p "$0"; exit 1 ;;
 esac

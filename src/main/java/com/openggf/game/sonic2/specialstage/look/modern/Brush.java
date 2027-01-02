@@ -1,7 +1,7 @@
 package com.openggf.game.sonic2.specialstage.look.modern;
 
-import com.openggf.game.sonic2.specialstage.look.HalfpipeLook;
-import com.openggf.game.sonic2.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.StageLook;
 
 import java.util.Arrays;
 import java.util.List;
@@ -31,7 +31,7 @@ final class Brush implements AutoCloseable {
         this.defined = defined;
     }
 
-    List<HalfpipeLook.Step> steps() {
+    List<StageLook.Step> steps() {
         return LookKit.Program.inSteps("modern/" + vertex + ".vert", "modern/" + fragment + ".frag", this::take, defined);
     }
 

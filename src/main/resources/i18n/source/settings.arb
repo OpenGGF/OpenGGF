@@ -192,6 +192,14 @@
   "@settings.key.s2_special_stage_display.help": {
     "description": "Settings help for stable configuration key S2_SPECIAL_STAGE_DISPLAY, which chooses how Sonic 2's half-pipe is drawn. Original, L, M, H and Modern are its choices: see settings.value.ORIGINAL, settings.value.3D_LOW, 3D_MEDIUM, 3D_HIGH and MODERN. Technical YAML documentation remains separate."
   },
+  "settings.key.s3k_special_stage_display.label": "S3K Special Stage display",
+  "@settings.key.s3k_special_stage_display.label": {
+    "description": "Settings label for stable configuration key S3K_SPECIAL_STAGE_DISPLAY (display.s3kSpecialStage)."
+  },
+  "settings.key.s3k_special_stage_display.help": "Original uses the game's own pictures. In 3D the ball rolls smoothly. L is as blocky as the original, M is finer and H is sharp. Modern gives you glass spheres and gold rings.",
+  "@settings.key.s3k_special_stage_display.help": {
+    "description": "Settings help for S3K_SPECIAL_STAGE_DISPLAY, which draws the chequered ball in Blue Spheres. Original, L, M, H and Modern correspond to settings.value.ORIGINAL, 3D_LOW, 3D_MEDIUM, 3D_HIGH and MODERN."
+  },
   "settings.key.special_stage_display_toggle_key.label": "Special stage display shortcut",
   "@settings.key.special_stage_display_toggle_key.label": {
     "description": "Settings label for stable configuration key SPECIAL_STAGE_DISPLAY_TOGGLE_KEY (display.specialStageToggleKey)."

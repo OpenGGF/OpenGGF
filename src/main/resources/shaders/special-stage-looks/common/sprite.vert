@@ -16,7 +16,13 @@ void main()
     vec2 grow = (aRect.zw + 2.0) / aRect.zw;
     vec2 at = aPlace.xy + aBasis.xy * side.x * grow.x + aBasis.zw * side.y * grow.y;
     gl_Position = vec4(at, aPlace.z, 1.0);
+#ifdef RAW_COLOURS
+    // Local coordinates give a moving edge the same precision wherever the
+    // sprite landed in the atlas. Keep the half-pipe's sampling unchanged.
+    vTexel = corner * (aRect.zw + 2.0) - 1.0;
+#else
     vTexel = aRect.xy - 1.0 + corner * (aRect.zw + 2.0);
+#endif
     vRect = aRect;
     vTint = aTint;
     vGlow = aGlow;

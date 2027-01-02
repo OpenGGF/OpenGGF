@@ -2,19 +2,20 @@ package com.openggf.game.sonic2.specialstage.look.modern;
 
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
+import com.openggf.game.specialstage.look.modern.Floats;
+import com.openggf.game.specialstage.look.modern.Sparks;
 
 /**
  * Bursts, ripples, shadows and the air rushing past. All of it follows from the frame: what
  * happened, where, and how long ago. An event's id seeds its own pattern.
  */
-final class Effects {
-    static final int STAR = 0, GLOW = 1, FIRE = 2, RAYS = 3, HALO = 4;
+final class Effects extends Sparks {
     static final int SHADOW = 0, RIPPLE = 1, POOL = 2;
     /** Pictures per second at full speed. A burst drifts along with the player who caused it. */
     private static final double PACE = 7.8;
-    private static final double[] GOLD = {1, 0.72, 0.12}, CREAM = {1, 0.93, 0.70}, HOT = {1, 0.45, 0.06}, WHITE = {1, 1, 1};
+    private static final double[] HOT = {1, 0.45, 0.06};
 
-    final Floats glints = new Floats(), behind = new Floats(), marks = new Floats(), streaks = new Floats();
+    final Floats marks = new Floats(), streaks = new Floats();
     /** The checkpoint's light on its way down the pipe: pictures past the base, and its strength. */
     double wave, waveLight;
 
@@ -23,23 +24,10 @@ final class Effects {
     private HalfpipeFrame frame;
     private double base;
 
-    /** The same number for the same seed, 0..1. */
-    static double random(long seed, int i) {
-        long h = (seed * 0x9E3779B97F4A7C15L + i) * 0xBF58476D1CE4E5B9L;
-        h = (h ^ h >>> 29) * 0x94D049BB133111EBL;
-        return ((h ^ h >>> 32) & 0xFFFFFF) / (double) 0x1000000;
-    }
-
-    static double ease(double x) {
-        double t = Math.max(0, Math.min(1, x));
-        return t * t * (3 - 2 * t);
-    }
-
     void gather(HalfpipeFrame newFrame, double newBase) {
         frame = newFrame;
         base = newBase;
-        glints.clear();
-        behind.clear();
+        begin(frame.camera.right, frame.camera.up, 1);
         marks.clear();
         streaks.clear();
         waveLight = 0;
@@ -66,18 +54,6 @@ final class Effects {
         for (int i = 0; i < 3; i++) middle[i] -= frame.camera.eye[i];
     }
 
-    /** {@code x} and {@code y} are off the middle, to the right and up on the screen. */
-    void glint(int kind, double[] at, double x, double y, double wide, double high, double turn, double age, double[] colour, double light, double seed) {
-        // Only sparks pass in front of the players. Fire and light stay behind them and leave them their own colours.
-        add(kind == STAR ? glints : behind, kind, at, x, y, wide, high, turn, age, colour, light, seed);
-    }
-
-    private void add(Floats to, int kind, double[] at, double x, double y, double wide, double high, double turn, double age, double[] colour, double light, double seed) {
-        double[] r = frame.camera.right, u = frame.camera.up;
-        to.add(at[0] + r[0] * x + u[0] * y, at[1] + r[1] * x + u[1] * y, at[2] + r[2] * x + u[2] * y, kind,
-                wide, high, turn, age, colour[0] * light, colour[1] * light, colour[2] * light, 0, seed);
-    }
-
     void mark(int kind, double degrees, double wide, double s, double length, double[] colour, double strength, double age) {
         marks.add(degrees, wide, s - base, length, colour[0], colour[1], colour[2], strength, kind, age);
     }
@@ -86,16 +62,7 @@ final class Effects {
         double t = e.age / 0.30;
         if (t >= 1) return;
         middle(e.s + PACE * e.age * 0.88, e.degrees, HalfpipeTrack.ITEM_RADIUS - 0.2 * e.age);
-        double out = 1 - (1 - t) * (1 - t) * (1 - t);
-        glint(GLOW, middle, 0, 0, 0.20, 0.20, 0, t, GOLD, 0.35 * Math.max(0, 1 - 2 * t), 0);
-        glint(HALO, middle, 0, 0, 0.11 + 0.13 * out, 0.11 + 0.13 * out, 0, t, CREAM, 0.17 * (1 - t) * (1 - t), 0);
-        for (int i = 0; i < 5; i++) {
-            double a = 2 * Math.PI * (i + random(e.id, i)) / 5, far = 0.09 + (0.07 + 0.13 * random(e.id, i + 20)) * out;
-            double size = (0.026 + 0.036 * random(e.id, i + 40)) * Math.pow(1 - t, 0.6);
-            // Most of them pass behind the players, who keep their own colours.
-            add(i < 2 ? glints : behind, STAR, middle, Math.cos(a) * far, Math.sin(a) * far - 0.05 * t * t, size, size * 1.25,
-                    (random(e.id, i + 60) - 0.5) * 1.2 * t, t, GOLD, 1, 0);
-        }
+        taken(e.id, middle, t);
     }
 
     /** Little larger than the ROM's and over as soon, in 0.18 seconds, but for a last few sparks: the next bomb may be right behind. */

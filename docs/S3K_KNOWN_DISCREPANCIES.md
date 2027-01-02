@@ -334,6 +334,7 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 37. [Death Egg escape ship on widescreen](#death-egg-escape-ship-on-widescreen) — Engine feature
 38. [Death Egg chest laser on widescreen](#death-egg-chest-laser-on-widescreen) — Engine feature
 39. [Optional Knuckles opening on Angel Island](#optional-knuckles-opening-on-angel-island) — Engine feature
+40. [Blue Spheres on widescreen](#blue-spheres-on-widescreen) — Engine feature
 
 ---
 
@@ -1679,6 +1680,29 @@ position state stays synchronized to native x/y, without a custom restore hook.
   displayed vertical scroll, eliminating the blank entering frame. Rewind
   re-render restores the displayed mode and intermediate HScroll words.
 
+
+## Blue Spheres on widescreen
+
+**Kind:** Engine feature
+
+The [wide picture](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-on-a-wide-screen)
+continues the stars, ball and grid past both edges. The extra cells only
+draw. The ROM drops a whole sphere once its centre passes the edge of the
+picture. Here it carries on along the same path, so for a few steps part of
+it still covers the outer 16 of the original columns. Messages travel on to
+the wider edges. The rest of the middle 320 columns stays the same in
+Original unless the player moves the counters to the corners.
+
+The optional [3D displays](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-in-3d)
+move between the ROM pictures. During a turn the far cells follow the
+curvature of the floor as it changes direction. Their centres can differ
+from the table positions near the horizon. The game always uses the
+same grid to decide what the player touches.
+
+[Modern](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-in-modern)
+uses the same camera as 3D. It draws its own tiles, spheres, jewellery and
+lettering, smooths the runners and adds reflections. The game still supplies
+the palettes, poses, counters and the moment each cell changes.
 
 ## Blue Sphere player projection and shadows (local correction, 2026-10-17)
 

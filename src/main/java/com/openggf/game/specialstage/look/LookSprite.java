@@ -1,10 +1,10 @@
-package com.openggf.game.sonic2.specialstage.look;
+package com.openggf.game.specialstage.look;
 
 /**
  * A sprite exactly as the ROM shows it this update: a picture and its place on the original
- * 256×224 screen. Flips are already applied to the picture.
+ * screen. Flips are already applied to the picture.
  */
-public final class HalfpipeSprite {
+public final class LookSprite {
     public enum Role {
         SONIC, TAILS, TAILS_TAILS, RING, SPARKLE, BOMB, EXPLOSION, EMERALD, SHADOW,
         /** The two name plates and ring labels along the top. */
@@ -22,8 +22,8 @@ public final class HalfpipeSprite {
     /** Same value while the same object lives, so motion can be followed from one update to the next. */
     public final long id;
     public final Role role;
-    public final HalfpipeImage image;
-    /** Position on the 256×224 screen; the display clock slides it between updates. */
+    public final LookImage image;
+    /** Position on the screen; the display clock slides it between updates. */
     public final float x, y;
     /** The ROM's picture number for this sprite. */
     public final int picture;
@@ -34,11 +34,11 @@ public final class HalfpipeSprite {
     /** Which way the ROM turned the picture over, for looks that draw something of their own instead. */
     public final boolean flippedX, flippedY;
 
-    public HalfpipeSprite(long id, Role role, HalfpipeImage image, float x, float y, int picture, char letter, int order) {
+    public LookSprite(long id, Role role, LookImage image, float x, float y, int picture, char letter, int order) {
         this(id, role, image, x, y, picture, letter, order, false, false);
     }
 
-    public HalfpipeSprite(long id, Role role, HalfpipeImage image, float x, float y, int picture, char letter, int order,
+    public LookSprite(long id, Role role, LookImage image, float x, float y, int picture, char letter, int order,
                           boolean flippedX, boolean flippedY) {
         this.id = id;
         this.role = role;
@@ -52,8 +52,8 @@ public final class HalfpipeSprite {
         this.flippedY = flippedY;
     }
 
-    HalfpipeSprite movedTo(float newX, float newY) {
+    public LookSprite movedTo(float newX, float newY) {
         return newX == x && newY == y ? this
-                : new HalfpipeSprite(id, role, image, newX, newY, picture, letter, order, flippedX, flippedY);
+                : new LookSprite(id, role, image, newX, newY, picture, letter, order, flippedX, flippedY);
     }
 }
