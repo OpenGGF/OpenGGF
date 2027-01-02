@@ -12,6 +12,8 @@ import com.openggf.game.sonic1.objects.Sonic1ObjectRegistry;
 import com.openggf.game.sonic1.objects.Sonic1RingInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.SpritePresentation;
+import com.openggf.level.PatternDesc;
 import com.openggf.level.render.SpriteSlotEmission;
 import com.openggf.level.rings.RingManager;
 import com.openggf.tests.TestEnvironment;
@@ -154,6 +156,24 @@ class TestDormantObjectLayer {
         assertEquals(List.of(base + 1), slots(5));
         objects.dormantLayer.reset();
         assertTrue(emissions(5).isEmpty());
+    }
+
+    @Test void aHeldPoseCanChangePaletteOrPatternContentsWithoutMoving() {
+        var entry = spawn(980, 0);
+        for (boolean changeArt : List.of(false, true)) {
+            bake(List.of(entry), registry(s -> new Still(s, 3) {
+                private final PatternDesc desc = new PatternDesc();
+                private int step;
+                @Override public void update(int tick, PlayableEntity player) { step++; }
+                @Override public void appendRenderCommands(List<GLCommand> commands) {
+                    int phase = ((step - 1) / 3) & 1;
+                    if (changeArt) SpritePresentation.bindPatternVersion(graphics, 7, phase, 0, 0, 0);
+                    else desc.setPaletteIndex(phase);
+                    graphics.renderPatternWithId(7, desc, 980, 40);
+                }
+            }));
+            assertEquals(1, objects.dormantLayer.loopedPoseCount(), changeArt ? "art" : "palette");
+        }
     }
 
     @Test void singleBucketPriorityChangesAloneKeepTheirLoopAndSlot() {
