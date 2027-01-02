@@ -27935,6 +27935,22 @@
       "reviewed": false
     }
   },
+  "settings.key.scd_special_stage_display.label": "Sonic CD 스페셜 스테이지 표시",
+  "@settings.key.scd_special_stage_display.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fee7e029007a7dcab14403d180cfaeee6f9c716fa8cedebe9d4fd432c83967d6",
+      "reviewed": false
+    }
+  },
+  "settings.key.scd_special_stage_display.help": "오리지널은 게임 본래의 그림을 씁니다. 3D에서는 바닥이 부드럽게 회전합니다. L은 원작의 픽셀 크기를 유지하고 M은 절반으로 줄이며 H는 화면의 전체 해상도를 사용합니다. 현재 모던은 H와 똑같이 보입니다.",
+  "@settings.key.scd_special_stage_display.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d25b7b1c79e7c7d8a3b1e1e50fd41c6b26221e6105c34af490844cb3258fcb3",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "스페셜 스테이지 표시 단축키",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

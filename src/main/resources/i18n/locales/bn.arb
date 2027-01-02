@@ -27935,6 +27935,22 @@
       "reviewed": false
     }
   },
+  "settings.key.scd_special_stage_display.label": "Sonic CD স্পেশাল স্টেজ ডিসপ্লে",
+  "@settings.key.scd_special_stage_display.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fee7e029007a7dcab14403d180cfaeee6f9c716fa8cedebe9d4fd432c83967d6",
+      "reviewed": false
+    }
+  },
+  "settings.key.scd_special_stage_display.help": "‘মূল’ গেমের নিজের ছবি ব্যবহার করে। 3D-তে মাটি মসৃণভাবে ঘোরে। L-এ পিক্সেলের মাপ মূলের মতোই থাকে, M-এ অর্ধেক হয় আর H-এ পর্দার পুরো রেজোলিউশন ব্যবহার করা হয়। আপাতত ‘আধুনিক’ দেখতে H-এর মতো।",
+  "@settings.key.scd_special_stage_display.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d25b7b1c79e7c7d8a3b1e1e50fd41c6b26221e6105c34af490844cb3258fcb3",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "স্পেশাল স্টেজ ডিসপ্লে শর্টকাট",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

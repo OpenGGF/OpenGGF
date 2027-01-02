@@ -1,0 +1,308 @@
+package com.openggf.game.soniccd.special;
+
+import com.openggf.capture.GlReadPixelsGrabber;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.WidescreenAspect;
+import com.openggf.game.GameServices;
+import com.openggf.game.SpecialStageViewport;
+import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.game.soniccd.media.CdHostedMedia;
+import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
+import com.openggf.graphics.OrthoMatrix;
+import com.openggf.tools.HeadlessGameBoot;
+import com.openggf.tools.SpecialStagePilot;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static com.openggf.platform.gl.GL.*;
+
+/** Disc-backed check for look.sh. All widths see the same update, including the two sides of a sprite. */
+final class CdLookCheck {
+    private static final int WIDTH = 800, HEIGHT = 224;
+    private final CdSpecialStageProvider provider;
+    private final GlReadPixelsGrabber grabber;
+    private final CdProgramScreenRenderer scenery = new CdProgramScreenRenderer();
+    private final CdSpecialStageFloorSidesRenderer floor = new CdSpecialStageFloorSidesRenderer();
+    private int pictures, left, right, crossing, copies, targets;
+    private long now;
+
+    private CdLookCheck(CdSpecialStageProvider provider, GlReadPixelsGrabber grabber) {
+        this.provider = provider;
+        this.grabber = grabber;
+        provider.displayClock(() -> now);
+    }
+
+    public static void main(String[] args) throws Exception {
+        var config = GameServices.configuration();
+        try (var disc = new CdHostedMedia().openConfiguredMedia(config);
+             var boot = new HeadlessGameBoot(WIDTH, HEIGHT, WIDTH, HEIGHT)) {
+            config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, WidescreenAspect.SUPER_32_9.name());
+            config.resolveDisplayAspect();
+            boot.boot(disc, new SonicCdGameModule(), 0, 0);
+            var provider = new CdSpecialStageProvider(() -> disc);
+            try (var grabber = new GlReadPixelsGrabber(WIDTH, HEIGHT)) {
+                var check = new CdLookCheck(provider, grabber);
+                int paused = 0;
+                for (int row = 1783; row <= 1785; row++) paused += check.pausedTurn(row);
+                System.out.println("First paused switch on all three waits held " + paused + " sprite pixels.");
+                for (int number = 1; number <= 8; number++) check.stage(number);
+                check.counters(new CdSpecialStageEntry(0, CdSpecialStageFlags.TIME_ATTACK, 0));
+                System.out.printf("%d pictures. Sprite pixels beyond the piece cutoffs: left %d, right %d. "
+                                + "UFO pixels carried inside H32: %d%n", check.pictures, check.left, check.right, check.crossing);
+                System.out.printf("Smooth cameras on %d sprite copies, %d UFO anchors matched.%n", check.copies, check.targets);
+                if (check.targets == 0) throw new AssertionError("No UFOs checked");
+                if (check.left == 0 || check.right == 0) throw new AssertionError("Missing sprites outside H32");
+                if (check.crossing == 0) throw new AssertionError("No UFO crossed the old edge under a shadow veto");
+                var assets = provider.session().stage().assets();
+                CdLookMeasurements.recording(assets, "special-won-full");
+                CdLookMeasurements.recording(assets, "special-failed");
+                System.out.println("Passed on " + glGetString(GL_VERSION));
+            } finally {
+                provider.reset();
+                GameServices.graphics().cleanup();
+            }
+        }
+    }
+
+    // During the fast turn the running stage is a whole UFO width ahead of
+    // the screen. A first switch on pause must keep the picture being aimed at.
+    private int pausedTurn(int until) throws Exception {
+        var config = GameServices.configuration();
+        config.setSessionOverride(provider.displaySetting(), "ORIGINAL");
+        provider.begin(SpecialStagePilot.entry(2));
+        scenery.reset();
+        floor.reset();
+        for (int row = 0; row <= until; row++) {
+            provider.handleInput(SpecialStagePilot.pad(provider.session().stage()), 0);
+            provider.update();
+        }
+        provider.displayPaused(true);
+        byte[] original = draw(WIDTH, false, false).clone();
+        byte[] bare = draw(WIDTH, false, true).clone();
+        config.setSessionOverride(provider.displaySetting(), "3D_HIGH");
+        byte[] still = draw(WIDTH, false, false);
+        int tested = 0, moved = 0;
+        for (int i = 0; i < bare.length; i += 4) {
+            if (Arrays.equals(bare, i, i + 4, original, i, i + 4)) continue;
+            tested++;
+            if (!Arrays.equals(still, i, i + 4, original, i, i + 4)) moved++;
+        }
+        if (tested == 0 || moved != 0) {
+            throw new AssertionError("Paused switch at " + until + " moved " + moved + "/" + tested + " sprite pixels");
+        }
+        provider.displayPaused(false);
+        config.setSessionOverride(provider.displaySetting(), "ORIGINAL");
+        return tested;
+    }
+
+    private void stage(int number) throws Exception {
+        provider.begin(SpecialStagePilot.entry(number));
+        scenery.reset();
+        floor.reset();
+        var game = provider.session();
+        var measurements = new CdLookMeasurements(game);
+        var floorMap = game.stage().floor().pictures();
+        var seen = new java.util.HashSet<CdLookMap.Cells>();
+        var first = game.stage().floor();
+        checkMap(first, floorMap.at(first.hazardAnimFrame() >> 1, first.fanAnimFrame() >> 1));
+        var config = GameServices.configuration();
+        config.setSessionOverride(SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY, "3D_HIGH");
+        now = 0;
+        draw(WIDTH, false, false);
+        config.setSessionOverride(SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
+        for (int row = 0; !game.ended(); row++) {
+            if (row > 12000) throw new AssertionError("Stage " + number + " did not finish");
+            now = (row + 1L) * 1_000_000_000L / 60;
+            provider.handleInput(SpecialStagePilot.pad(game.stage()), 0);
+            measurements.frame(provider::update);
+            if (game.phase() == 2 && !game.ended()) {
+                var live = game.stage().floor();
+                var cells = floorMap.at(live.hazardAnimFrame() >> 1, live.fanAnimFrame() >> 1);
+                if (seen.add(cells)) checkMap(live, cells);
+            }
+            if (!game.ended()) {
+                var smooth = provider.looks.frame(GameServices.graphics());
+                if (game.stage().updates() >= 3 && game.phase() == 2) {
+                    copies++;
+                    targets += measurements.smooth(smooth);
+                }
+            }
+            // Check both the approach before the first sprite copy and the exit after deletion.
+            if ((row == 20 || row == 308) && game.wideSprites(WIDTH).stream().noneMatch(p ->
+                    p.x() > 320 && (p.tile() & 0x7FF) >= 0x516 && (p.tile() & 0x7FF) < 0x582)) {
+                throw new AssertionError("Title cut short in stage " + number + ", row " + row);
+            }
+            if (row == 20 || row == 26 || row == 54 || row == 298 || row == 308
+                    || row > 320 && row % 151 == 0 || measurements.crossing()) {
+                byte[] all = draw(WIDTH, false, false).clone();
+                checkWidths(all, measurements, number, row);
+                if (row > 320) {
+                    config.setSessionOverride(SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY, "3D_HIGH");
+                    byte[] high = draw(WIDTH, false, false).clone();
+                    if (!provider.shown().display().equals("3D_HIGH")) throw new AssertionError("Display never opened");
+                    checkCounters(WIDTH, all, high);
+                    config.setSessionOverride(SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
+                    // Suppress only the sprites. Count changes beyond the last
+                    // possible dot of a piece that DrawObject could emit.
+                    byte[] bare = draw(WIDTH, false, true);
+                    checkSky(bare, high);
+                    for (int i = 0; i < bare.length; i += 4) {
+                        if (Arrays.equals(bare, i, i + 4, all, i, i + 4)) continue;
+                        int x = i / 4 % WIDTH - (WIDTH - 256) / 2;
+                        if (x <= -32) left++;
+                        if (x >= 352) right++;
+                    }
+                }
+                GameServices.graphics().setProjectionWidth(WIDTH);
+            }
+        }
+        measurements.report("Stage " + number);
+        counters(SpecialStagePilot.entry(number));
+    }
+
+    // Compare where the planes have reached the same columns. In particular,
+    // rocks in the high-priority bands of B must come in front of the clouds.
+    private void checkSky(byte[] bare, byte[] high) {
+        var screen = provider.session().screen();
+        var frame = provider.looks.frame(GameServices.graphics());
+        for (int y = 24; y < 128; y++) {
+            int front = screen.bInFront(y / 8) ? 1 : 0;
+            if ((screen.scrollA[y] - frame.scroll[2 * y + front]) % 512 != 0
+                    || (screen.scrollB[y] - frame.scroll[2 * y + 1 - front]) % 512 != 0) continue;
+            pixels: for (int x = 0; x < WIDTH; x++) {
+                int at = 4 * ((HEIGHT - 1 - y) * WIDTH + x);
+                if (Arrays.equals(bare, at, at + 3, high, at, at + 3)) continue;
+                for (var a : frame.actors) {
+                    double u = (x + .5 - (WIDTH - 256) / 2 - a.x()) / a.scaleX() + a.image().originX;
+                    double v = (y + .5 - a.y()) / a.scaleY() + a.image().originY;
+                    // common/sprite.vert leaves one texel all round for the soft edge.
+                    if (u >= -1 && u <= a.image().width + 1 && v >= -1 && v <= a.image().height + 1) continue pixels;
+                }
+                throw new AssertionError("Scenery at " + x + "," + y + " on stage " + (provider.getCurrentStage() + 1)
+                        + ", update " + frame.tick.update());
+            }
+        }
+    }
+
+    private static void checkMap(CdStampFloor live, CdLookMap.Cells cells) {
+        for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) {
+            int stamp = live.stampAt(x * 32, y * 32);
+            if (cells.entry(x, y) != stamp >>> 16 || cells.type(x, y) != (stamp & 255)
+                    || cells.direction(x, y) != stamp >>> 29) {
+                throw new AssertionError("Wrong map at " + x + "," + y + " step " + cells.hazard + "/" + cells.fan);
+            }
+        }
+    }
+
+    private void checkCounters(int width, byte[] original, byte[] smooth) {
+        var frame = provider.looks.frame(GameServices.graphics());
+        int checked = 0;
+        for (var counter : frame.counters) {
+            for (int i = 0; i < 64; i++) {
+                if (counter.image().pixels[i] == 0) continue;
+                int x = (width - 256) / 2 + (int) counter.x() + i % 8, y = (int) counter.y() + i / 8;
+                int offset = ((HEIGHT - 1 - y) * WIDTH + x) * 4;
+                if (!Arrays.equals(original, offset, offset + 3, smooth, offset, offset + 3)) {
+                    throw new AssertionError("Counter at " + x + "," + y + " on update " + frame.tick.update());
+                }
+                checked++;
+            }
+        }
+        if (checked < 80) throw new AssertionError("Missing HUD");
+    }
+
+    // OpenGL reads bottom up. Only the parts of a crossing UFO that the old shadow
+    // flag hid can differ between H32 and the same columns of the wide picture.
+    private void checkWidths(byte[] all, CdLookMeasurements measurements, int number, int row) {
+        for (var aspect : WidescreenAspect.values()) {
+            int width = aspect.pixelWidth();
+            if (width == WIDTH) continue;
+            int crop = width == 320 ? 256 : width;
+            byte[] seen = draw(width, false, false);
+            for (int y = 0; y < HEIGHT; y++) {
+                int a = (y * WIDTH + (WIDTH - crop) / 2) * 4;
+                int b = (y * WIDTH + (width - crop) / 2) * 4;
+                if (Arrays.equals(all, a, a + crop * 4, seen, b, b + crop * 4)) continue;
+                for (int x = 0; x < crop; x++, a += 4, b += 4) {
+                    if (Arrays.equals(all, a, a + 4, seen, b, b + 4)) continue;
+                    if (width != 320 || !measurements.covers(x, 223 - y)) {
+                        throw new AssertionError("Crop at stage " + number + ", row " + row
+                                + ", width " + width + ", pixel " + x + "," + (223 - y));
+                    }
+                    crossing++;
+                }
+            }
+        }
+    }
+
+    private void counters(CdSpecialStageEntry entry) throws Exception {
+        provider.begin(entry);
+        for (int i = 0; i < 335; i++) provider.update();
+        // A first switch while paused has no history. It must work without
+        // stepping the character, animations or timer to get the new picture.
+        provider.displayPaused(true);
+        var config = GameServices.configuration();
+        for (int width : new int[]{320, 352, 400, 528, 800}) {
+            for (String mode : List.of("EDGE", "NATIVE")) {
+                config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, mode);
+                byte[] middle = draw(width, false, false).clone();
+                byte[] edge = draw(width, true, false).clone();
+                int l = 0, r = 0;
+                for (int i = 0; i < edge.length; i += 4) {
+                    if (Arrays.equals(edge, i, i + 4, middle, i, i + 4)) continue;
+                    int y = 223 - i / 4 / WIDTH, x = i / 4 % WIDTH, side = (width - 256) / 2;
+                    if (width == 320 || y < 8 || y >= 24 || x >= side + 64 && x < side + 176) {
+                        throw new AssertionError("Moving the counters changed the rest of the picture at " + x + "," + y);
+                    }
+                    if (x < 64 && Arrays.equals(edge, i, i + 4, middle, i + side * 4, i + side * 4 + 4)) l++;
+                    if (x >= width - 80 && Arrays.equals(edge, i, i + 4, middle, i - side * 4, i - side * 4 + 4)) r++;
+                }
+                if (width > 320 && (l < 40 || r < 40)) throw new AssertionError("Missing counters at " + width + " in " + mode);
+                for (String display : List.of("3D_LOW", "3D_MEDIUM", "3D_HIGH", "MODERN")) {
+                    config.setSessionOverride(provider.displaySetting(), display);
+                    checkCounters(width, middle, draw(width, false, false));
+                    checkCounters(width, edge, draw(width, true, false));
+                    if (!provider.shown().display().equals(display)) throw new AssertionError("Switch to " + display);
+                }
+                config.setSessionOverride(provider.displaySetting(), "ORIGINAL");
+            }
+        }
+        if (provider.session().frameCount() != 335) throw new AssertionError("Switch advanced the stage");
+        config.setSessionOverride(provider.displaySetting(), "3D_HIGH");
+        var state = provider.capture();
+        byte[] paused = draw(WIDTH, true, false).clone();
+        provider.displayPaused(false);
+        for (int i = 0; i < 12; i++) provider.update();
+        provider.restore(state);
+        if (!Arrays.equals(paused, draw(WIDTH, true, false)) || !provider.shown().display().equals("3D_HIGH")) {
+            throw new AssertionError("Restoring a paused stage changed its picture");
+        }
+        config.setSessionOverride(provider.displaySetting(), "ORIGINAL");
+    }
+
+    private byte[] draw(int width, boolean edge, boolean bare) {
+        GameServices.configuration().setSessionOverride(SonicConfiguration.DISPLAY_HUD_ANCHOR, edge ? "LEFT_EDGE" : "DEFAULT");
+        var gm = GameServices.graphics();
+        gm.setProjectionWidth(width);
+        gm.setProjectionMatrixBuffer(OrthoMatrix.ortho2D(0, width, 0, HEIGHT));
+        gm.setViewport(0, 0, width, HEIGHT);
+        glViewport(0, 0, width, HEIGHT);
+        provider.setSpecialStageViewport(SpecialStageViewport.fromLogicalWidth(width));
+        provider.setClearColor();
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        if (bare) {
+            var game = provider.session();
+            scenery.drawWideSpecialStage(game.screen().frame(List.of()), game.screen().fixedScenery(),
+                    () -> floor.draw(gm, (width - 256) / 2, game.displayedFloorSides()));
+        } else {
+            provider.draw();
+        }
+        gm.flush();
+        pictures++;
+        byte[] seen = grabber.grab();
+        int error = glGetError();
+        if (error != 0) throw new AssertionError("GL error " + error);
+        return seen;
+    }
+}

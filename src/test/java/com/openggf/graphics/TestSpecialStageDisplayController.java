@@ -6,6 +6,8 @@ import com.openggf.control.InputHandler;
 import com.openggf.graphics.color.DisplayColorProfileController;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -32,17 +34,19 @@ class TestSpecialStageDisplayController {
         assertNull(controller.notice());
     }
 
-    @Test
-    void blueSpheresUsesTheSameShortcutAndKeepsItsOwnChoice() {
+    @ParameterizedTest
+    @EnumSource(value = SonicConfiguration.class,
+            names = {"S3K_SPECIAL_STAGE_DISPLAY", "SCD_SPECIAL_STAGE_DISPLAY"})
+    void eachGameUsesTheSameShortcutAndKeepsItsOwnChoice(SonicConfiguration setting) {
         var config = SonicConfigurationService.createStandalone(directory);
         var controller = new SpecialStageDisplayController(config);
         var input = new InputHandler();
-        assertEquals("ORIGINAL", config.getString(S3K_SPECIAL_STAGE_DISPLAY));
+        assertEquals("ORIGINAL", config.getString(setting));
         for (String next : List.of("3D_LOW", "3D_MEDIUM", "3D_HIGH", "MODERN", "ORIGINAL")) {
-            press(controller, input, GLFW_KEY_H, S3K_SPECIAL_STAGE_DISPLAY);
+            press(controller, input, GLFW_KEY_H, setting);
             assertEquals(new DisplayHotkeyNotice.SpecialStage(next), controller.notice());
             var saved = SonicConfigurationService.createStandalone(directory);
-            assertEquals(next, saved.getString(S3K_SPECIAL_STAGE_DISPLAY));
+            assertEquals(next, saved.getString(setting));
             assertEquals("ORIGINAL", saved.getString(S2_SPECIAL_STAGE_DISPLAY));
         }
     }

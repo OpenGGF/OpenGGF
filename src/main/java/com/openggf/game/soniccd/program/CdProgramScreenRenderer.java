@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.program;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternAtlasRange;
@@ -100,7 +101,7 @@ public final class CdProgramScreenRenderer {
     }
 
     /**
-     * Extends the scenery outside the stage's native H32 floor, HUD and sprite region.
+     * The stage supplies signed sprite positions outside H32 and the extra floor tiles.
      * {@code fixedScenery} is for a backdrop that never scrolls and is drawn for one native screen only.
      */
     public void drawWideSpecialStage(Frame frame, boolean fixedScenery, Runnable drawFloorSides) {
@@ -189,7 +190,8 @@ public final class CdProgramScreenRenderer {
                     drawFloorSides.run();
                 }
             }
-            sprites(gm, frame, high, offset, offset, frame.width());
+            if (drawFloorSides == null) sprites(gm, frame, high, offset, offset, frame.width());
+            else sprites(gm, frame, high, offset, 0, projection);
         }
         gm.disableScissor();
     }
@@ -229,10 +231,18 @@ public final class CdProgramScreenRenderer {
     }
 
     private void specialStageForeground(GraphicsManager gm, Frame frame, int offset, PlaneRegion wide, boolean high) {
-        // Keep the HUD rows and both native floor buffers inside H32. The 104 scenery lines
-        // between them use the same signed screen coordinates as the wider back plane.
+        // DrawHUDBase (scddisasm/src/Special Stage/Main.asm:836-845) writes two tile rows.
+        // Leave the clock in the middle, including the wider time attack clock.
+        int edge = "LEFT_EDGE".equals(GameServices.configuration().getString(SonicConfiguration.DISPLAY_HUD_ANCHOR))
+                ? offset : 0;
         plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset,
-                new PlaneRegion(0, frame.width(), 0, 24));
+                new PlaneRegion(wide.left(), wide.right(), 0, 8, wide.fill()));
+        plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset - edge,
+                new PlaneRegion(0, 64, 8, 24));
+        plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset,
+                new PlaneRegion(64, 176, 8, 24));
+        plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset + edge,
+                new PlaneRegion(176, frame.width(), 8, 24));
         plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset,
                 new PlaneRegion(wide.left(), wide.right(), 24, 128, wide.fill()));
         plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset,

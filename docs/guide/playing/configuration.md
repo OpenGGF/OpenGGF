@@ -573,6 +573,26 @@ Phones and tablets show 60 pictures a second. On slower devices 3D (H)
 and Modern can reduce the resolution of the ball while keeping the
 counters and messages sharp. The slowest ones show 30. Jumps, turns and pickups work the same in all five displays.
 
+## How do I make Sonic CD’s UFO stages smoother?
+
+Press `H` while you play or pause a stage. You can also choose **Sonic CD
+Special Stage display** under **Settings → Display → Picture**. The game
+saves this choice separately from Sonic 2 and Blue Spheres.
+
+| Choice | What you see | `display.scdSpecialStage` in `config.yaml` |
+|--------|--------------|-----------------------------------------|
+| **Original** | The game’s own pictures, extended on wide screens. This is the default. | `"ORIGINAL"` |
+| **3D (L)** | The floor turns smoothly and keeps its chunky 224-line pixels | `"3D_LOW"` |
+| **3D (M)** | Smaller pixels with the same sharp edges at 448 lines | `"3D_MEDIUM"` |
+| **3D (H)** | The floor at the full resolution of your window | `"3D_HIGH"` |
+| **Modern** | Currently uses the same artwork as 3D (H) | `"MODERN"` |
+
+In 3D, the ground, scenery and UFOs move at your screen’s refresh rate,
+even at 120 or 144 Hz. You can leave interpolation off. Phones and tablets
+show 60 pictures a second. On slower devices 3D (H) and Modern can use
+fewer pixels for the floor, or show 30 pictures a second. Sonic and the
+counters stay sharp. Jumps, hits and the clock work the same in every display.
+
 ## How do I use a wider display aspect?
 
 Choose **Settings → Display → Aspect ratio**, or override it for one game in
@@ -619,6 +639,11 @@ In **Blue Spheres**, a wider screen shows more of the ball and the stars on
 both sides of the original picture. The sphere and ring counters stay where
 they were on a 4:3 screen. Set `display.hudAnchor` to `"LEFT_EDGE"` to put
 them in the top corners instead. This works in both widescreen draw modes.
+
+In **Sonic CD**’s special stages you can see the UFOs and their shadows
+coming from either side. The same HUD setting puts the UFO count in the
+top left and the rings in the top right. The clock stays in the middle,
+including in Time Attack.
 
 ### Same game at every width
 

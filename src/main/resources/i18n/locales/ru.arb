@@ -27935,6 +27935,22 @@
       "reviewed": false
     }
   },
+  "settings.key.scd_special_stage_display.label": "Вид специального этапа Sonic CD",
+  "@settings.key.scd_special_stage_display.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fee7e029007a7dcab14403d180cfaeee6f9c716fa8cedebe9d4fd432c83967d6",
+      "reviewed": false
+    }
+  },
+  "settings.key.scd_special_stage_display.help": "Оригинал использует графику игры. В 3D поверхность плавно поворачивается. L сохраняет исходный размер пикселей, M уменьшает их вдвое, а H использует полное разрешение экрана. Режим «Современный» пока выглядит как H.",
+  "@settings.key.scd_special_stage_display.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d25b7b1c79e7c7d8a3b1e1e50fd41c6b26221e6105c34af490844cb3258fcb3",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "Клавиша вида специального этапа",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

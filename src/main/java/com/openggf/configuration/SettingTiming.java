@@ -52,7 +52,7 @@ public enum SettingTiming {
                     // Applied to the live palettes after saving (Full/Limited RGB range).
                     DISPLAY_COLOR_EXPANSION, DISPLAY_SPRITE_SCANLINE_LIMIT, DISPLAY_HUB_SCREENSAVER,
                     DISPLAY_INPUT_VISUALISER,
-                    S2_SPECIAL_STAGE_DISPLAY, S3K_SPECIAL_STAGE_DISPLAY, SPECIAL_STAGE_DISPLAY_TOGGLE_KEY,
+                    S2_SPECIAL_STAGE_DISPLAY, S3K_SPECIAL_STAGE_DISPLAY, SCD_SPECIAL_STAGE_DISPLAY, SPECIAL_STAGE_DISPLAY_TOGGLE_KEY,
                     FPS, DISPLAY_PACING, DISPLAY_INTERPOLATION,
                     // Read by the audio presentation every frame.
                     AUDIO_MUSIC_VOLUME, AUDIO_SFX_VOLUME, AUDIO_FM_CORE, AUDIO_FM_CORE_TOGGLE_KEY -> NOW;
