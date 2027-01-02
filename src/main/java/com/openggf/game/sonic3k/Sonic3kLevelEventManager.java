@@ -316,6 +316,22 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     }
 
     @Override
+    public boolean belowEncounterEntrance(int centreX, int centreY) {
+        if (currentZone == Sonic3kZoneIds.ZONE_SSZ && currentAct == 0) {
+            // The drop under the collapsing bridge before the second boss. The floor at $42C and the
+            // first and third arenas lie outside it.
+            return centreX >= 0x1400 && centreX < 0x1700 && centreY >= 0x4A0;
+        }
+        if (currentAct != 1) return false;
+        boolean knuckles = getPlayerCharacter() == PlayerCharacter.KNUCKLES;
+        // The cave under the burning jungle's ledge. Knuckles starts on the route below it.
+        if (currentZone == Sonic3kZoneIds.ZONE_AIZ) return !knuckles && centreX < 0xF60 && centreY >= 0x3A0;
+        // The pit below Knuckles' arena.
+        return currentZone == Sonic3kZoneIds.ZONE_MGZ && knuckles
+                && centreX >= 0x3A00 && centreX < 0x3D80 && centreY >= 0x120;
+    }
+
+    @Override
     public void restoreRunwayArt() {
         if (lrzEvents != null && currentZone == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ && currentAct == 0) {
             lrzEvents.restoreMountainPalette();

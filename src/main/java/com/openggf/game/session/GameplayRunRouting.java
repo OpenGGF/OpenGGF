@@ -71,6 +71,17 @@ public final class GameplayRunRouting {
     }
 
     /**
+     * Races and movies keep the event gates they ran with. A scene that places its
+     * runner at a boss stores no inputs to replay, so its gates can follow the picture.
+     */
+    public static boolean usesPublishedEventGates(boolean positionedFight) {
+        if (!usesPublishedRunRules()) return false;
+        var world = SessionManager.getCurrentGameplayMode().getWorldSession();
+        return !positionedFight || !world.ordinarySceneRun || world.exclusiveLiveInput
+                || world.userRecording || world.originalRecordingReplay;
+    }
+
+    /**
      * Original-game movies use the shipped wall check. OpenGGF capture and playback
      * both set userRecording and keep their published collision behaviour.
      */
