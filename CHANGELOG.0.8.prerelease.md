@@ -31,8 +31,8 @@ under the matching area heading; see the
 - In **Heroes mode**, you can change character again as soon as a **Sonic 2** boss
   or Spring Yard’s boss in **Sonic 1** is beaten. Thanks to SYM for reporting this!
 - In native widescreen, the game uses less temporary memory at the start of a
-  level when it prepares objects at the sides of the screen. Thanks to Ralsei
-  peluche for testing on the Galaxy Tab A7 Lite!
+  level when it prepares objects at the sides of the screen. This also works
+  on Android 10. Thanks to Ralsei peluche for testing on the Galaxy Tab A7 Lite!
 - Sonic and Tails no longer stop too early at the top of a fast loop in
   Chemical Plant. They can still lose their speed further round, just as in
   the original. The same fix applies to Sonic 1. Time Attack, races, Boss Rush,

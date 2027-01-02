@@ -436,7 +436,17 @@ public final class SpritePresentation {
             return scratch.referencedCount == 0 && patternIds.length == 0 && primitives.isEmpty()
                     && Arrays.equals(tiles, 0, tiles.length, scratch.tiles, 0, scratch.tileCount * TILE_INTS)
                     && Arrays.equals(styles, 0, styles.length, scratch.styles, 0, scratch.styleCount * STYLE_INTS)
-                    && Arrays.equals(subjects, 0, subjects.length, scratch.subjects, 0, scratch.subjectCount);
+                    && matchesPoseSubjects(scratch);
+        }
+
+        private boolean matchesPoseSubjects(SpriteFrameScratch scratch) {
+            // API 29 lacks the Object[] range overload. A pose compares values, whereas
+            // rewind sharing above needs the original subject identities.
+            if (subjects.length != scratch.subjectCount) return false;
+            for (int i = 0; i < subjects.length; i++) {
+                if (!Objects.equals(subjects[i], scratch.subjects[i])) return false;
+            }
+            return true;
         }
 
         @Override public int hashCode() {
