@@ -807,6 +807,29 @@ public enum SonicConfiguration {
 	DISPLAY_INPUT_VISUALISER,
 
 	/** Let the games shelf show the OpenGGF screensaver after a minute without input. */
-	@EngineOnly DISPLAY_HUB_SCREENSAVER;
+	@EngineOnly DISPLAY_HUB_SCREENSAVER,
+
+	/** Knuckles opening saved in Sonic 3 &amp; Knuckles Game Setup. */
+	@EngineOnly LAUNCH_S3K_KNUCKLES_INTRO,
+
+	/** Running game's Knuckles opening choice, independent of edits made while suspended. */
+	@EngineOnly S3K_KNUCKLES_INTRO,
+
+	/** How Sonic 2's special stage is drawn. It plays the same either way. */
+	@EngineOnly S2_SPECIAL_STAGE_DISPLAY,
+	/** Key that changes how the special stage on the screen is drawn. */
+	@EngineOnly SPECIAL_STAGE_DISPLAY_TOGGLE_KEY,
+	/** How the ball is drawn in the special stages and the Blue Spheres game. */
+	@EngineOnly S3K_SPECIAL_STAGE_DISPLAY,
+	/** How Sonic CD's UFO stage is drawn. */
+	@EngineOnly SCD_SPECIAL_STAGE_DISPLAY,
+
+	/** GAME follows the played disc. An explicit release selects its CD audio only. */
+	@EngineOnly AUDIO_SONIC_CD_SOUNDTRACK,
+
+	/** Setup remembers one image per soundtrack even across separate imports. */
+	@EngineOnly HUB_SONIC_CD_USA,
+	@EngineOnly HUB_SONIC_CD_JAPAN,
+	@EngineOnly HUB_SONIC_CD_EUROPE;
 
 }

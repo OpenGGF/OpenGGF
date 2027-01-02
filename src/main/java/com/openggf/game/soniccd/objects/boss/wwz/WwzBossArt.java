@@ -39,7 +39,7 @@ final class WwzBossArt {
     /** Registers the sheets on R63C/R63D ({@link WwzBossObjects#registerArt}). */
     static void register(CdObjectArtProvider art) throws IOException {
         CdStagePayload payload = art.payload();
-        if (WwzBossCatalogue.offset(payload, "eggmanMappings") < 0) return;   // not a Wacky Workbench boss stage
+        if (WwzBossCatalogue.offset(art.image(), "eggmanMappings") < 0) return;   // not a Wacky Workbench boss stage
         CdStageVram vram = bossVram(art);
         CdStageVram escape = CdBossArt.vramAfter(art, CdBossArt.TITLE_CARD_PLC, CAPSULE_PLC, BOSS_PLC, ESCAPE_PLC);
         sheet(art, vram, EGGMAN, "eggmanMappings", EGGMAN_TILE);
@@ -59,7 +59,7 @@ final class WwzBossArt {
     }
 
     private static void sheet(CdObjectArtProvider art, CdStageVram vram, String kind, String column, int tile) {
-        CdBossArt.register(art, key(kind), WwzBossCatalogue.offset(art.payload(), column), tile, vram);
+        CdBossArt.register(art, key(kind), WwzBossCatalogue.offset(art.image(), column), tile, vram);
     }
 
     static String key(String kind) {

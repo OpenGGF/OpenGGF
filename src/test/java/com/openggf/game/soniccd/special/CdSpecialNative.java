@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.special;
 
 import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdTestMedia;
 import org.junit.jupiter.api.Assumptions;
 
@@ -25,6 +26,15 @@ final class CdSpecialNative {
 
     static CdDiscDataSource disc() throws IOException {
         return CdDiscDataSource.open(CdTestMedia.usaCue());
+    }
+
+    /** Only the USA disc has matching PRG, floor and sprite dumps in rehost-special. */
+    static CdSpecialStageAssets referenceAssets() throws IOException {
+        try (var disc = disc()) {
+            Assumptions.assumeTrue(disc.variant() == CdReleaseVariant.USA,
+                    "The rehost-special captures require the USA edition");
+            return CdSpecialStageAssets.load(disc);
+        }
     }
 
     static Path run(String name) {

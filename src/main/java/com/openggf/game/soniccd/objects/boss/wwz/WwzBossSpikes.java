@@ -54,7 +54,7 @@ final class WwzBossSpikes extends WwzBossPiece {
         if (animTime != 0) return;
         mapFrame = (mapFrame + 1) & 0xFF;                    // BossSpikesAdvanceFrame (:797-817)
         var image = stageImage();
-        int table = WwzBossCatalogue.offset(payload(), "spikesAnimation");
+        int table = WwzBossCatalogue.offset(stageImage(), "spikesAnimation");
         if (image != null && table >= 0 && (byte) image.u8(table + mapFrame) < 0) mapFrame = 0;
         int next = (byte) (period - 3);
         if (next < 1) next = 1;

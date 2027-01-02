@@ -51,7 +51,7 @@ public final class ObjWwzPlatform extends CdObject implements ReevaluatingSolidO
         var level = cdLevel();
         if (level == null) return false;
         priority = 1;
-        tileWord = SharedObjectCatalogue.offset(level.payload(), "wwzPlatformTile");
+        tileWord = SharedObjectCatalogue.constant(level.payload(), "wwzPlatformTile");
         yRadius = 0xC;
         width = 0x18;
         initialised = true;

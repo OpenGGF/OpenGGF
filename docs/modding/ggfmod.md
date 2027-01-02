@@ -308,7 +308,7 @@ For complete Mod API examples, see [Content mods](content-mods.md),
 
 ## Sonic CD runtime mods
 
-`baseGame: scd` selects the supplied USA disc. `any` content and explicit `scd`
+`baseGame: scd` selects the configured Japanese, European or USA disc. `any` content and explicit `scd`
 patches also participate in CD sessions through the same owned `ModContext`
 transaction and callback fault boundaries. Rebuild the engine, SDK and testkit
 together when you change source commits.
@@ -386,12 +386,12 @@ New Game stays the stock game. Built-in
 host gizmos and bounded Stageplay dependencies are included; external creator
 object/track dependencies still require a separately authored package.
 
-The Sonic CD master-title card decodes its native title from the verified USA disc.
+The Sonic CD master-title card decodes its native title from the verified disc.
 Optional hub music opens a separate disc/audio source; suspending a game does
 not transfer its audio owner to the menu. Native CD editor projects save a bounded
 verified-disc/stage reference plus authored edits in `.ogfproject`. Importing that
 file through the content importer and saving it again preserves the reference;
-reopening/playtesting still requires the matching USA disc. The reference contains no media path or payload. Saved authoring snapshots can
+reopening/playtesting still requires the matching disc. The reference contains no media path or payload. Saved authoring snapshots can
 contain ROM-derived pixels; their original redistribution rights still apply. Zone, act and period selection creates a native stage copy.
 
 Use [Export native project](../guide/creating/level-editor-reference.md#sonic-cd-native-projects)

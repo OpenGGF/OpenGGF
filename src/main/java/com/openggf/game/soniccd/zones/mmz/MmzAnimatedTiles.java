@@ -1,6 +1,5 @@
 package com.openggf.game.soniccd.zones.mmz;
 
-import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.zones.CdScriptedTiles;
 import com.openggf.level.Level;
@@ -52,15 +51,15 @@ final class MmzAnimatedTiles extends CdScriptedTiles {
     private int gatedSlot = -1;                                // anim_gate row: the call behind boss_door_flag
     private final BooleanSupplier bossDoor;                    // boss_door_flag
 
-    MmzAnimatedTiles(CdStagePayload payload, Level level, CdStageImage image) {
-        this(payload, level, image, () -> false);
+    MmzAnimatedTiles(Level level, CdStageImage image) {
+        this(level, image, () -> false);
     }
 
-    MmzAnimatedTiles(CdStagePayload payload, Level level, CdStageImage image, BooleanSupplier bossDoor) {
+    MmzAnimatedTiles(Level level, CdStageImage image, BooleanSupplier bossDoor) {
         super(level, 8);
         this.bossDoor = bossDoor;
         int highest = 0;
-        for (MmzCatalogue.Row row : MmzCatalogue.rows(payload)) {
+        for (MmzCatalogue.Row row : MmzCatalogue.rows(image)) {
             switch (row.kind()) {
                 case "anim_simple", "anim_script" -> {
                     Animator animator = read(image, row, row.kind().equals("anim_script"));
@@ -75,8 +74,8 @@ final class MmzAnimatedTiles extends CdScriptedTiles {
         for (Animator a : animators) addWindow(a.destTile(), a.longs() * 4 / TILE_BYTES);
     }
 
-    static boolean hasAnimation(CdStagePayload payload) {
-        return !MmzCatalogue.rows(payload, "anim_simple").isEmpty() || !MmzCatalogue.rows(payload, "anim_script").isEmpty();
+    static boolean hasAnimation(CdStageImage image) {
+        return !MmzCatalogue.rows(image, "anim_simple").isEmpty() || !MmzCatalogue.rows(image, "anim_script").isEmpty();
     }
 
     private static Animator read(CdStageImage image, MmzCatalogue.Row row, boolean script) {

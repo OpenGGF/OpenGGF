@@ -89,6 +89,13 @@ ride from a swinging platform. The same check applies to Sonic CD springs
 and launchers. These cases cover slot reuse and leave later collisions
 to the individual route checks.
 
+The optional [Knuckles opening](../architecture/validation/levels/s3k-aiz1-sonic.md#knuckles-opening-on-angel-island)
+covers the coconut reaction, Start on either pad, rewind and taking
+control at the palm in both widescreen modes. Route checks go left to
+the waterfall and right past the first patrol and spikes. They also
+cover retries with and without a star post.
+The remainder of the Knuckles route still needs a full matrix.
+
 The [Angel Island Act 1 rewind check](../architecture/validation/levels/s3k-aiz1-sonic.md#rewinding-the-intro-terrain-swap)
 follows Sonic and Tails from the plane intro through the first terrain
 change. It checks the spike and spring art against the ROM and compares
@@ -672,6 +679,11 @@ check the ring bank, dynamic slot changes, nearby positions and the restored sco
 [Metallic Madness moving parts](../architecture/validation/levels/scd-stages.md#metallic-madness-moving-parts-and-contact)
 have repeated restore checks for rider contact, damage, beam and blade
 timing and the Scarab's links after defeat.
+
+[Japanese and European Sonic CD stages](../architecture/validation/levels/scd-stages.md#japanese-and-european-releases)
+have opening and rewind checks across 70 stage programs and five aspect
+ratios per release, plus Palmtree Panic campaign, time travel and attract
+mode checks. The USA route recordings cover only the USA release.
 
 Sonic CD stages (2026-11-13): the [Sonic CD stage matrix](../architecture/validation/levels/scd-stages.md)
 records, for all 70 USA stage programs, which are certified by a native full-act

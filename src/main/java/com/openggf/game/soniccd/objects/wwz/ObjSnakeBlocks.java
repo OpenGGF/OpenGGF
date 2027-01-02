@@ -116,7 +116,7 @@ public final class ObjSnakeBlocks extends WwzObject implements ReevaluatingSolid
             var provider = artProvider();
             if (provider != null) {
                 var image = provider.image();
-                int paths = WwzObjectCatalogue.offset(provider.payload(), "snakePaths");
+                int paths = WwzObjectCatalogue.offset(provider.image(), "snakePaths");
                 int set = paths + (short) image.u16(paths + getSpawn().subtype() * 2);
                 path = set + (short) image.u16(set + pathIndex);
                 pathIndex += 2;

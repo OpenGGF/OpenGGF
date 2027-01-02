@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.zones.qqz;
 import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.player.CdPlayerStageTables;
 import com.openggf.game.soniccd.player.CdSpecialChunks;
@@ -54,19 +53,19 @@ final class QqzPlayerProfile implements CdZonePlayerProfile {
     private final int zoneIndex;
 
     QqzPlayerProfile(CdStagePayload payload, CdStageImage image) {
-        int[] ids = CdPlayerStageTables.specialChunks(payload, image);
+        int[] ids = CdPlayerStageTables.specialChunks(image);
         specialChunks = ids == null ? null
                 : CdSpecialChunks.of(ids, -1, CdSpecialChunks.SpecialLoopRule.AIRBORNE_LOWER_PATH);
         conveyorBlockLists = new int[][] {
-                CdPlayerStageTables.playerBlocks(payload, image, 0), // Past
-                CdPlayerStageTables.playerBlocks(payload, image, 1), // Present
-                CdPlayerStageTables.playerBlocks(payload, image, 2), // Bad Future
-                CdPlayerStageTables.playerBlocks(payload, image, 3)  // Good Future
+                CdPlayerStageTables.playerBlocks(image, 0), // Past
+                CdPlayerStageTables.playerBlocks(image, 1), // Present
+                CdPlayerStageTables.playerBlocks(image, 2), // Bad Future
+                CdPlayerStageTables.playerBlocks(image, 3)  // Good Future
         };
         this.image = image;
         this.zoneIndex = com.openggf.game.soniccd.SonicCdZoneRegistry.zoneIndex(payload);
         // LevelDataIndex +8: the chunk table (CdLevel's loadChunks reads the same pointer).
-        chunksOffset = image.offsetOf(image.u32(CdStageCatalogue.entry(payload).levelDataIndex() + 8));
+        chunksOffset = image.offsetOf(image.u32(image.entry().levelDataIndex() + 8));
     }
 
     @Override

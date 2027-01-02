@@ -69,7 +69,7 @@ final class WwzFloorDebris extends WwzBossPiece {
     /** FloorDebrisFall (objects/r6/boss.asm:1045-1058). */
     private void fall() {
         var level = cdLevel();
-        animate(WwzBossCatalogue.offset(level == null ? null : level.payload(), "debrisAnimations"));
+        animate(WwzBossCatalogue.offset(stageImage(), "debrisAnimations"));
         integrateVelocity();
         int distance = checkFloor(x, y, yRadius).distance() - 1;
         if (distance > 0) return;
@@ -82,7 +82,7 @@ final class WwzFloorDebris extends WwzBossPiece {
     private void burst() {
         var image = stageImage();
         var level = cdLevel();
-        int table = WwzBossCatalogue.offset(level == null ? null : level.payload(), "debrisMotion");
+        int table = WwzBossCatalogue.offset(stageImage(), "debrisMotion");
         if (image == null || table < 0) return;
         WwzFloorDebris target = this;
         for (int d2 = 3, entry = 0; d2 >= 0; d2--, entry++) {

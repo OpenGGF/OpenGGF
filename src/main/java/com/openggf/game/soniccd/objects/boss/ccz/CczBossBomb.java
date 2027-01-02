@@ -199,7 +199,7 @@ final class CczBossBomb extends CczBossPiece implements TouchResponseListener {
 
     /** Bomb_Explosion (objects/r3/boss.asm:1122-1125). */
     private void explosion() {
-        routine += animate(CczBossCatalogue.offset(payload(), "bombExplosionAnimations"));
+        routine += animate(CczBossCatalogue.offset(stageImage(), "bombExplosionAnimations"));
     }
 
     private void setAnimWord(int word) {

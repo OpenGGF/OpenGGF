@@ -1,7 +1,7 @@
 # Game Status
 
-This page covers **OpenGGF 0.8.20261231**. Game coverage was reviewed
-on 29 November 2026 and the Sonic CD startup notes on 24 December.
+This page covers the **0.9 development build**. Game coverage was reviewed
+on 29 November 2026 and Sonic CD regional setup on 1 January 2027.
 The [release notes](../../../CHANGELOG.md) describe each release.
 
 Implementation, playable routes and verified ROM parity are separate claims.
@@ -15,7 +15,7 @@ This documentation review did not rerun those gameplay checks.
 | [Sonic 1](#sonic-the-hedgehog-s1) | Broadly playable from start to finish | [Known gaps](#known-gaps) |
 | [Sonic 2](#sonic-the-hedgehog-2-s2) | Broadly playable from start to finish, with remaining parity gaps | [Known gaps](#known-gaps-1) |
 | [Sonic 3 & Knuckles](#sonic-3--knuckles-s3k) | Broad playable campaign implementation, with remaining route and parity gaps | [Remaining limits](#remaining-limits) and [S3K known bugs](../../status/s3k-known-bugs.md) |
-| [Sonic CD](#sonic-cd-development-preview) | Development preview from your own USA disc image | [Known gaps](#known-gaps-2) |
+| [Sonic CD](#sonic-cd-development-preview) | Development preview from your Japanese, European or USA disc | [Known gaps](#known-gaps-2) |
 
 ---
 
@@ -171,6 +171,21 @@ campaign behavior. See [ROM discovery](../../../CONFIGURATION.md#rom-files).
 
 ## Sonic CD (development preview)
 
+**Development preview in 0.9.** Sonic CD plays the Japanese, European and
+USA retail releases. The engine reads the game programs, graphics, movies
+and, by default, music from your disc. It handles backup RAM without a BIOS image.
+All three releases use the same save in `soniccd/slot0.json`.
+
+The European disc runs at 50 Hz (PAL). The Japanese and USA discs run at
+60 Hz (NTSC). When you leave the game, OpenGGF restores your previous
+setting. The recorded traces use the USA release. The [regional checks](../../architecture/validation/2026-11-18-sonic-cd-regional-media.md)
+describe what we have tested on each disc.
+
+To restart a paused level in a regular game, press A, B and C together
+on the Japanese or European disc. On the USA disc, any one of those
+buttons restarts the level. A restart costs a life. In Time Attack, any
+one of the three buttons ends the attempt on all releases.
+
 Stageplay's development preview can open supplied CD media, select a native
 stage including its period, and prepare a native Sonic scene or cold-level
 route tape. Native/frozen/baked object pictures preserve foreground occlusion
@@ -180,23 +195,11 @@ and the Past-stage PCM driver through offline production audio. This is not auth
 certification; see the
 [bounded validation record](../../architecture/validation/2026-11-16-sonic-cd-stageplay-editor.md).
 
-**Development preview in 0.8.** Sonic CD appears on the title shelf when
-the engine finds your USA disc image. Tests, trace replay and the capture
-tools can use it too.
-
-Sonic CD runs from your own copy of the **USA** Mega-CD release. Nothing from
-the disc is in the repository. The engine reads the disc image directly: the
-data track's program files and the CD audio tracks. The engine implements the
-backup RAM format the BIOS writes, so it needs no BIOS image. Tests can also
-verify and play FM effects from the Japanese and European discs. See the
-[regional media validation](../../architecture/validation/2026-11-18-sonic-cd-regional-media.md)
-for the remaining startup and gameplay dependencies.
-
 ### Disc setup
 
-The [first-run setup guide](getting-started.md#first-launch) can find the USA
-disc alongside cartridge games when you scan a folder.
-[PR #525](https://git.openggf.com/OpenGGF/OpenGGF/pulls/525)
+The [first-run setup guide](getting-started.md#first-launch) can find Sonic CD
+alongside cartridge games when you scan a folder. If you have several
+releases, choose the one you want in **Settings → Files → Sonic CD disc**.
 
 Point the engine at the disc image (the `.cue` sheet with all 35 track files
 beside it, or a lossless `.chd` made from that set with MAME's `chdman createcd`)
@@ -212,18 +215,36 @@ in either of two ways:
 Sonic CD then appears on the master title shelf with its disc-backed native title
 preview and optional hub theme. Menu playback owns its own disc/audio session,
 so it does not replace suspended gameplay audio. With the master title turned
-off, `roms.default: scd` starts it directly. A `roms.soniccd` path that is not
-the USA disc is refused, not replaced by the folder search.
+off, `roms.default: scd` starts it directly. When a folder holds more than
+one release, setup and automatic discovery prefer the USA disc, then the
+other supported releases. Within each group, CUE sheets come before CHDs,
+then paths sort alphabetically. An explicit choice takes priority. If that
+file fails a check, the engine reports the error and leaves the other discs alone.
 
-The first time you play, OpenGGF checks every track against the USA release
-(Redump 29188). The title preview can start this check in the background.
+To play one release with another's music, add both discs in Setup. You can
+keep the current game when Setup asks about replacing it. In **Settings →
+Sound → Sonic CD soundtrack**, choose a release and save. **Game disc**
+follows the disc you play. The other choices come from the releases
+OpenGGF finds, with one choice per release even if you have both formats.
+If the music disc goes missing or fails its check, the game still starts
+with its own music. Your choice takes effect again when the disc is available
+on a later launch.
+
+This changes the CD tracks, including the hub theme, stages and Sound Test.
+The Past uses the same music on all three discs. Movies keep their own
+sound so the music stays in time with the picture. The game disc still
+determines the rules and speed.
+
+The first time you play, OpenGGF checks all 35 tracks against the matching
+release (Redump 1632 for Japan, 8302 for Europe and 29188 for the USA).
+The title preview can start this check in the background.
 If you press Start while the check is running, you can see its progress.
 
 OpenGGF accepts CHD version 5 images whose decoded tracks match the Redump
 set. You can convert the matching BIN/CUE set with chdman using its default
 CD codecs (`cdzl`, `cdlz`, `cdfl` and `cdzs`) or leave it uncompressed.
 The engine explains why it rejects an older CHD, a delta CHD that needs a
-parent, a non-CD image, a different release or a mismatched track. If no
+parent, a non-CD image, an unsupported release or a mismatched track. If no
 disc is found, the card reads DISC MISSING and Start shows where the engine
 looked.
 
@@ -240,7 +261,8 @@ the `.cue` (or, with no `.cue` there, a `.chd`); otherwise
 `-Dsoniccd.disc.path=<file>` names the `.cue` or `.chd` itself. Either one, when
 set, is used instead of `roms.soniccd` and the ROM folder, and the media root wins
 over the disc path. The queued test wrapper sets `-Dsoniccd.disc.path` from a USA
-CHD in the project folder. See
+CHD in the project folder. The regional checks also read the `Japan` and
+`Europe` sub-folders of the media root. See
 [configuration](../../../CONFIGURATION.md#sonic-cd-disc-and-native-captures).
 For example, `GameplayCaptureTool --game scd --zone R11A` films Palmtree Panic
 act 1 Present; `--zone ppz --act N` counts a zone's stages 1 to 10 (act 1
@@ -269,12 +291,12 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
   your saves and Time Stones.
 - The title's unlockable **Visual Mode** opens an OpenGGF browser for the
   opening video, both endings and the silent **Pencil Test** from the
-  verified USA disc. **Back** stops the current video and returns to the
+  verified disc. **Back** stops the current video and returns to the
   selected row. Pencil Test also returns there when the clip ends.
   When the good ending completes, Visual Mode opens a static **Thank You**
   contact sheet of disc tiles. **Back** returns to the Good ending row.
 - The stage-select **Comin' Soon** row opens an OpenGGF contact sheet of tiles
-  from the verified USA disc. **Back** returns to the title.
+  from the verified disc. **Back** returns to the title.
 - The unlockable **D.A. Garden** opens an OpenGGF browser for music tracks
   from the disc. Choose a track to play it, or choose the playing track
   again to stop it. **Planet** (F1 or the controller's Details button)
@@ -332,7 +354,7 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
   the matching disc. See the [CD mod contracts](../../modding/ggfmod.md#sonic-cd-runtime-mods).
 - Sonic CD Game Setup saves Borrow from and character choices. Without donation
   it defaults to Sonic alone. Sonic 1, 2 and 3&K can borrow CD Sonic's art
-  and timed charge moves from the USA disc. CD stages retain peel-out with
+  and timed charge moves from the selected disc. CD stages retain peel-out with
   cartridge art.
   Each donor's supported roster can also be paired as leader/follower, including
   duplicates (14 pairs tested). S1 Tails/Knuckles and S2 Knuckles are refused for
@@ -363,8 +385,10 @@ Future). `SonicCdEndingCaptureTool --ending good|bad` films an ending.
   pieces (including period and time-warp icons) follow the centred or left-edge
   HUD setting in EDGE and NATIVE modes; time posts remain world-positioned.
   At 320 these presentation offsets are zero. These are engine extensions without a native wide
-  reference. In special stages, widescreen extends the scenery and floor
-  beside the original playfield. The HUD, sprites and gameplay stay centred.
+  reference. In special stages, the scenery, floor, title card, UFOs and
+  their shadows extend past the original picture. The UFO and ring counters
+  follow the HUD setting. The clock stays centred and play is the same at
+  every width.
   Results and other fixed-width programs retain their original dimensions.
   Level walls and scripted world coordinates retain their native positions.
 - Accuracy is measured against native recordings; how far each stage is

@@ -19,10 +19,9 @@ package com.openggf.audio.session;
  * native-compatible stage: before this budget, 600 presentations completed 599
  * NTSC frames.
  *
- * <p>PAL is left unchanged (the synthesis rate equals the sample rate). The
- * engine's chips use the NTSC master clock throughout, so a PAL hardware-frame
- * budget (3420 x 313 at 53,203,424 Hz) would also need PAL chip clocks. That
- * remains open.
+ * <p>By default PAL keeps the output sample rate. A timer-driven sound
+ * program can supply its own master clock through the physical policy.
+ * {@link #atMasterClock} keeps the timer and the oscillator on that clock.
  */
 public final class SmpsHardwareFrameBudget {
     /** NTSC master clock, Hz. */
@@ -64,6 +63,18 @@ public final class SmpsHardwareFrameBudget {
         }
         return new Rate((long) sampleRate * (long) NTSC_MASTER_CLOCK,
                 (long) frameRate * NTSC_MASTER_CLOCKS_PER_FRAME);
+    }
+
+    /**
+     * The chip cores count in NTSC master clocks. To advance a different number of
+     * clocks per second, change their resampling ratio. Rendering one second of
+     * output then advances {@code masterClockHz} clocks, independently of video.
+     */
+    public static Rate atMasterClock(int sampleRate, int masterClockHz) {
+        if (sampleRate <= 0 || masterClockHz <= 0) {
+            throw new IllegalArgumentException("sample rate and master clock must be positive");
+        }
+        return new Rate((long) sampleRate * (long) NTSC_MASTER_CLOCK, masterClockHz);
     }
 
     /** The live presentation's sound-device settings: the exact hardware-frame synthesis rate. */

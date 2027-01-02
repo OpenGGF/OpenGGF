@@ -56,7 +56,7 @@ abstract class TtzObject extends CdObject {
     protected int wobble(int index) {
         var provider = artProvider();
         if (provider == null) return 0;
-        int table = TtzObjectCatalogue.offset(provider.payload(), "wobbleTable");
+        int table = TtzObjectCatalogue.offset(provider.image(), "wobbleTable");
         return table < 0 ? 0 : (byte) provider.image().u8(table + (index & 0xFF));
     }
 

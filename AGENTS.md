@@ -99,7 +99,15 @@ unstaged.
 | S3&K locked-on | `-Ds3k.rom.path=` | `63522553` | `CFBF98C36C776677290A872547AC47C53D2761D6` |
 | Sonic CD (USA) CHD v5 | `-Dsoniccd.disc.path=` | `C49A6447` | `2204960425E0F338D038CFC1AC98DE6CB003EEDE` |
 
-The wrapper keys the CHD on its header raw-data SHA-1 `8BCF26F53545DCD560AC9FD8DB91766B977F1EFD` (offset 0x40), not the file hash; tests, tools and replays verify the whole disc against the USA release on every open; only the player's own opens of an unchanged CHD reuse a recorded check (`CdPlayerDiscCheck`). A caller's `-Dsoniccd.media.root=<dir holding USA/, Europe/, Japan/>` wins and is still needed by the regional and CUE-layout tests.
+The wrapper selects the USA CHD by raw-data SHA-1
+`8BCF26F53545DCD560AC9FD8DB91766B977F1EFD` at header offset 0x40.
+For [Japanese or European checks](docs/architecture/validation/2026-11-18-sonic-cd-regional-media.md#reproduce),
+pass `-Dsoniccd.disc.path=<file.cue or file.chd>`. Leave
+`-Dsoniccd.media.root` unset for a single disc. A media root containing
+`USA/`, `Europe/` and `Japan/` takes precedence and selects USA for ordinary
+tests. The three-disc and CUE-layout checks use that directory structure.
+Tests and tools verify the whole disc on open. Only the player can reuse a
+recorded check of the same unchanged CHD (`CdPlayerDiscCheck`).
 
 Sonic CD's optional native probes use `-Dsoniccd.native.root` or the
 `native` directory beside a configured media root. Keep these recordings

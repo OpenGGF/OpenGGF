@@ -46,6 +46,12 @@ public final class PatternAtlasInternalAccess {
         return graphics.trySolidPiece(first, palette, x, y, columns, rows);
     }
 
+    /** Copies a resident tile's 64 colour numbers, top row first. False when the ID has no tile. */
+    public static boolean copyTile(GraphicsManager graphics, int patternId, byte[] out) {
+        PatternAtlas atlas = graphics.getPatternAtlas();
+        return atlas != null && atlas.copyTile(patternId, out);
+    }
+
     public static String describeOccupancy(PatternAtlas atlas) {
         return atlas.describeOccupancy();
     }

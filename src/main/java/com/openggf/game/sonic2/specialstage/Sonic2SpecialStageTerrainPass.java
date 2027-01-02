@@ -1,6 +1,6 @@
 package com.openggf.game.sonic2.specialstage;
 
-import com.openggf.platform.memory.MemoryStack;
+import com.openggf.game.specialstage.look.LookState;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.graphics.GLCommandable;
@@ -56,7 +56,7 @@ final class Sonic2SpecialStageTerrainPass {
     private Object atlasGeneration;
     private Object glContext;
     private GlState pendingRestoration;
-    private boolean configured;
+    private boolean configured, wide;
     private int backgroundPatternBase, trackPatternBase;
     private long stageGeneration, configurationGeneration;
 
@@ -89,6 +89,12 @@ final class Sonic2SpecialStageTerrainPass {
         this.trackPatternBase = trackPatternBase;
         this.stageGeneration = stageGeneration;
         configured = true;
+    }
+
+    /** Fill the whole screen instead of the console's 256 columns. */
+    void setWide(boolean wide) {
+        this.wide = wide;
+        background.setWide(wide);
     }
 
     /** The four sources stay unfaded; the GPU recipe applies source-line fade before native intensity. */
@@ -130,7 +136,7 @@ final class Sonic2SpecialStageTerrainPass {
     }
 
     void queueBackdrop(byte[] bgMappings, Palette[] palettes, int hScroll, int vScroll,
-                       int trackFrame, int[] trackTiles, boolean planeB, boolean planeA) {
+                       int trackFrame, int[] trackTiles, boolean planeB, boolean planeA, SideDraw sides) {
         if (!configured) throw new IllegalStateException("S2 terrain pass has not been configured");
         if (graphics.isHeadlessMode()) return;
         graphics.flushPatternBatch();
@@ -138,10 +144,15 @@ final class Sonic2SpecialStageTerrainPass {
         ensureResources();
         var command = new BackdropCommand(bgMappings == null ? null : bgMappings.clone(),
                 palettes, hScroll, vScroll, trackFrame,
-                trackTiles == null ? null : trackTiles.clone(), planeB, planeA);
+                trackTiles == null ? null : trackTiles.clone(), planeB, planeA, sides);
         submitted.add(command);
         try { graphics.registerCommand(command); }
         catch (RuntimeException | Error failure) { command.discard(); throw failure; }
+    }
+
+    /** Draws the track beside the console's 256 columns, in the four palette lines that start at a row. */
+    interface SideDraw {
+        void draw(int paletteTexture, int paletteRow);
     }
 
     /** Fill the current MAIN target from the same known native-shadow color-0 recipe as the companion. */
@@ -336,11 +347,12 @@ final class Sonic2SpecialStageTerrainPass {
         private final int hScroll, vScroll, trackFrame;
         private final int[] trackTiles;
         private final boolean planeB, planeA;
+        private final SideDraw sides;
         private final int preparedBankBase = paletteReader.base(paletteBank);
         private final int preparedPaletteTexture = paletteTexture();
 
         BackdropCommand(byte[] mappings, Palette[] palettes, int hScroll, int vScroll,
-                        int trackFrame, int[] trackTiles, boolean planeB, boolean planeA) {
+                        int trackFrame, int[] trackTiles, boolean planeB, boolean planeA, SideDraw sides) {
             this.mappings = mappings;
             this.palettes = palettes;
             this.hScroll = hScroll;
@@ -349,6 +361,7 @@ final class Sonic2SpecialStageTerrainPass {
             this.trackTiles = trackTiles;
             this.planeB = planeB;
             this.planeA = planeA;
+            this.sides = sides;
         }
 
         @Override void draw(int cameraX, int cameraY, int cameraWidth, int cameraHeight) {
@@ -368,6 +381,8 @@ final class Sonic2SpecialStageTerrainPass {
                         if (planeB) graphics.registerCommand(backgroundCommands.obtainShader(background, hScroll, vScroll));
                         if (planeA && trackTiles != null && trackTiles.length > 0)
                             terrain.renderTrack(trackFrame, trackTiles);
+                        if (sides != null)
+                            graphics.registerCommand((x, y, w, h) -> sides.draw(preparedPaletteTexture, preparedBankBase));
                     } catch (RuntimeException | Error producerFailure) {
                         try { graphics.flushPatternBatch(); }
                         catch (RuntimeException | Error flushFailure) { producerFailure.addSuppressed(flushFailure); }
@@ -414,8 +429,8 @@ final class Sonic2SpecialStageTerrainPass {
         glUniform1i(backdropRowLocation, preparedBankBase);
         glUniform4f(backdropViewportLocation, physical[0], physical[1], physical[2], physical[3]);
         glUniform1f(backdropLogicalWidthLocation, viewport.logicalWidth());
-        glUniform2f(backdropH32Location, viewport.innerH32OriginX(),
-                viewport.innerH32OriginX() + SpecialStageViewport.H32_WIDTH);
+        glUniform2f(backdropH32Location, wide ? 0 : viewport.innerH32OriginX(),
+                wide ? viewport.logicalWidth() : viewport.innerH32OriginX() + SpecialStageViewport.H32_WIDTH);
         try { backdropQuad.draw(0, 0, viewport.logicalWidth(), SpecialStageViewport.NATIVE_HEIGHT); }
         finally { PatternRenderCommand.resetFrameState(); }
     }
@@ -517,79 +532,15 @@ final class Sonic2SpecialStageTerrainPass {
     }
 
     /** Each successful restoration retires independently; failed writes remain owned for cleanup retry. */
-    private static final class GlState {
-        private final ArrayDeque<Runnable> pending = new ArrayDeque<>();
+    static final class GlState {
+        private final ArrayDeque<Runnable> pending;
 
-        static GlState capture(GraphicsManager graphics) {
-            var state = new GlState();
-            boolean water = graphics.isWaterEnabled();
-            boolean underwaterBackground = graphics.isUseUnderwaterPaletteForBackground();
-            state.pending.add(() -> graphics.setWaterEnabled(water));
-            state.pending.add(() -> graphics.setUseUnderwaterPaletteForBackground(underwaterBackground));
-            int read = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
-            int draw = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
-            int[] viewport = new int[4], scissor = new int[4];
-            float[] clear = new float[4];
-            glGetIntegerv(GL_VIEWPORT, viewport);
-            glGetIntegerv(GL_SCISSOR_BOX, scissor);
-            glGetFloatv(GL_COLOR_CLEAR_VALUE, clear);
-            boolean[] mask = new boolean[4];
-            try (var stack = MemoryStack.stackPush()) {
-                var maskBytes = stack.malloc(4);
-                glGetBooleanv(GL_COLOR_WRITEMASK, maskBytes);
-                for (int i = 0; i < 4; i++) mask[i] = maskBytes.get(i) != 0;
-            }
-            boolean depthMask = glGetBoolean(GL_DEPTH_WRITEMASK);
-            int equationRgb = glGetInteger(GL_BLEND_EQUATION_RGB), equationAlpha = glGetInteger(GL_BLEND_EQUATION_ALPHA);
-            int srcRgb = glGetInteger(GL_BLEND_SRC_RGB), dstRgb = glGetInteger(GL_BLEND_DST_RGB);
-            int srcAlpha = glGetInteger(GL_BLEND_SRC_ALPHA), dstAlpha = glGetInteger(GL_BLEND_DST_ALPHA);
-            int program = glGetInteger(GL_CURRENT_PROGRAM), vao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
-            int arrayBuffer = glGetInteger(GL_ARRAY_BUFFER_BINDING), renderbuffer = glGetInteger(GL_RENDERBUFFER_BINDING);
-            state.pending.add(() -> glBindFramebuffer(GL_READ_FRAMEBUFFER, read));
-            state.pending.add(() -> glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw));
-            state.pending.add(() -> glViewport(viewport[0], viewport[1], viewport[2], viewport[3]));
-            state.pending.add(() -> glScissor(scissor[0], scissor[1], scissor[2], scissor[3]));
-            state.pending.add(() -> glClearColor(clear[0], clear[1], clear[2], clear[3]));
-            state.pending.add(() -> glColorMask(mask[0], mask[1], mask[2], mask[3]));
-            state.pending.add(() -> glDepthMask(depthMask));
-            for (int capability : new int[] {GL_SCISSOR_TEST, GL_DEPTH_TEST, GL_STENCIL_TEST, GL_BLEND,
-                    GL_DITHER, GL_CULL_FACE, GL_RASTERIZER_DISCARD}) {
-                state.captureCapability(capability);
-            }
-            if (!GL.isEmbedded()) {
-                state.captureCapability(GL_COLOR_LOGIC_OP);
-                state.captureCapability(GL_FRAMEBUFFER_SRGB);
-            }
-            state.pending.add(() -> glBlendEquationSeparate(equationRgb, equationAlpha));
-            state.pending.add(() -> glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha));
-            state.pending.add(() -> glUseProgram(program));
-            state.pending.add(() -> glBindVertexArray(vao));
-            state.pending.add(() -> glBindBuffer(GL_ARRAY_BUFFER, arrayBuffer));
-            state.pending.add(() -> glBindRenderbuffer(GL_RENDERBUFFER, renderbuffer));
-            int active = glGetInteger(GL_ACTIVE_TEXTURE);
-            try {
-                for (int unit = 0; unit <= 6; unit++) {
-                    int textureUnit = unit;
-                    glActiveTexture(GL_TEXTURE0 + unit);
-                    int texture2d = glGetInteger(GL_TEXTURE_BINDING_2D);
-                    // The unit is already active. Indexed sampler queries require direct state access.
-                    int sampler = glGetInteger(GL_SAMPLER_BINDING);
-                    state.pending.add(() -> {
-                        try {
-                            glActiveTexture(GL_TEXTURE0 + textureUnit);
-                            glBindTexture(GL_TEXTURE_2D, texture2d);
-                            glBindSampler(textureUnit, sampler);
-                        } finally { glActiveTexture(active); }
-                    });
-                }
-            } finally { glActiveTexture(active); }
-            state.pending.add(() -> glActiveTexture(active));
-            return state;
+        private GlState(GraphicsManager graphics) {
+            pending = LookState.capture(graphics);
         }
 
-        private void captureCapability(int capability) {
-            boolean enabled = glIsEnabled(capability);
-            pending.add(() -> { if (enabled) glEnable(capability); else glDisable(capability); });
+        static GlState capture(GraphicsManager graphics) {
+            return new GlState(graphics);
         }
 
         boolean pending() { return !pending.isEmpty(); }

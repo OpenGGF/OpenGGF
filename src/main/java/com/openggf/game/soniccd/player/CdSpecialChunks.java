@@ -35,11 +35,10 @@ public record CdSpecialChunks(int loop, int specialLoop, int specialRoll, int ro
         return new CdSpecialChunks(ids[0], ids[1], ids[2], ids[3], specialRollMinY, rule);
     }
 
-    /** The record for {@code payload}'s own {@code SpecChunks}, or null when its file has none. */
-    public static CdSpecialChunks forStage(com.openggf.game.soniccd.CdStagePayload payload,
-                                           com.openggf.game.soniccd.level.CdStageImage image,
+    /** The record for the loaded stage's {@code SpecChunks}, or null when its file has none. */
+    public static CdSpecialChunks forStage(com.openggf.game.soniccd.level.CdStageImage image,
                                            int specialRollMinY, SpecialLoopRule rule) {
-        int[] ids = CdPlayerStageTables.specialChunks(payload, image);
+        int[] ids = CdPlayerStageTables.specialChunks(image);
         return ids == null ? null : of(ids, specialRollMinY, rule);
     }
 

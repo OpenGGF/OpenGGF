@@ -29,7 +29,7 @@ public final class SszBossArt {
     /** Registers the sheets on R73C/R73D ({@link SszBossObjects#registerArt}). */
     static void register(CdObjectArtProvider art) throws IOException {
         CdStagePayload payload = art.payload();
-        if (SszBossCatalogue.offset(payload, "eggmanMappings") < 0) return;   // not a Stardust Speedway act 3 stage
+        if (SszBossCatalogue.offset(art.image(), "eggmanMappings") < 0) return;   // not a Stardust Speedway act 3 stage
         CdStageVram vram = CdBossArt.vramAfter(art, CdBossArt.TITLE_CARD_PLC);
         CdStageVram amyVram = CdBossArt.vramAfter(art, CdBossArt.TITLE_CARD_PLC, AMY_PLC);
         // move.w #tile,obj.sprite_tile at each init (objects/r7/boss.asm:776, 37, 637, 1484, 1496, 1687, 1758, 1631;
@@ -51,7 +51,7 @@ public final class SszBossArt {
     }
 
     private static void sheet(CdObjectArtProvider art, CdStageVram vram, String kind, String column, int tile) {
-        CdBossArt.register(art, key(kind), SszBossCatalogue.offset(art.payload(), column), tile, vram);
+        CdBossArt.register(art, key(kind), SszBossCatalogue.offset(art.image(), column), tile, vram);
     }
 
     static String key(String kind) {

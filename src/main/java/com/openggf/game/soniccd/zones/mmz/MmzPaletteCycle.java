@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.zones.mmz;
 import com.openggf.game.GameServices;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteWriteSupport;
-import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.zones.CdPaletteCycle;
 import com.openggf.game.soniccd.zones.CdPaletteCycleGate;
@@ -44,17 +43,17 @@ final class MmzPaletteCycle extends CdPaletteCycle {
     private final PaletteOwnershipRegistry registry;
     private final List<Script> scripts = new ArrayList<>();
 
-    MmzPaletteCycle(CdStagePayload payload, Level level, CdStageImage image) {
+    MmzPaletteCycle(Level level, CdStageImage image) {
         super(level, 8);
         // The gameplay session owns the registry and begins its frame (GameplayModeContext).
         this.registry = GameServices.paletteOwnershipRegistry();
-        for (MmzCatalogue.Row row : MmzCatalogue.rows(payload, "script")) {
+        for (MmzCatalogue.Row row : MmzCatalogue.rows(image, "script")) {
             scripts.add(readScript(image, row.a(), row.b()));
         }
     }
 
-    static boolean hasCycle(CdStagePayload payload) {
-        return !MmzCatalogue.rows(payload, "script").isEmpty();
+    static boolean hasCycle(CdStageImage image) {
+        return !MmzCatalogue.rows(image, "script").isEmpty();
     }
 
     /** Script layout (palette_cycle_a.asm:CycleColor and the script tables): index, count, then count {length, colour} pairs. */

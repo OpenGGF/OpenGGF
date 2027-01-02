@@ -88,6 +88,10 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     private final Sonic3kSpecialStageHud hud = new Sonic3kSpecialStageHud();
     private final Sonic3kSpecialStageBanner banner = new Sonic3kSpecialStageBanner();
 
+    private final S3kLookHost looks = new S3kLookHost(this);
+    S3kLookHost looks() { return looks; }
+    Sonic3kSpecialStagePalette lookPalette() { return palette; }
+
     private Sonic3kSpecialStageRenderer renderer;
     private Sonic3kSpecialStagePalette palette;
     private Sonic3kSpecialStageDataLoader dataLoader;
@@ -387,6 +391,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
             renderer = new Sonic3kSpecialStageRenderer(GameServices.graphics());
         }
         renderer.setSpecialStageViewport(specialStageViewport);
+        looks.close(GameServices.graphics());
         renderer.resetStageGeometryCache();
         palette = new Sonic3kSpecialStagePalette();
 
@@ -490,6 +495,33 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         // SK_alone_flag selects the local layouts even for an ordinary Chaos reward.
         // HPZ sets SK_special_stage_flag. Legacy indices 8-15 also request that bank.
         return superEmeraldMode || currentStage >= 8 || Sonic3kCartridgePolicy.isStandaloneSk(cartridge);
+    }
+
+    private void loadPalette(Sonic3kSpecialStagePalette target, boolean skBank) throws IOException {
+        // loc_86A2 (sonic3k.asm:10938-10942) applies the same bank decision to the palette.
+        boolean skPalettes = skBank;
+        int paletteIndex = currentStage & 7;
+        if (blueSpheresStage != null) {
+            // loc_8798: Blue_spheres_current_stage+2 bits 0-2 pick the palette
+            // and bit 3 the +$130 S&K copy.
+            skPalettes = blueSpheresStage.skPalette();
+            paletteIndex = blueSpheresStage.paletteIndex();
+        }
+        target.initialize(dataLoader, paletteIndex,
+                playerCharacter == PlayerCharacter.KNUCKLES, skPalettes);
+    }
+
+    /** The exit loop whitens the live palette in place. Modern needs the colours before that fade,
+     * even if the display was first opened or a rewind restored in the middle of it. */
+    Sonic3kSpecialStagePalette exitColours() {
+        var source = new Sonic3kSpecialStagePalette();
+        try {
+            loadPalette(source, usesSkLayoutBank(GameServices.rom().getRom()));
+            if (emeraldCollected) source.applyEmeraldPalette(dataLoader.getEmeraldPalette(), emeraldColour());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return source;
     }
 
     /**
@@ -749,17 +781,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         // Scalars are used by the 3D projection system
 
         // Load and apply palettes to the graphics manager
-        // loc_86A2 (sonic3k.asm:10938-10942) applies the same bank decision to the palette.
-        boolean skPalettes = skBank;
-        int paletteIndex = currentStage & 7;
-        if (blueSpheresStage != null) {
-            // loc_8798: Blue_spheres_current_stage+2 bits 0-2 pick the palette
-            // and bit 3 the +$130 S&K copy.
-            skPalettes = blueSpheresStage.skPalette();
-            paletteIndex = blueSpheresStage.paletteIndex();
-        }
-        palette.initialize(dataLoader, paletteIndex,
-                playerCharacter == PlayerCharacter.KNUCKLES, skPalettes);
+        loadPalette(palette, skBank);
         // The palette reaches the shared lines only once the entry
         // Pal_FadeToWhite has elapsed: the ROM loads it inside the masked-
         // interrupt boot (sub_9D5E, sonic3k.asm:12730), after the fade over
@@ -1027,8 +1049,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
                 // ROM Pal_AddColor2: increments only ONE channel per color per call.
                 // Checks R first, then G, then B. Only the first non-maxed channel
                 // is incremented. One MD step = 255/7 ≈ 37 in 0-255 range.
-                int step = 37;
-                palette.fadeTowardWhiteOneStep(step);
+                palette.fadeTowardWhiteOneStep(Sonic3kSpecialStagePalette.WHITE_STEP);
                 Sonic3kSpecialStagePaletteUploader.cacheAll(GameServices.graphics(), palette.getPalettes());
             }
         }
@@ -1062,8 +1083,8 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         background.update(player);
 
         // HUD update
-        // loc_8890: Blue Spheres draws Special_stage_rings_left in the ring slot.
-        hud.update(spheresLeft, blueSpheresStage != null ? ringsLeft : ringsCollected);
+        hud.update(spheresLeft, ringsShown());
+        looks.afterUpdate();
     }
 
     /**
@@ -1383,13 +1404,16 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
      * {@code Current_special_stage}, or by {@code Blue_spheres_current_stage+2}
      * when {@code Blue_spheres_stage_flag} is set.
      */
+    private int emeraldColour() {
+        return blueSpheresStage != null ? blueSpheresStage.emeraldPaletteIndex() : currentStage;
+    }
+
     private void applyEmeraldPalette() {
         if (palette == null || dataLoader == null) {
             return;
         }
-        int index = blueSpheresStage != null ? blueSpheresStage.emeraldPaletteIndex() : currentStage;
         try {
-            palette.applyEmeraldPalette(dataLoader.getEmeraldPalette(), index);
+            palette.applyEmeraldPalette(dataLoader.getEmeraldPalette(), emeraldColour());
         } catch (IOException e) {
             throw new IllegalStateException("Unable to read the special-stage emerald palette", e);
         }
@@ -1630,6 +1654,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
             palette.restoreRewindSnapshot(snapshot.palette());
             recacheRestoredPaletteForRewind();
         }
+        looks.rewind();
         restoreAudioSpeedForRewind();
     }
 
@@ -1709,6 +1734,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         pacingOwner.beginEntry();
         startupPending = null;
         if (renderer != null) {
+            looks.close(GameServices.graphics());
             renderer.resetStageGeometryCache();
         }
         initialized = false;
@@ -1789,6 +1815,11 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         return spheresLeft;
     }
 
+    /** What the ring counter says. Blue Spheres counts down the rings that are left (loc_8890, sonic3k.asm:11089-11100). */
+    int ringsShown() {
+        return blueSpheresStage != null ? ringsLeft : ringsCollected;
+    }
+
     public int getRingsLeft() {
         return ringsLeft;
     }
@@ -1829,6 +1860,21 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
 
     public int getFrameCounter() {
         return frameCounter;
+    }
+
+    /** loc_852E (sonic3k.asm:10804-10829) calls Pal_ToWhite on passes 1, 4, 7 and so on. */
+    int whiteSteps() {
+        return exitSpinStarted ? (60 - exitWaitFramesRemaining + 2) / 3 : 0;
+    }
+
+    /** Animate_SSRings (sonic3k.asm:12759-12767) holds each of three poses for eight updates.
+     * Put the exact pose in the middle of that exposure. */
+    double ringTurn(double fraction) {
+        return (ringAnimFrame + (3.5 - ringAnimTimer + fraction) / 8) * Math.PI / 3;
+    }
+
+    int touchAge(int cell) {
+        return collisionQueue.age(cell);
     }
 
     public int getRingAnimFrame() {

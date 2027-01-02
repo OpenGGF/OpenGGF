@@ -3,12 +3,15 @@ package com.openggf.game;
 import com.openggf.InputBindingFactory;
 import com.openggf.configuration.EngineSettingsDraft;
 import com.openggf.configuration.ConfigCatalog;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
 import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.CdReleaseVariant;
+import com.openggf.game.soniccd.media.SyntheticProgramDisc;
 import com.openggf.graphics.PixelFont;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.HostWindow;
@@ -17,6 +20,8 @@ import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.StorageLocations;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,6 +39,77 @@ class TestEngineSettingsScreen {
     @TempDir Path directory;
 
     private static final int DISPLAY = 0, SOUND = 1, CONTROLS = 2, GAMEPLAY = 3, FILES = 4, CAPTURE = 5;
+
+    @Test
+    void soundtrackPickerAndSteppingUseOnlyDetectedDiscsAndSaveTheRelease() throws Exception {
+        try (var ignored = CdTestMedia.withoutDiscProperties()) {
+            Path folder = directory.resolve("discs");
+            Path usa = SyntheticProgramDisc.write(folder.resolve("a"), CdReleaseVariant.USA);
+            Path japan = SyntheticProgramDisc.write(folder.resolve("b"), CdReleaseVariant.JAPAN);
+            Fixture f = new Fixture(EngineSettingsScreen.Scope.MAIN, config -> {
+                config.setConfigValue(ROMS_DIRECTORY, folder.toString());
+                config.setConfigValue(SONIC_CD_DISC, usa.toString());
+            });
+            f.tab(SOUND);
+            f.focus(AUDIO_SONIC_CD_SOUNDTRACK);
+            assertTrue(f.texts().contains("Game disc"));
+            f.press(GLFW_KEY_ENTER);
+            f.awaitText("Japan");
+            assertTrue(f.texts().contains("USA"));
+            assertFalse(f.texts().contains("Europe"));
+            f.assertTextBounds(320);
+            f.assertTextBounds(400);
+            f.screen.update(f.input, new MenuInput.Pointer(24, f.line("USA").y() + 3, true, true, false, 0));
+            assertTrue(f.texts().contains("USA"));
+            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
+            f.awaitText("Japan");
+            assertEquals("GAME", f.config.getString(AUDIO_SONIC_CD_SOUNDTRACK));
+            f.press(GLFW_KEY_ESCAPE);
+            f.press(GLFW_KEY_ENTER);
+            var saved = SonicConfigurationService.createStandalone(directory);
+            assertEquals("JAPAN", saved.getString(AUDIO_SONIC_CD_SOUNDTRACK));
+            assertEquals(usa.toString(), saved.getString(SONIC_CD_DISC));
+
+            // An unavailable preference stays saved. The next scan reflects a returned disc.
+            Files.delete(japan.resolveSibling("audio12.bin"));
+            Fixture reopened = new Fixture();
+            reopened.tab(SOUND);
+            reopened.focus(AUDIO_SONIC_CD_SOUNDTRACK);
+            reopened.press(GLFW_KEY_ENTER);
+            reopened.awaitText("USA");
+            assertFalse(reopened.texts().contains("Japan"));
+            reopened.press(GLFW_KEY_ESCAPE);
+            assertTrue(reopened.texts().contains("Japan → Game disc"), reopened.texts().toString());
+            reopened.assertTextBounds(320);
+            SyntheticProgramDisc.write(folder.resolve("b"), CdReleaseVariant.JAPAN);
+            reopened.press(GLFW_KEY_ENTER);
+            reopened.awaitText("USA");
+            assertTrue(reopened.texts().contains("Japan"));
+            reopened.press(GLFW_KEY_ESCAPE);
+            assertTrue(reopened.texts().contains("Japan"));
+            assertFalse(reopened.texts().contains("1 UNSAVED"));
+
+            Files.delete(japan.resolveSibling("audio12.bin"));
+            reopened.press(GLFW_KEY_ENTER);
+            reopened.awaitText("USA");
+            reopened.press(GLFW_KEY_ESCAPE);
+            assertTrue(reopened.texts().contains("Japan → Game disc"));
+            // A file edit invalidates the old scan even before the next visit to the picker.
+            SyntheticProgramDisc.write(folder.resolve("returned"), CdReleaseVariant.JAPAN);
+            reopened.switchTab(FILES - SOUND);
+            reopened.focus(ROMS_DIRECTORY);
+            reopened.press(GLFW_KEY_ENTER);
+            reopened.press(GLFW_KEY_END);
+            reopened.type("/returned");
+            reopened.press(GLFW_KEY_ENTER);
+            reopened.switchTab(SOUND - FILES);
+            reopened.focus(AUDIO_SONIC_CD_SOUNDTRACK);
+            assertTrue(reopened.texts().contains("Japan"), reopened.texts().toString());
+            assertTrue(reopened.texts().contains("1 UNSAVED"));
+            reopened.press(GLFW_KEY_ENTER);
+            reopened.awaitText("Japan");
+        }
+    }
 
     @Test
     void interpolationShortcutIsRebindableBesideTheColourProfileShortcut() {
@@ -129,6 +205,53 @@ class TestEngineSettingsScreen {
         assertTrue(f.screen.consumeApplied());
         assertFalse(f.config.getBoolean(DISPLAY_HUB_SCREENSAVER));
         assertFalse(SonicConfigurationService.createStandalone(directory).getBoolean(DISPLAY_HUB_SCREENSAVER));
+    }
+
+    @Test
+    void specialStageDisplaysRunFromTheOriginalToModern() {
+        Fixture f = new Fixture();
+        f.focus(S2_SPECIAL_STAGE_DISPLAY);
+        for (String next : List.of("Original", "3D (L)", "3D (M)", "3D (H)", "Modern", "Original", "3D (L)")) {
+            assertTrue(f.texts().contains(next), next);
+            f.press(GLFW_KEY_RIGHT);
+        }
+        f.assertTextBounds(320);
+        f.assertTextBounds(400);
+        f.press(GLFW_KEY_ENTER);
+        var texts = f.texts();
+        assertTrue(texts.indexOf("Original") < texts.indexOf("3D (L)") && texts.indexOf("3D (L)") < texts.lastIndexOf("3D (M)")
+                && texts.lastIndexOf("3D (M)") < texts.lastIndexOf("3D (H)") && texts.lastIndexOf("3D (H)") < texts.lastIndexOf("Modern"), texts.toString());
+        f.press(GLFW_KEY_ESCAPE, 2);
+        f.press(GLFW_KEY_ENTER);
+        assertEquals("3D_MEDIUM", SonicConfigurationService.createStandalone(directory).getString(S2_SPECIAL_STAGE_DISPLAY));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = SonicConfiguration.class,
+            names = {"S3K_SPECIAL_STAGE_DISPLAY", "SCD_SPECIAL_STAGE_DISPLAY"})
+    void eachGameHasItsOwnDisplaySetting(SonicConfiguration setting) {
+        Fixture f = new Fixture();
+        f.focus(setting);
+        assertTrue(f.texts().contains(setting == SCD_SPECIAL_STAGE_DISPLAY
+                ? "Sonic CD Special Stage display" : "S3K Special Stage display"));
+        f.press(GLFW_KEY_RIGHT, 3);
+        assertTrue(f.texts().contains("3D (H)"));
+        f.assertTextBounds(320);
+        f.assertTextBounds(400);
+        f.press(GLFW_KEY_RIGHT);
+        assertTrue(f.texts().contains("Modern"));
+        f.assertTextBounds(320);
+        f.assertTextBounds(400);
+        f.press(GLFW_KEY_RIGHT);
+        assertFalse(f.texts().contains("Modern"));
+        f.press(GLFW_KEY_LEFT);
+        assertEquals("ORIGINAL", f.config.getString(setting), "only the draft has changed");
+        f.press(GLFW_KEY_ESCAPE);
+        f.press(GLFW_KEY_ENTER);
+        assertTrue(f.screen.consumeApplied());
+        var saved = SonicConfigurationService.createStandalone(directory);
+        assertEquals("MODERN", saved.getString(setting));
+        assertEquals("ORIGINAL", saved.getString(S2_SPECIAL_STAGE_DISPLAY));
     }
 
     @Test
@@ -1254,6 +1377,13 @@ class TestEngineSettingsScreen {
             press(GLFW_KEY_RIGHT, index);
             press(GLFW_KEY_DOWN);
         }
+        void switchTab(int delta) {
+            var keys = screen.lines().stream().map(EngineSettingsScreen.Line::key)
+                    .filter(java.util.Objects::nonNull).toList();
+            press(GLFW_KEY_UP, keys.indexOf(screen.selectedForTest()) + 1);
+            press(delta > 0 ? GLFW_KEY_RIGHT : GLFW_KEY_LEFT, Math.abs(delta));
+            press(GLFW_KEY_DOWN);
+        }
         Line line(String text) {
             return font.lines.stream().filter(l -> l.text.equals(text)).findFirst().orElseThrow(() -> new AssertionError(text));
         }
@@ -1273,6 +1403,14 @@ class TestEngineSettingsScreen {
             pads = List.of(GamepadStateSource.DeviceState.connected(0, padName, state, 0, 0));
         }
         void frame() { input.refreshLogicalSnapshot(); screen.update(input); input.update(); }
+        void awaitText(String expected) throws Exception {
+            long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+            while (!texts().contains(expected) && System.nanoTime() < deadline) {
+                frame();
+                Thread.sleep(5);
+            }
+            assertTrue(texts().contains(expected), () -> "Expected " + expected + " in " + texts());
+        }
         List<String> descriptionLines() {
             texts();
             return font.lines.stream().filter(line -> line.y == 173 || line.y == 173 + MenuChrome.DESCRIPTION_PITCH).map(Line::text).toList();

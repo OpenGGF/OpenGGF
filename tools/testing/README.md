@@ -58,7 +58,7 @@ drivers still need testing on hardware.
 ```bash
 python3 tools/testing/maven_queue.py --no-roms -Dmse=off -Dopenggf.headless.egl.api=es \
   -Dopenggf.surefire.reports=target/gles-reports \
-  "-Dtest=TestSceneRenderer,TestEncounterDissolve,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay" test
+  "-Dtest=TestSceneRenderer,TestEncounterDissolve,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay,TestHalfpipeLook,TestS3kLook,TestCdLook,TestLookHost" test
 ```
 
 On Linux, `HeadlessGameBoot`, `GameplayCaptureSession` and
@@ -195,7 +195,13 @@ root (or, from a linked worktree, the main checkout) and passes absolute
 `-Dsoniccd.disc.path=` properties. Passing any ROM property explicitly overrides
 discovery for that invocation.
 
-Sonic CD tests that only read the USA disc can register a static
+To test the Japanese or European retail release, pin the CUE or CHD using
+`-Dsoniccd.disc.path` and leave `-Dsoniccd.media.root` unset. The latter
+selects USA for ordinary tests and supplies all three CUE directories for
+[regional checks](../../docs/architecture/validation/2026-11-18-sonic-cd-regional-media.md#reproduce).
+Use USA for the committed replays and the USA native comparison files.
+
+Read-only tests using one Sonic CD image can register a static
 `@RegisterExtension CdTestDisc` and call `borrow()` in the cases that need it.
 The first call opens and hashes the disc. Later calls check the descriptor
 and backing tracks, and JUnit closes it after the class. Each test still

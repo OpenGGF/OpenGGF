@@ -104,7 +104,7 @@ starts at level one. Death and retry also start with a fresh tractor.
 | Sonic 1 | 19 | 19 |
 | Sonic 2 | 20 | 20 |
 | Sonic 3 & Knuckles, locked on | 27 | 27 |
-| Sonic CD, USA | 21 | 70 |
+| Sonic CD (Japan, Europe or USA) | 21 | 70 |
 | All four | 87 | 136 |
 
 A tour starts where you choose and wraps once. World tour takes each CD

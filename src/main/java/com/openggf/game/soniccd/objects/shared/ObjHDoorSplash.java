@@ -41,7 +41,7 @@ public final class ObjHDoorSplash extends CdObject implements ObjectVisualFacing
             priority = 1;
             tileWord = provider.objectTileId(0xD, subtype2());
             animator = new CdAnimator(provider.image(),
-                    SharedObjectCatalogue.offset(cdLevel().payload(), "hDoorSplashAnims"), getSpawn().subtype());
+                    SharedObjectCatalogue.offset(artProvider().image(), "hDoorSplashAnims"), getSpawn().subtype());
             services().playSfx(getSpawn().subtype() < 2 ? 0xA2 : 0xA1);   // HDoorSplashObject_0_Routine0 (objects/r1/h_door.asm:154-160)
             initialised = true;
         } else if (routine == 4) {

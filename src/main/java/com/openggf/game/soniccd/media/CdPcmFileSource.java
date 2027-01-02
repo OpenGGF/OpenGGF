@@ -13,7 +13,7 @@ import java.util.Objects;
 /** One finite original PCM file validator. Descriptors are private-package source facts,
  * never a media source or invocation. Runtime bytes enter only through CdProgramAssets.
  * Whole files and headers/templates independently measured through existing RawIso reader
- * on original USA media, 20261109; see private task report. No driver execution. */
+ * on original USA media and identical on the Japanese and European discs. No driver execution. */
 final class CdPcmFileSource {
     record Descriptor(CdNativeFile file, String path, int bytes, String sha256, String label,
                       long entry, long secondEntry, String templateSha256) { }
@@ -33,19 +33,19 @@ final class CdPcmFileSource {
         var entry=programs.entry(descriptor.file());
         if(descriptor.file().kind()!=CdNativeFile.Kind.PCM_DRIVER
                 || !descriptor.path().equals(entry.path()) || entry.size()!=descriptor.bytes())
-            throw new IOException("Original USA "+descriptor.file()+" file path/extent differs");
+            throw new IOException("Retail "+descriptor.file()+" file path/extent differs");
         return validate(descriptor,programs.read(descriptor.file(),0,descriptor.bytes()));
     }
     /** Internal validation returns inert immutable bytes, never constructs a source owner. */
     static CdAssetBytes validate(Descriptor descriptor, byte[] raw) throws IOException {
         requireDescriptor(descriptor);Objects.requireNonNull(raw);
         if(raw.length!=descriptor.bytes() || !descriptor.sha256().equals(sha(raw)))
-            throw new IOException("Original USA "+descriptor.file()+" content differs");
+            throw new IOException("Retail "+descriptor.file()+" content differs");
         var data=CdAssetBytes.copyOf(raw);
         if(!Arrays.equals(descriptor.label().getBytes(StandardCharsets.US_ASCII),data.slice(0,16).copy())
                 || data.unsignedLong(0x10)!=descriptor.entry() || data.unsignedLong(0x14)!=descriptor.secondEntry()
                 || !descriptor.templateSha256().equals(sha(data.slice(0x18,0x900).copy())))
-            throw new IOException("Original USA "+descriptor.file()+" header/template differs");
+            throw new IOException("Retail "+descriptor.file()+" header/template differs");
         return data;
     }
     private static void requireDescriptor(Descriptor descriptor) {

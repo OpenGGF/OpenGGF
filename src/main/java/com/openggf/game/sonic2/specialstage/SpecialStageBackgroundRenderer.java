@@ -66,6 +66,8 @@ public class SpecialStageBackgroundRenderer {
     private final int[] shaderViewport = new int[4];
     private final GraphicsManager graphicsManager;
     private SpecialStageViewport viewport = SpecialStageViewport.nativeViewport();
+    private boolean wide;
+    private final int[] wideScrollData = new int[SCREEN_HEIGHT];
     private TilePassState activeTilePassState;
     private AutoCloseable activeTileProjection;
     private boolean quadRendererOwned;
@@ -77,6 +79,11 @@ public class SpecialStageBackgroundRenderer {
 
     public void setSpecialStageViewport(SpecialStageViewport viewport) {
         this.viewport = Objects.requireNonNull(viewport, "viewport");
+    }
+
+    /** Fill the whole screen instead of the console's 256 columns. The sky repeats every 256 pixels, as in the ROM's plane. */
+    void setWide(boolean wide) {
+        this.wide = wide;
     }
 
     /**
@@ -312,10 +319,12 @@ public class SpecialStageBackgroundRenderer {
         if (!initialized) return;
         requireCreatingContext();
         ShaderPassState prior = ShaderPassState.capture();
-        Throwable failure = null;
         try {
 
-        hScrollBuffer.upload(hScrollData);
+        if (wide) {
+            for (int i = 0; i < SCREEN_HEIGHT; i++) wideScrollData[i] = hScrollData[i] + viewport.innerH32OriginX();
+        }
+        hScrollBuffer.upload(wide ? wideScrollData : hScrollData);
 
         hScrollBuffer.bind(1);
 
@@ -330,7 +339,7 @@ public class SpecialStageBackgroundRenderer {
         float scaleY = shaderViewport[3] / (float) viewport.logicalHeight();
 
         shader.setScreenDimensions(SCREEN_WIDTH * scaleX, SCREEN_HEIGHT * scaleY);
-        shader.setActiveDisplayWidth((float) H32_WIDTH);
+        shader.setActiveDisplayWidth(wide ? viewport.logicalWidth() : H32_WIDTH);
         shader.setBGTextureDimensions(FBO_WIDTH, FBO_HEIGHT);
         shader.setVScrollBG(vScrollBG);
         shader.setViewportOffset(shaderViewport[0] + viewport.outerOriginX() * scaleX,
@@ -341,13 +350,16 @@ public class SpecialStageBackgroundRenderer {
 
         drawFullscreenQuad();
         } catch (RuntimeException | Error renderFailure) {
-            failure = renderFailure;
-        } finally {
-            failure = attempt(failure, shader::stop);
-            failure = attempt(failure, () -> hScrollBuffer.unbind(1));
-            failure = prior.restore(failure);
+            endShaderPass(prior, renderFailure);
+            throw renderFailure;
         }
-        throwFailure(failure);
+        throwFailure(endShaderPass(prior, null));
+    }
+
+    private Throwable endShaderPass(ShaderPassState prior, Throwable failure) {
+        failure = attempt(failure, shader::stop);
+        failure = attempt(failure, () -> hScrollBuffer.unbind(1));
+        return prior.restore(failure);
     }
 
     private record ShaderPassState(int[] viewport, int[] scissor, float[] clearColor,

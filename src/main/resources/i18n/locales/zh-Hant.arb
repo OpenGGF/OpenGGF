@@ -17893,6 +17893,46 @@
       "reviewed": false
     }
   },
+  "settings.value.ORIGINAL": "原版",
+  "@settings.value.ORIGINAL": {
+    "x-openggf": {
+      "sourceHash": "dab275b8f7e96ff7421c776d1d30a61e043a76b2cd3ac28899de298aa4090034",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.3D_LOW": "3D (L)",
+  "@settings.value.3D_LOW": {
+    "x-openggf": {
+      "sourceHash": "8cd22e264c16eb6991d46efe4475be824e6fca8ae2f05084f89ac0ea9083a884",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.3D_MEDIUM": "3D (M)",
+  "@settings.value.3D_MEDIUM": {
+    "x-openggf": {
+      "sourceHash": "4d1beeae5557c6f5ef81086c5d8e984de008ea675a2a0eef094ada271be6f3c4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.3D_HIGH": "3D (H)",
+  "@settings.value.3D_HIGH": {
+    "x-openggf": {
+      "sourceHash": "0be3f54679494f3c3fd83cb158e79568e8ea51902b55f3f7b696f783df0e65b7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.MODERN": "現代",
+  "@settings.value.MODERN": {
+    "x-openggf": {
+      "sourceHash": "2280dd4c7f32f6c0e17cd1356b2132f96a70f9fd98e639cc32cdd1b345d7b1da",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "settings.value.CENTER_SCALED": "原生中心死區",
   "@settings.value.CENTER_SCALED": {
     "x-openggf": {
@@ -24265,7 +24305,7 @@
   "@menu.setup.games.wrong_release": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
-      "sourceHash": "97780253c899667d8c4ebf0876eba0d5c312f6c52ce06b51c4c4b6328b48e641",
+      "sourceHash": "24db52cc7892e6a9e1107eb393a148c6150417e1bb0feb91409236edc6cdadc1",
       "reviewed": false
     }
   },
@@ -24277,11 +24317,11 @@
       "reviewed": false
     }
   },
-  "menu.setup.games.cd_hint": "音速小子CD需要美版光碟：含全部35個音軌檔的 .cue，或由它們製作的 .chd。",
+  "menu.setup.games.cd_hint": "支援日版、歐版和美版音速小子CD。請選擇含全部35個音軌的 .cue 檔或無損 .chd 檔。",
   "@menu.setup.games.cd_hint": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
-      "sourceHash": "07f0e25809279f346f0c3cd2e2eae25052f8050acccd274d18be9fd9f25de906",
+      "sourceHash": "c944e71c79dd0b2bdcbbfbb7ab95d9a20218e9964ff1bb9d52cf047ed1394146",
       "reviewed": false
     }
   },
@@ -27861,6 +27901,70 @@
       "reviewed": false
     }
   },
+  "settings.key.s2_special_stage_display.label": "S2 特殊關卡畫面",
+  "@settings.key.s2_special_stage_display.label": {
+    "x-openggf": {
+      "sourceHash": "d842b8e417de365e39b9a7bc7f39e7dbb25401097cd9e04e9ab355fd33c02bb3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s2_special_stage_display.help": "「原版」使用遊戲原有的畫面。3D 讓賽道流暢移動：L 與原版一樣粗糙，M 更細緻，H 最清晰。「現代」是全新的畫面。",
+  "@settings.key.s2_special_stage_display.help": {
+    "x-openggf": {
+      "sourceHash": "c3b2c1e426389b38c850751d7cc01ae1a686d39240e39db1dfbecd045b272b7f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s3k_special_stage_display.label": "S3K 特殊關卡畫面",
+  "@settings.key.s3k_special_stage_display.label": {
+    "x-openggf": {
+      "sourceHash": "bcdbe162478500e825aa97d225068bc33d37ef52b5094029ce3c0e31232e24d5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s3k_special_stage_display.help": "「原版」使用遊戲原有的畫面。在 3D 模式下，球體會平滑滾動。L 與原版一樣粗糙，M 更細緻，H 最清晰。「現代」會顯示玻璃球和金環。",
+  "@settings.key.s3k_special_stage_display.help": {
+    "x-openggf": {
+      "sourceHash": "4cc9ed904b4e8b59515617ee9dcfb0a8c5276ef0b2a1d7ea1664e4dad909a876",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.scd_special_stage_display.label": "Sonic CD 特殊關卡畫面",
+  "@settings.key.scd_special_stage_display.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fee7e029007a7dcab14403d180cfaeee6f9c716fa8cedebe9d4fd432c83967d6",
+      "reviewed": false
+    }
+  },
+  "settings.key.scd_special_stage_display.help": "「原版」使用遊戲原有的畫面。在 3D 模式下，地面會平滑旋轉。L 保持原版的像素大小，M 將像素邊長減半，H 使用螢幕的完整解析度。「現代」會顯示立體賽道，配有真實的彈球柱和水面。",
+  "@settings.key.scd_special_stage_display.help": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "998cb501e7e0f2160811e01eaccaa6722c0b3885b685e2c5ad6a3482597e522d",
+      "reviewed": false
+    }
+  },
+  "settings.key.special_stage_display_toggle_key.label": "特殊關卡畫面快捷鍵",
+  "@settings.key.special_stage_display_toggle_key.label": {
+    "x-openggf": {
+      "sourceHash": "6c390d29c6f8c1a1b787b989c6ff78b437d849be8825b8f5c1925287beed4e5f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.special_stage_display_toggle_key.help": "遊玩特殊關卡時切換其畫面。",
+  "@settings.key.special_stage_display_toggle_key.help": {
+    "x-openggf": {
+      "sourceHash": "72e691748edcb1a32e1e02477f7d2838b26aeb35bc036b93aadc4e1dd46e2c7c",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "settings.key.display_interpolation_toggle_key.help": "在遊玩時切換並儲存動態插值。按鍵變更將於重新啟動後生效。",
   "@settings.key.display_interpolation_toggle_key.help": {
     "x-openggf": {
@@ -28181,10 +28285,10 @@
       "reviewed": false
     }
   },
-  "settings.key.sonic_cd_disc.help": "Sonic CD (USA) 光碟的 .cue 清單或無損 .chd 路徑；留空則在 ROM 資料夾中尋找",
+  "settings.key.sonic_cd_disc.help": "Sonic CD 光碟的 .cue 清單或無損 .chd 路徑；留空則在 ROM 資料夾中尋找",
   "@settings.key.sonic_cd_disc.help": {
     "x-openggf": {
-      "sourceHash": "f167aa7c19af86525d12591587cd6f712b9ef04ec6a655c1a1be98c80331ecba",
+      "sourceHash": "b77bf48952b9faff50f32a9071ce14162ac424684e734ec4f64aa2edb612018f",
       "origin": "gemini-4-neon",
       "reviewed": false
     }
@@ -29677,6 +29781,14 @@
       "reviewed": false
     }
   },
+  "menu.display_toast.special_stage": "特殊關卡：{display}",
+  "@menu.display_toast.special_stage": {
+    "x-openggf": {
+      "sourceHash": "cd806b146e85fad8aa9c8c0b737d39c290f10ec222c7790a7c36112c9b0304f7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.display_toast.shader": "著色器：{name}",
   "@menu.display_toast.shader": {
     "x-openggf": {
@@ -29709,27 +29821,27 @@
       "reviewed": false
     }
   },
-  "menu.soniccd.disc.config_not_a_file": "roms.soniccd 指向的 {path} 不是檔案。請將其設為 Sonic CD (USA) 光碟的 .cue 清單或 .chd 檔，或留空以在 ROM 資料夾中自動搜尋。",
+  "menu.soniccd.disc.config_not_a_file": "roms.soniccd 指向的 {path} 不是檔案。請將其設為 Sonic CD 光碟的 .cue 清單或 .chd 檔，或留空以在 ROM 資料夾中自動搜尋。",
   "@menu.soniccd.disc.config_not_a_file": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "e7394090e4b99755f5f39183af4199c69390b6e13f7b0fca7761b489d11bd6a4",
+      "sourceHash": "1f1523e15cedf052400eed4ec558dd11854edc09ec20f7d45729578de0460f3f",
       "reviewed": false
     }
   },
-  "menu.soniccd.disc.rom_folder_missing": "ROM 資料夾 {folder} 不存在。請將 Sonic CD (USA) 光碟映像（含全部 35 個音軌檔的 .cue 清單，或由其製成的無損 .chd）放入 ROM 資料夾（config.yaml 中的 roms.directory）內的子資料夾中。",
+  "menu.soniccd.disc.rom_folder_missing": "ROM 資料夾 {folder} 不存在。請將 Sonic CD 光碟映像（含全部 35 個音軌檔的 .cue 清單，或由其製成的無損 .chd）放入 ROM 資料夾（config.yaml 中的 roms.directory）內的子資料夾中。",
   "@menu.soniccd.disc.rom_folder_missing": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "a58ba3392e101fd70608d6f0ee30d80f74388f74ac5a9f6cbc057e701ddcec4d",
+      "sourceHash": "7b89bb3680ccb61a8841dbec3f675d36a09d7fc44a217c53aa66a9da803df302",
       "reviewed": false
     }
   },
-  "menu.soniccd.disc.not_found": "在 {where} 中找不到 Sonic CD 光碟映像。請將 Sonic CD (USA) 光碟映像（含全部 35 個音軌檔的 .cue 清單，或由其製成的無損 .chd）放入 ROM 資料夾（config.yaml 中的 roms.directory）內的子資料夾中。",
+  "menu.soniccd.disc.not_found": "在 {where} 中找不到 Sonic CD 光碟映像。請將 Sonic CD 光碟映像（含全部 35 個音軌檔的 .cue 清單，或由其製成的無損 .chd）放入 ROM 資料夾（config.yaml 中的 roms.directory）內的子資料夾中。",
   "@menu.soniccd.disc.not_found": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "dd061a59227dd580e481de6bba2c571c33458a5a1baa4967479eb0c9b1b9beff",
+      "sourceHash": "9e1d8f8f1be892d60da744a84da6aa14d8b5448b5ac5947ce752a5350963b153",
       "reviewed": false
     }
   },
@@ -29757,43 +29869,27 @@
       "reviewed": false
     }
   },
-  "menu.soniccd.disc.usa_only": "OpenGGF 僅執行美版（USA）Sonic CD。",
-  "@menu.soniccd.disc.usa_only": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "94dd293675685c5a5dd61013ce59035db6a3a65432ce43022dfa519594e77abb",
-      "reviewed": false
-    }
-  },
-  "menu.soniccd.disc.verify_other_release": "{file} 不是未修改的 Sonic CD (USA) 光碟：其內容與{release, select, JAPAN {日本} EUROPE {歐洲} USA {美} other {未知}}版相符。OpenGGF 僅執行美版（Redump 29188）。",
-  "@menu.soniccd.disc.verify_other_release": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "7b019044e3bb6c075a948dcf840d7cdab4ed71f62323f0cc14529ea25b255177",
-      "reviewed": false
-    }
-  },
-  "menu.soniccd.disc.verify_modified": "{file} 不是未修改的 Sonic CD (USA) 光碟：其音軌與美版不同（音軌損毀、遭替換或經重新編碼）。OpenGGF 僅執行美版（Redump 29188）。",
+  "menu.soniccd.disc.verify_modified": "{file} 與日版、歐版或美版音速小子CD的完整光碟均不相符。請檢查全部35個音軌是否損毀或遭修改。",
   "@menu.soniccd.disc.verify_modified": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "79bdaf55ad2e6046927cbfcabcbcbc80710589faef48722cac25b746b209a7a6",
+      "sourceHash": "0f116350b87104a3cf4a185ac405b9d330fcf83be5fc5bfed3adc926493ebd5a",
       "reviewed": false
     }
   },
-  "menu.soniccd.disc.replay_other_release": "重播媒體不是未修改的 Sonic CD (USA) 光碟：其內容與{release, select, JAPAN {日本} EUROPE {歐洲} USA {美} other {未知}}版相符。OpenGGF 僅執行美版（Redump 29188）。",
+  "menu.soniccd.disc.replay_other_release": "重播媒體不是未修改的 Sonic CD (USA) 光碟：其內容與{release, select, JAPAN {日本} EUROPE {歐洲} USA {美} other {未知}}版相符。此回放需要未經修改的美版音速小子CD光碟（Redump 29188）。",
   "@menu.soniccd.disc.replay_other_release": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "af4cc08a5f642d5611ab16948f3f7733f664bf7220b85d18deab599aea43eefa",
+      "sourceHash": "edcabf9b2645155e2a816184b4071089554c5b016494ca63ed9d315404869a54",
       "reviewed": false
     }
   },
-  "menu.soniccd.disc.replay_modified": "重播媒體不是未修改的 Sonic CD (USA) 光碟：其音軌與美版不同（音軌損毀、遭替換或經重新編碼）。OpenGGF 僅執行美版（Redump 29188）。",
+  "menu.soniccd.disc.replay_modified": "此回放需要未經修改的美版音速小子CD光碟（Redump 29188）。",
   "@menu.soniccd.disc.replay_modified": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "360773b1c6889567dc7f4e379011089ef35595774b4b536880919dde30cf1f1f",
+      "sourceHash": "723cbe0ce0bbb61f7aa35f8344c67add74e117a9a275f008e138e0cdb789af50",
       "reviewed": false
     }
   },
@@ -32573,6 +32669,38 @@
       "reviewed": false
     }
   },
+  "hub.chip.knuckles_intro": "納克魯斯開場",
+  "@hub.chip.knuckles_intro": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "bb1ea71d79c0125077b3c73eee58d091f6cdf2eafc331c70fcf4d15c4f4bb80d",
+      "reviewed": false
+    }
+  },
+  "hub.chip.knuckles_intro_summary": "開場",
+  "@hub.chip.knuckles_intro_summary": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "ef0329f111d5d9f24abafb2425e9d26f9f5d86f870921ad6cadb63fdd1e51638",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_s3k_knuckles_intro.label": "納克魯斯開場",
+  "@settings.key.launch_s3k_knuckles_intro.label": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "7de0e67aac4fba597f89e9e719420d710277d7b2b2d6343f9c12a535e63531b4",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_s3k_knuckles_intro.help": "納克魯斯單人新遊戲從天使島的棕櫚樹旁開始。\n按 Start 跳過開場動畫。",
+  "@settings.key.launch_s3k_knuckles_intro.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "42555d2149dfee42dee0f6b9c5c8e01654290f57974b54ed897bdb1983a1a4e8",
+      "reviewed": false
+    }
+  },
   "launch.ui.options_caps": "選項",
   "@launch.ui.options_caps": {
     "x-openggf": {
@@ -33330,6 +33458,206 @@
     "x-openggf": {
       "sourceHash": "c470708428f26055eca554e53a6b0ae5a1e0bb1d3b63aa9350e385de58f5c158",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "updates.title": "OpenGGF 更新",
+  "@updates.title": {
+    "x-openggf": {
+      "sourceHash": "505e197c46718fa2c6a90ed21061b05f9ab772f1699b03c4620e4fe71a5a34c0",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.whatsNew": "更新內容",
+  "@updates.whatsNew": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f853e5dc0f6322902c9b40e96ee0f838f040d2faac3861bd04f8638df1c43818",
+      "reviewed": false
+    }
+  },
+  "updates.bugsFixed": "錯誤修正",
+  "@updates.bugsFixed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "220ec8969267acc261b032547e424eacafcb28c49f21c137bef5ef7dd03e5cc8",
+      "reviewed": false
+    }
+  },
+  "updates.performanceFixes": "效能改善",
+  "@updates.performanceFixes": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a83aa71b4000f5df33cb4855c150a2749bda576122ac448f0374f4d8d609e628",
+      "reviewed": false
+    }
+  },
+  "updates.newFeatures": "新功能",
+  "@updates.newFeatures": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5437a1b3ff365195c461ba9d7689461b6e8607d4bd4555537d280f892245a953",
+      "reviewed": false
+    }
+  },
+  "updates.start": "啟動 OpenGGF 時",
+  "@updates.start": {
+    "x-openggf": {
+      "sourceHash": "924fa47b9cf8208b56f54a8d75a793b4d90d3dcd3fb6f79e911509bab136c1fb",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.ask": "檢查更新，下載前詢問",
+  "@updates.ask": {
+    "x-openggf": {
+      "sourceHash": "6a0a379385784b31a14677bd12b12dbc40edd4467abb77768f5c0573c0e8fa2f",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.auto": "自動下載，結束時安裝",
+  "@updates.auto": {
+    "x-openggf": {
+      "sourceHash": "ceeb9f3ed6d31f5c7451196c71dc41217d27166751c4408bc6920007bc228401",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.manual": "僅手動檢查",
+  "@updates.manual": {
+    "x-openggf": {
+      "sourceHash": "4604d5fae2c70dd519ed78d5e8b2ee90941f0a4ccd71116a34c8e077deca04c4",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.check": "立即檢查",
+  "@updates.check": {
+    "x-openggf": {
+      "sourceHash": "505a859a2dc857afe1454ba27640fc82a772a3c3b20106bff5570d56b7fe3819",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.download": "下載（{size} MB）",
+  "@updates.download": {
+    "x-openggf": {
+      "sourceHash": "4909215d8e31c95e55cd3658e1a5e987d865423901c8dac56c1e3ce123d5c9f3",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.quit": "結束並安裝",
+  "@updates.quit": {
+    "x-openggf": {
+      "sourceHash": "5db987ca5d68842a8ad395b3619fd4386df90e8eb67a22bc838c1e6c90e2f948",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.cancel": "取消更新",
+  "@updates.cancel": {
+    "x-openggf": {
+      "sourceHash": "56ac09c60b637b2b5353f18bf4d0b24d1c8645432f3855fb3d2e7adc487ced2f",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.manualInfo": "到 GitHub 檢查是否有新版本。",
+  "@updates.manualInfo": {
+    "x-openggf": {
+      "sourceHash": "08adc0e051246d1f6451afcdf2df31a1cf33cbdef9c499f40e704b9f34e77c56",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.checking": "正在 GitHub 上檢查更新…",
+  "@updates.checking": {
+    "x-openggf": {
+      "sourceHash": "dabf3d04e89a890721a50d72c9ee63433287cd08adf23d179b221b22c8f859d2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.current": "已是最新版本。",
+  "@updates.current": {
+    "x-openggf": {
+      "sourceHash": "9af44a79e82e6e47c2b0acef7a75c71d7c19800ce3518a8f7ea124908cd52207",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.offer": "要下載更新嗎？結束時會自動安裝。",
+  "@updates.offer": {
+    "x-openggf": {
+      "sourceHash": "d52f9bb6df1ce9ea834f462b0e10be19618672b8c844d67a6f446cb9a08b10a4",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.line": "要下載並在結束時安裝嗎？部分模組可能也需要更新。",
+  "@updates.line": {
+    "x-openggf": {
+      "sourceHash": "d96f72f0c93a7fe23c33316ce7686972174797f8d8054948f8669bbf4f95bf86",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.progress": "正在下載… {percent}%",
+  "@updates.progress": {
+    "x-openggf": {
+      "sourceHash": "f8b201154e4872a99300a310b34a841c56ccc02157ec255287b8fbc67342ac7e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.verifying": "正在驗證下載的檔案…",
+  "@updates.verifying": {
+    "x-openggf": {
+      "sourceHash": "26b999bc46a0bb80c8ed05f00d6b6bf7c9b99a1936a021de95b5a6bf2c6bcfe1",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.ready": "更新已就緒，結束時會自動安裝。",
+  "@updates.ready": {
+    "x-openggf": {
+      "sourceHash": "4aea443c54ac9fae3478d00553ae4d19009a4240dacc5887f3d51bb124e7f048",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.offline": "無法連線到 GitHub，請稍後再試。",
+  "@updates.offline": {
+    "x-openggf": {
+      "sourceHash": "63729f0b4bf67f6e3921925737d4a4e7c20a6ed9c80fe65df7d6d32de51651fc",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.invalid": "無法驗證檔案。請從 openggf.com 重新下載。",
+  "@updates.invalid": {
+    "x-openggf": {
+      "sourceHash": "4535e8dd61f1e665f528b9529ce532930e8d3446a77d81d8c83a80e31b04eb2b",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.failed": "更新失敗。請關閉其他執行中的 OpenGGF，並檢查可用空間。",
+  "@updates.failed": {
+    "x-openggf": {
+      "sourceHash": "2332c911e1106cdf982210ec33e08aff95500607eb1408cc1c67b94e5874a9e0",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.blocked": "更新需要資料夾的寫入權限。",
+  "@updates.blocked": {
+    "x-openggf": {
+      "sourceHash": "bb3703e48c94af1d2fb8bd41c17e952adfbb0a347f9bd4beafadb899fd1a3b6c",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   },
@@ -47004,6 +47332,102 @@
     "x-openggf": {
       "origin": "claude-opus-5-6",
       "sourceHash": "ce86466010ea3cb9e3bdd0294ce31ba3db537b24b826ea2d5c118ddd3b5645d5",
+      "reviewed": false
+    }
+  },
+  "settings.key.audio_sonic_cd_soundtrack.label": "Sonic CD 配樂",
+  "@settings.key.audio_sonic_cd_soundtrack.label": {
+    "x-openggf": {
+      "sourceHash": "9b8f022b731a77ac97426af29239d6183ea38cb703487f0b89dd9d50a3d7ef94",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.audio_sonic_cd_soundtrack.help": "選擇播放音樂的光碟。若找不到該光碟，則播放遊戲光碟中的音樂。",
+  "@settings.key.audio_sonic_cd_soundtrack.help": {
+    "x-openggf": {
+      "sourceHash": "1f14f6739ae3536cafd8d3599ead48b5af245ca0cb8c49e6ec6b09f038925fa2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.GAME": "遊戲光碟",
+  "@settings.value.GAME": {
+    "x-openggf": {
+      "sourceHash": "02ca83454e1fe8b43baaf2cb912fcf2884b40cd4399dbe59017afc89b466aa07",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.USA": "美國",
+  "@settings.value.USA": {
+    "x-openggf": {
+      "sourceHash": "0f1e33ef38e6874f6b7d60f191a50875b9477fb32bc01518cbf13ebc4330fdad",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_usa.label": "Sonic CD (美國)",
+  "@settings.key.hub_sonic_cd_usa.label": {
+    "x-openggf": {
+      "sourceHash": "69154ec46c9aa8e65d608e2c77e1b4055a23cd41eb4fd3c49466f641e5987dc9",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_usa.help": "設定時找到的 Sonic CD 光碟（美國）",
+  "@settings.key.hub_sonic_cd_usa.help": {
+    "x-openggf": {
+      "sourceHash": "96d389a5f279d048655a83fe4b1b39278805fcc309acf9b00918f2154e9ea041",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.JAPAN": "日本",
+  "@settings.value.JAPAN": {
+    "x-openggf": {
+      "sourceHash": "cd6a69a80ebdabdb6d5d88fce880f56bf9d54a0307e4a4cf48bebaca8d80516b",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_japan.label": "Sonic CD (日本)",
+  "@settings.key.hub_sonic_cd_japan.label": {
+    "x-openggf": {
+      "sourceHash": "458a85cb89c71e77f4bf63558aa184cd0bd2ae387281b3a91d55914a7d3f79f5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_japan.help": "設定時找到的 Sonic CD 光碟（日本）",
+  "@settings.key.hub_sonic_cd_japan.help": {
+    "x-openggf": {
+      "sourceHash": "683cb6f478f739d2d608d6ba9c8bbb0ee2973d438b23aaef7b11ca1b302229d0",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.EUROPE": "歐洲",
+  "@settings.value.EUROPE": {
+    "x-openggf": {
+      "sourceHash": "44fff135c90a436491ea80730ef33b395683d4369c71cf750b64fd5c089fd7e5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_europe.label": "Sonic CD (歐洲)",
+  "@settings.key.hub_sonic_cd_europe.label": {
+    "x-openggf": {
+      "sourceHash": "a948929bc5cb60237c4a8d8062c09a8b8e96ff09035e1791c014f868db87ef0e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_europe.help": "設定時找到的 Sonic CD 光碟（歐洲）",
+  "@settings.key.hub_sonic_cd_europe.help": {
+    "x-openggf": {
+      "sourceHash": "1a6a414fd016c29800bf9d78427added2e20a05ae70d85f96872695f811b238f",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   }

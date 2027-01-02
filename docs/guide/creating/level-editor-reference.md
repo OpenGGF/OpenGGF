@@ -515,8 +515,8 @@ doesn't give you permission to pass that data on.
 ### Sonic CD native projects
 
 Sonic CD projects always start from one of the game's own stages: choose **Sonic CD**, a
-zone, then an act and time period. You need the verified USA disc, also to reopen or play
-the project.
+zone, then an act and time period. Use a verified Japanese, European or USA disc.
+Keep the same disc available to reopen or play the project.
 
 - The project keeps a reference to the stage, its size and your edits. A playtest loads the
   stage from the disc and then applies your terrain, tile, object and ring edits.

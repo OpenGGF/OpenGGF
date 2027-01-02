@@ -8,11 +8,9 @@ import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.DonorCapabilities;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.internal.HostedGameDonor;
-import com.openggf.game.internal.MediaCheckProgress;
 import com.openggf.game.soniccd.audio.CdFmSmpsLoader;
 import com.openggf.game.soniccd.audio.CdFmSoundAssets;
 import com.openggf.game.soniccd.audio.SonicCdAudioProfile;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageLoader;
 import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.soniccd.player.CdAnimationIds;
@@ -38,10 +36,10 @@ final class CdGameDonor implements HostedGameDonor.Source {
     }
 
     static com.openggf.game.internal.DonorLifeArt.Portrait portrait(SonicConfigurationService config) throws IOException {
-        try (var disc = new CdHostedMedia().openForPlayer(config, MediaCheckProgress.NONE)) {
+        try (var disc = new CdHostedMedia().openPlayerAssets(config)) {
             var image = new CdStageLoader(disc).readStage(ART_SOURCE);
-            var palette = CdPlayerArt.normalPalette(image, CdStageCatalogue.entry(ART_SOURCE));
-            int icons = com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(ART_SOURCE).lifeIconArt();
+            var palette = CdPlayerArt.normalPalette(image, image.entry());
+            int icons = com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(image).lifeIconArt();
             int zone = com.openggf.game.soniccd.level.CdLevel.nativeTimeZone(ART_SOURCE.stage().period());
             return new com.openggf.game.internal.DonorLifeArt.Portrait(
                     com.openggf.util.PatternDecompressor.fromBytes(image.slice(icons + zone * 128, 128)), palette);
@@ -50,9 +48,9 @@ final class CdGameDonor implements HostedGameDonor.Source {
 
     @Override
     public HostedGameDonor load(SonicConfigurationService config) throws IOException {
-        try (var disc = new CdHostedMedia().openForPlayer(config, MediaCheckProgress.NONE)) {
+        try (var disc = new CdHostedMedia().openPlayerAssets(config)) {
             var image = new CdStageLoader(disc).readStage(ART_SOURCE);
-            var entry = CdStageCatalogue.entry(ART_SOURCE);
+            var entry = image.entry();
             var art = CdPlayerArt.loadForDonation(image, entry);
             var palette = CdPlayerArt.normalPalette(image, entry);
             var audio = SonicCdAudioProfile.forDonation();

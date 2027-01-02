@@ -147,12 +147,16 @@ ui:
 | `DISPLAY_SHADER_DEFAULT_PHASE` | `display.shaderDefaultPhase` | enum | `"PRESENTATION"` | Fallback render phase for standalone display shaders. Accepted values: `"SCENE"`, `"PRESENTATION"`, `"FINAL"`. |
 | `WIDESCREEN_DEADZONE_MODE` | `display.deadzoneMode` | string | `"PROPORTIONAL"` | Camera horizontal deadzone behaviour on wide screens: `"CENTER_SCALED"` keeps the native 16px deadzone band; `"PROPORTIONAL"` scales the band width with the screen width. **EXPERIMENTAL** — takes effect only when a widescreen preset is active. |
 | `WIDESCREEN_DORMANT_STYLE` | `display.widescreenDormantStyle` | string | `"NORMAL"` | Appearance of dormant objects and rings in the extra width when using `display.widescreenDrawMode: "NATIVE"`. Use `"GREYSCALE"` for opaque desaturation or `"HIDDEN"` to hide them. Takes effect at the next level load. |
-| `DISPLAY_HUD_ANCHOR` | `display.hudAnchor` | string | `"DEFAULT"` | Horizontal position of the score/time/rings/lives HUD on widescreen profiles: `"DEFAULT"` keeps the centered native-frame position; `"LEFT_EDGE"` anchors it to the screen's left edge. Both settings produce the same position at native 4:3. |
+| `DISPLAY_HUD_ANCHOR` | `display.hudAnchor` | string | `"DEFAULT"` | `"DEFAULT"` keeps the HUD in its original position. `"LEFT_EDGE"` moves the score, time, rings and lives to the left edge of a wide screen. In Blue Spheres it puts the sphere and ring counters in opposite corners. In Sonic CD’s special stages it does the same for UFOs and rings, leaving the timer in the middle. This works in both widescreen draw modes. Both settings give the same picture at 4:3. |
 | `DISPLAY_HUD_TIME_HUNDREDTHS` | `display.hudTimeHundredths` | bool | `false` | Show hundredths of a second in the HUD's TIME (`0:00.00`), as Sonic CD does, in each game's own HUD digits (the point is the lower dot of the game's colon). The original three games show whole seconds. Read when a level starts. Mods can also ask for it during a run (`RunHandle.setHudTimeHundredths`). |
 | `DISPLAY_INPUT_VISUALISER` | `display.inputVisualiser` | bool | `false` | Highlight player one’s held Mega Drive buttons on a small controller during play and replays. Takes effect on save. |
 | `DISPLAY_SPRITE_SCANLINE_LIMIT` | `display.spriteScanlineLimit` | bool | `false` | Settings → Display → Picture: Sprite scanline limit. Enforce the original per-scanline sprite-piece and declared-pixel-width budgets (H40: 20 pieces / 320 pixels; H32: 16 / 256). Turn off to remove both per-line budgets, overflow carry and total sprite-table capacity. Explicit sprite masks still apply. Objects wholly outside the picture take no place in the table, as in the original games, and partners beyond the original roster take none either. Normal play defaults to off. TraceCaptureTool temporarily enables native budgets for ROM image comparisons and restores the caller preference on completion or failure. Other visual parity probes must explicitly enable it. Applies when preparing the next sprite table after saving; does not change gameplay or trace comparison state. |
 | `DISPLAY_JAPANESE_GRAPHICS` | `display.japaneseGraphics` | bool | `false` | **Settings → Display → Picture → Japanese graphics** selects the Japanese artwork in Sonic 2 and Sonic 3 & Knuckles on the next launch. The games show Miles where the international graphics say Tails and omit the corresponding trademark symbols. Menu language and PAL/NTSC timing are independent. |
 | `DISPLAY_HUB_SCREENSAVER` | `display.hubScreensaver` | bool | `true` | **Settings → Display → Picture → Hub screensaver** shows the flying OpenGGF letters after one minute without input on the games shelf. The first key, controller input, mouse movement, click, scroll or tap returns you to the same selection. Takes effect on save. |
+| `S2_SPECIAL_STAGE_DISPLAY` | `display.s2SpecialStage` | enum | `"ORIGINAL"` | **Settings → Display → Picture → S2 Special Stage display** chooses how Sonic 2's special stage is drawn. `"ORIGINAL"` uses the game's own pictures and carries the track on to the edges of a wider screen. `"3D_LOW"`, `"3D_MEDIUM"` and `"3D_HIGH"` (shown as 3D (L), 3D (M) and 3D (H)) draw a track that moves smoothly even with `display.interpolation` off. The track uses 112 lines like the original, 224 lines or the full resolution of the window. Characters, rings and counters are the ROM's own in all four. `"MODERN"` adds a lit glass track, solid rings and bombs, characters smoothed from the ROM’s pictures and sharp lettering. See [how the displays adapt to slower devices](docs/guide/playing/configuration.md#how-do-i-switch-special-stage-displays). The stage, replays and rewinds are identical whichever is showing. Takes effect at once, even during a stage. Competition's split-screen special stage always uses the original pictures. |
+| `S3K_SPECIAL_STAGE_DISPLAY` | `display.s3kSpecialStage` | enum | `"ORIGINAL"` | **Settings → Display → Picture → S3K Special Stage display** applies to Sonic 3 & Knuckles, Sonic & Knuckles and the separate Blue Spheres game. `"ORIGINAL"` uses the game's pictures and extends them to the sides of a wide screen. `"3D_LOW"` draws a smoothly rolling ball at 224 lines, `"3D_MEDIUM"` at 448 and `"3D_HIGH"` at the full resolution of the window. `"MODERN"` draws spheres of crystal, steel and rubber, gold rings and cut emeralds on a globe of cut glass. The 3D and Modern displays follow the screen’s refresh rate even with `display.interpolation` off. See [how the displays adapt to slower devices](docs/guide/playing/configuration.md#how-do-i-switch-special-stage-displays). The choice takes effect during play and leaves timing, input, replays and rewinds unchanged. |
+| `SCD_SPECIAL_STAGE_DISPLAY` | `display.scdSpecialStage` | enum | `"ORIGINAL"` | **Settings → Display → Picture → Sonic CD Special Stage display** chooses how the UFO stage is drawn. `"ORIGINAL"` keeps the game's pictures and extends them on wide screens. `"3D_LOW"`, `"3D_MEDIUM"` and `"3D_HIGH"` move the floor, scenery and sprites smoothly at the screen's refresh rate, even with interpolation off. The floor uses 224 lines, 448 lines or the window's full resolution. `"MODERN"` turns all eight stages into solid courses with raised kerbs, reflective pools and working springs, bumpers and trapdoors, and gives each one new scenery. The counters and sprites stay sharp even when the [game lowers the floor resolution](docs/guide/playing/configuration.md#how-do-i-switch-special-stage-displays). Switching during play or pause leaves timing, input, replays and rewinds unchanged. |
+| `SPECIAL_STAGE_DISPLAY_TOGGLE_KEY` | `display.specialStageToggleKey` | key | `H` | Runtime key to change how a special stage is drawn while you play it, or while it is paused. A tap of View on a controller does the same. The choice is saved to `config.yaml` and shown briefly in the bottom-left corner. |
 
 ### Object slots
 
@@ -275,7 +279,7 @@ costs a few header reads at startup.
 | `SONIC_1_ROM` | `roms.sonic1` | string | `"s1.gen"` | Explicit image for Sonic 1. May name any image that contains it, including an S&K + Sonic 1 lock-on dump. Blank, or the default name when that file is absent, means the catalogue scan applies; any other missing file is an error. |
 | `SONIC_2_ROM` | `roms.sonic2` | string | `"s2.gen"` | Explicit image for Sonic 2. May name any image that contains it, including an S&K + Sonic 2 lock-on dump. Blank, or the default name when that file is absent, means the catalogue scan applies; any other missing file is an error. |
 | `SONIC_3K_ROM` | `roms.sonic3k` | string | `"s3k.gen"` | Explicit image for Sonic 3 & Knuckles: a 4 MiB lock-on dump. Blank, or the default name when that file is absent, means the catalogue scan applies (including the Sonic 3 + Sonic & Knuckles composite); any other missing file is an error. |
-| `SONIC_CD_DISC` | `roms.soniccd` | string | `""` | Path of the Sonic CD (USA) disc image, relative to the working directory: its `.cue` sheet with the 35 track files beside it, or a lossless `.chd` made from them with MAME's chdman (CHD v5, codecs `cdzl`, `cdlz`, `cdfl`, `cdzs` or none). Blank means the disc is found by its CHD raw-data digest or its data-track header in `roms.directory` and two sub-folders below. A path that is not the USA disc is refused, not replaced by the search. |
+| `SONIC_CD_DISC` | `roms.soniccd` | string | `""` | Path to a Sonic CD disc from Japan, Europe or the USA, relative to the working directory. Use its `.cue` sheet with the 35 track files beside it, or a lossless `.chd` made from them with MAME's chdman (CHD v5, codecs `cdzl`, `cdlz`, `cdfl`, `cdzs` or none). Blank means the disc is found by its CHD raw-data digest or its data-track header in `roms.directory` and two sub-folders below. Select a file to choose a release. A failed check of that file stops the launch. |
 | `SONIC_3_ROM` | `roms.sonic3` | string | `""` | Path to the Sonic 3 half of a split pair. Blank or unrecognized images leave normal catalogue discovery in effect. |
 | `SONIC_KNUCKLES_ROM` | `roms.sonicKnuckles` | string | `""` | Path to the Sonic & Knuckles half of a split pair. Blank or unrecognized images leave normal catalogue discovery in effect. |
 | `KNUCKLES_IN_SONIC_2_ROM` | `roms.knucklesInSonic2` | string | `""` | Path to the optional Knuckles in Sonic 2 lock-on dump. Blank or unrecognized images leave normal catalogue discovery in effect. |
@@ -318,7 +322,7 @@ playability is tracked by the KiS2 patch design, not by this table.
 
 The hub's **Scan a folder** recognizes cartridge ROMs, split Sonic 3 and
 Sonic & Knuckles, the optional Knuckles in Sonic 2 lock-on dump, and Sonic CD
-(USA) disc images. It records the selected paths and leaves the files in place.
+disc images from Japan, Europe and the USA. It records the selected paths and leaves the files in place.
 A split pair can be in different subfolders. Onboarding saves both component
 paths and clears `roms.sonic3k` so the catalogue can assemble them.
 
@@ -328,12 +332,24 @@ A player's Sonic CD disc is resolved in this order, first match wins:
    `soniccd.disc.path` system property;
 2. `roms.soniccd` (`SONIC_CD_DISC`), the path of the disc's `.cue` sheet or `.chd`;
 3. when that key is blank, the ROM folder (`roms.directory`, default the working
-   directory) and up to two sub-folders below it: the `.cue` sheet or `.chd` whose data track
-   carries the USA release's header (sheets are probed before CHDs).
+   directory) and up to two sub-folders below it: CUE sheets first, then CHDs.
+   A USA disc takes precedence when more than one release is present.
 
-A configured sheet that is not the USA disc is refused with the same message as a
-wrong disc found by the search. The disc is verified against the USA release when
-the game starts. For a direct launch set `roms.default` to `scd` and
+The engine verifies all 35 tracks against the release identified by the
+data header. If a chosen image fails, it reports that file and stops.
+Selecting a European disc runs the game at 50 Hz. Japanese and USA discs
+run at 60 Hz. The player keeps the same save across releases.
+
+`audio.sonicCdSoundtrack` selects the source of the CD audio tracks separately.
+The default `GAME` uses the game disc. Setup remembers one path per release in
+`hub.sonicCdUsa`, `hub.sonicCdJapan` and `hub.sonicCdEurope`, including discs
+imported from separate folders. The picker also checks the ROM folder.
+An unavailable or unverified music disc leaves the game disc in charge of
+the music. The saved preference survives so it works again at the next
+launch with that disc available. The game disc still supplies the movie
+sound, Past music and sound effects.
+
+For a direct launch set `roms.default` to `scd` and
 `startup.masterTitleScreen` to `false`. The hub saves Sonic CD's **Game Setup**
 under `launch.cd`. The game keeps its saves in `<save root>/soniccd/slot0.json`. Tests and tools name the disc, and the
 native recordings the tests compare with, by JVM system properties
@@ -343,7 +359,7 @@ native recordings the tests compare with, by JVM system properties
 | Property | Read by | Meaning |
 |----------|---------|---------|
 | `soniccd.media.root` | Sonic CD tests, `GameplayCaptureTool --game scd`, `TraceCaptureTool` for CD traces, `SonicCdEndingCaptureTool` and the launcher | Directory containing `USA/`. The launcher prefers the first `.cue` with its track files. If no `.cue` is present it looks for a `.chd` there. When set, it wins over `roms.soniccd` and the ROM-folder search. If unset, the launcher and tools check `soniccd.disc.path` before the configured disc and folder. Tests needing a regional layout still require the root. |
-| `soniccd.disc.path` | Sonic CD tests; the same tools and the launcher | The USA disc's `.cue` sheet or `.chd` itself. Used when `soniccd.media.root` is unset; like it, wins over `roms.soniccd` and the ROM-folder search, and a disc that is not the USA one is refused. The queued test wrappers set it from a USA CHD in the worktree, `--rom-dir` or the main checkout, identified by the CHD v5 header's raw-data SHA-1. Tests that need the regional folders or a CUE sheet still need `soniccd.media.root`. |
+| `soniccd.disc.path` | Sonic CD tests; the same tools and the launcher | A Japanese, European or USA retail disc's `.cue` sheet or `.chd`. Used when `soniccd.media.root` is unset. It wins over `roms.soniccd` and the ROM-folder search. Existing trace replays require the USA disc. The queued test wrappers set it from a USA CHD in the worktree, `--rom-dir` or the main checkout, identified by the CHD v5 header's raw-data SHA-1. Tests that need the regional folders or a CUE sheet still need `soniccd.media.root`. |
 | `soniccd.native.root` | Sonic CD tests | Root of the user-local BizHawk recordings (traces, movies, screenshots, RAM probes). Default `<soniccd.media.root>/../native` when a media root is set, else none (the tests skip). Absent files skip the test. |
 | `soniccd.fixtures.root` | `TestSonicCdFixtureFrontier`, `TestObj3Probe` | Fixture set to replay. Default `<native root>/rehost-fixtures` (14-second stage fixtures); `<native root>/rehost-long` holds the full-act routes. |
 | `soniccd.fixture.payloads` | `TestSonicCdFixtureFrontier` | Comma-separated stage programs (`R11A,R31B`); default all 70. |
@@ -498,7 +514,8 @@ marks a player with overrides. Choose **Done** to return to the draft.
 Back from the team page cancels those edits.
 
 **Screen** holds Aspect ratio. **Extras** holds Rewind, Debug tools and Mods.
-Sonic 3 & Knuckles groups these under **Options** alongside **Soundtrack**.
+Sonic 3 & Knuckles groups these under **Options** alongside **Soundtrack**
+and **Knuckles intro**.
 Up/Down moves between rows. Left/Right or `Enter` changes the value.
 `Backspace` (controller north button) resets the focused row.
 
@@ -507,6 +524,17 @@ the original songs from the Sonic 3 half of the same ROM, including the title,
 Data Select, Knuckles' theme, minibosses, extra lives and credits. Sound effects
 stay the same. The hub's optional music follows the saved choice. A
 suspended game keeps its current soundtrack until you start a new game.
+
+**Knuckles intro** is off by default. Turn it on and save, then start
+**Sonic 3 & Knuckles**. On Data Select, choose Knuckles alone on **No Save**
+or an empty slot. Play starts beside the palm on Angel Island. Press
+**Start** on either controller to skip the scene and play from the same
+spot. Head left to collect the rings on the way back to the waterfall.
+
+If Knuckles loses a life before the first star post, he starts by the
+palm again without replaying the scene. Star posts still work as usual.
+Loading a save, using Level Select or setting `debug.startup.s3kSkipIntros`
+keeps the usual start.
 
 Rewind, Debug tools and Aspect ratio follow the all-games Settings value until a
 game overrides them. Those rows show **Use global (Off)**, with the current all-games
@@ -699,6 +727,7 @@ Stock defaults:
 | `LAUNCH_S3K_MAIN_CHARACTER` | `launch.s3k.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
 | `LAUNCH_S3K_SIDEKICK` | `launch.s3k.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S3K_SOUNDTRACK` | `launch.s3k.soundtrack` | enum | `"s3k"` | Use `"s3k"` for Sonic 3 & Knuckles music or `"s3"` for the Sonic 3 versions. Applies on the next manual launch. |
+| `LAUNCH_S3K_KNUCKLES_INTRO` | `launch.s3k.knucklesIntro` | bool | `false` | Start a new solo game as Knuckles with the opening by the palm on Angel Island. Applies on the next manual launch. |
 
 Launch profile values
 
@@ -755,6 +784,7 @@ chosen.
 | `AUDIO_SFX_VOLUME` | `audio.sfxVolume` | int | `100` | Sound-effect volume, 0–100 percent, applied the same way. |
 | `AUDIO_HUB_MUSIC_ENABLED` | `audio.hubMusicEnabled` | bool | `false` | Loop music from the selected game's ROM or disc in the hub. |
 | `AUDIO_HUB_MUSIC_VOLUME` | `audio.hubMusicVolume` | int | `20` | Hub theme volume, 0–100 percent; the theme is filtered and quieter while a child menu is open. |
+| `AUDIO_SONIC_CD_SOUNDTRACK` | `audio.sonicCdSoundtrack` | enum | `"GAME"` | `GAME` follows the [played disc](#sonic-cd-disc-and-native-captures). Select `USA`, `JAPAN` or `EUROPE` to use another supplied disc's music in the hub and on the next Sonic CD launch. |
 | `REGION` | `audio.region` | string | `"NTSC"` | Hardware region: `"NTSC"` (60 Hz) or `"PAL"` (50 Hz). Selects the outer simulation/audio service cadence and affects SMPS tempo timing and DAC sample rates. Under NTSC, each region service advances the sound chips by one NTSC hardware frame (896,040 master clocks), so at a 60 Hz service cadence music sounds about 1.29 per mille higher and faster than on a 59.92 Hz console. Under PAL, each region service advances the chips by 1/50 s, because PAL chip clocks are not modelled. |
 | `DAC_INTERPOLATE` | `audio.dacInterpolate` | bool | `false` | Optional smoothing with no hardware counterpart: `true` writes a linearly interpolated value between DAC (drum) samples when the chip bus is idle. Off by default to preserve the hardware's stepped output; it never changes sample pitch or length. |
 | `AUDIO_FM_CORE` | `audio.fmCore` | string | `"fast"` | Which FM synthesis core renders music and SFX. `"accurate"` is the cycle-exact Nuked-OPN2 port and the audio parity oracle; `"fast"` is the default register-level clean-room core (lower CPU cost, not bit-exact). Existing explicit selections are preserved. Unknown values fall back to `"accurate"`. Changes apply live via a standby warm-up and 20 ms crossfade without restarting the game (either from Settings or via the optional `debug.keys.fmCoreToggle` hotkey); rewind restores whichever core was live at that checkpoint. Physical audio parity captures remain locked to the accurate core. |
@@ -1457,7 +1487,9 @@ Game Setup and saves and closes it, like Tab. In play, hold View alone for
 one second on any pad to return to the shelf, even during fast-forward.
 Pressing another button, pulling a trigger or moving either stick past halfway
 on the same pad cancels the hold until View is released. Release View
-before pressing it to open Game Setup. These shortcuts are fixed.
+before pressing it to open Game Setup. In a special stage, a tap of View
+changes how it is drawn, like `SPECIAL_STAGE_DISPLAY_TOGGLE_KEY`. These
+shortcuts are fixed.
 
 | `PAUSE_KEY` | `input.pause` | `257` | Enter | Pause / unpause the game (`userPaused`): shows the top-right `PAUSE` plate and halts audio. Live Player 1 Start can also toggle this pause. In campaign levels with the cartridge slow-motion cheat unlocked, both bindings enter the cartridge pause loop, where A exits to title, held B plays every other frame, C advances one frame, and Start resumes. |
 | `FRAME_STEP_KEY` | `debug.keys.frameStep` | `81` | Q | Advance one frame while paused. The gamepad right bumper (RB/R1) on the primary connected pad also steps a frame, unconditionally (not remappable). |
@@ -1558,6 +1590,24 @@ takes ROM paths with `--s1`, `--s2` and `--s3k`. Optional `--program` and
 has its own pause, restart and sound-focus commands. Each worker runs at
 320×224, NTSC60 with REALISTIC loading, the usual intros, a fixed roster and
 no donor. It keeps these settings in memory and leaves your bindings alone.
+
+## Desktop updates
+
+Change **Extras → OpenGGF updates → When OpenGGF starts** in a desktop
+release. The choice belongs to that copy of OpenGGF. The game writes
+`.openggf-updates/mode` beside the executable, the macOS app or the universal
+JAR. Copying `config.yaml` to another computer leaves this choice behind.
+
+| Mode | On launch |
+| --- | --- |
+| `ASK` (default) | Check GitHub and ask before downloading. |
+| `AUTOMATIC` | Also download updates for the same release line. Ask before changing lines, e.g. from 0.9 to 0.10. |
+| `MANUAL` | Contact GitHub for updates only when you choose **Check now**. |
+
+The check requests the public release list. It sends no ROM list, settings or
+save data. The game applies a verified, ready update on normal exit. See
+[updating and recovery](docs/guide/playing/getting-started.md#update-openggf).
+Development builds and Android skip the desktop updater.
 
 ## Install location and bundled mods
 

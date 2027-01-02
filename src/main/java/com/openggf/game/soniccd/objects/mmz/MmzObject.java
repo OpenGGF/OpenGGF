@@ -20,7 +20,7 @@ abstract class MmzObject extends CdObject {
     protected CdAnimator mmzAnimator(String column, int anim) {
         var provider = artProvider();
         if (provider == null) return null;
-        int table = MmzObjectCatalogue.offset(provider.payload(), column);
+        int table = MmzObjectCatalogue.offset(provider.image(), column);
         return table < 0 ? null : new CdAnimator(provider.image(), table, anim);
     }
 

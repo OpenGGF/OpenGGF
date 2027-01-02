@@ -33,7 +33,7 @@ public final class TtzBossArt {
     /** Registers the sheets on R43C/R43D ({@link TtzBossObjects#registerArt}). */
     static void register(CdObjectArtProvider art) throws IOException {
         CdStagePayload payload = art.payload();
-        if (TtzBossCatalogue.offset(payload, "eggmanMappings") < 0) return;   // not a Tidal Tempest boss stage
+        if (TtzBossCatalogue.offset(art.image(), "eggmanMappings") < 0) return;   // not a Tidal Tempest boss stage
         CdStageVram chase = CdBossArt.vramAfter(art, CdBossArt.TITLE_CARD_PLC);
         CdStageVram boss = CdBossArt.vramAfter(art, CdBossArt.TITLE_CARD_PLC, BOSS_PLC);
         sheet(art, chase, DOOR, "bossDoorMappings", DOOR_TILE);
@@ -51,7 +51,7 @@ public final class TtzBossArt {
     }
 
     private static void sheet(CdObjectArtProvider art, CdStageVram vram, String kind, String column, int tile) {
-        CdBossArt.register(art, key(kind), TtzBossCatalogue.offset(art.payload(), column), tile, vram);
+        CdBossArt.register(art, key(kind), TtzBossCatalogue.offset(art.image(), column), tile, vram);
     }
 
     static String key(String kind) {

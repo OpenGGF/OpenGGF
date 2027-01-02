@@ -31,7 +31,6 @@ import com.openggf.audio.smps.SmpsSequencerConfig;
 import com.openggf.audio.smps.SmpsCoordFlagHandlerOwner;
 import com.openggf.audio.smps.SmpsCoordFlagRuntimeState;
 import com.openggf.audio.smps.SmpsSequencer;
-import com.openggf.audio.session.SmpsHardwareFrameBudget;
 import com.openggf.audio.synth.ChipWriteObserver;
 import com.openggf.audio.synth.FmCoreSelection;
 import com.openggf.audio.synth.NativeCompatiblePcmOutput;
@@ -3805,7 +3804,7 @@ public class AudioManager implements MusicRestoreSink {
                     SmpsLoader loader, GameAudioProfile profile, AudioRules rules, int musicId) {
                 var dac = SourcePublication.loadDac(loader);
                 var policy = profile.smpsPhysicalPolicy();
-                var settings = output.settings(tuning);
+                var settings = output.settings(tuning, policy);
                 var configuration = new SmpsDriverSessionConfiguration(
                         profile.smpsStatefulCommandPolicy(), tuning.region(), owner);
                 // Attach diagnostics only when the live presentation takes ownership.
@@ -4021,9 +4020,9 @@ public class AudioManager implements MusicRestoreSink {
          * physical settings without reading live configuration on a worker. */
         private record DriverOutput(int rate, int frameRate, boolean pal, FmCoreSelection fmCore,
                                     NativeCompatiblePcmOutput.Config capture) {
-            SmpsPhysicalDevice.Settings settings(AudioPresentationTuning tuning) {
+            SmpsPhysicalDevice.Settings settings(AudioPresentationTuning tuning, SmpsPhysicalPolicy policy) {
                 return new SmpsPhysicalDevice.Settings(
-                        SmpsHardwareFrameBudget.exactSynthesisRate(rate, frameRate, pal),
+                        policy.synthesisRate(rate, frameRate, pal),
                         tuning.dacInterpolate(), fmCore, capture);
             }
         }
@@ -4071,7 +4070,7 @@ public class AudioManager implements MusicRestoreSink {
                             base.profile().smpsPhysicalPolicy(),
                             "smpsPhysicalPolicy")
                     : LegacyCompatibilitySmpsPhysicalPolicy.INSTANCE;
-            var physicalSettings = driverOutput(sampleRate, frameRate).settings(tuning);
+            var physicalSettings = driverOutput(sampleRate, frameRate).settings(tuning, physicalPolicy);
             if (nativeCompatiblePcmCapture != null) nativeCompatiblePcmSessions++;
             var sessionConfiguration =
                     new SmpsDriverSessionConfiguration(

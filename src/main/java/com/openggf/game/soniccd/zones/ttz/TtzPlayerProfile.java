@@ -31,11 +31,11 @@ public final class TtzPlayerProfile implements CdZonePlayerProfile {
     private final List<CdWaterCurrent> currents;
 
     public TtzPlayerProfile(CdStagePayload payload, CdStageImage image) {
-        this.chunks = CdSpecialChunks.forStage(payload, image, -1, CdSpecialChunks.SpecialLoopRule.AIRBORNE_LOWER_PATH);
+        this.chunks = CdSpecialChunks.forStage(image, -1, CdSpecialChunks.SpecialLoopRule.AIRBORNE_LOWER_PATH);
         int act = payload.stage().actNumber();
         this.act2 = act == 2;
         // cmpi.b #2,d0; bcc.w CheckWaterCurrentsDone: acts 1 and 2 only.
-        this.currents = act <= 2 ? CdWaterCurrent.forStage(payload, image) : List.of();
+        this.currents = act <= 2 ? CdWaterCurrent.forStage(image) : List.of();
     }
 
     @Override

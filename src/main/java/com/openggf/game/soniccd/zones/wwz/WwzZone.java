@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.zones.wwz;
 
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.level.CdStageImage;
@@ -17,22 +18,22 @@ import com.openggf.level.scroll.ZoneScrollHandler;
  */
 public final class WwzZone implements CdZoneFragment {
     @Override
-    public ZoneScrollHandler createScrollHandler(CdStagePayload payload) {
+    public ZoneScrollHandler createScrollHandler(CdStagePayload payload, CdReleaseVariant variant) {
         if (payload.stage().zone() == CdZone.WACKY_WORKBENCH) {
             return new WwzScrollHandler(payload);
         }
-        return CdZoneFragment.super.createScrollHandler(payload);
+        return CdZoneFragment.super.createScrollHandler(payload, variant);
     }
 
     @Override
     public AnimatedPaletteManager createPaletteCycle(CdStagePayload payload, Level level, CdStageImage image) {
-        return WwzPaletteCycle.hasCycle(payload) ? new WwzPaletteCycle(payload, level, image,
+        return WwzPaletteCycle.hasCycle(image) ? new WwzPaletteCycle(level, image,
                 () -> (WwzStageState.bossFlags(level) & 0x20) != 0) : null;
     }
 
     @Override
     public AnimatedPatternManager createAnimatedTiles(CdStagePayload payload, Level level, CdStageImage image) {
-        return WwzAnimatedTiles.hasAnimation(payload) ? new WwzAnimatedTiles(payload, level, image,
+        return WwzAnimatedTiles.hasAnimation(image) ? new WwzAnimatedTiles(payload, level, image,
                 () -> WwzStageState.bossFlags(level), value -> WwzStageState.setBossFlags(level, value)) : null;
     }
 

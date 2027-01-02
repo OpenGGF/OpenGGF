@@ -11,6 +11,7 @@ final class Sonic2SpecialStageSnapshot {
     final boolean emeraldCollected;
     final int frameCounter;
     final int renderFrameCounter;
+    final int updateCount;
     final int heldButtons;
     final int pressedButtons;
     final int p2HeldButtons;
@@ -94,6 +95,7 @@ final class Sonic2SpecialStageSnapshot {
             boolean emeraldCollected,
             int frameCounter,
             int renderFrameCounter,
+            int updateCount,
             int heldButtons,
             int pressedButtons,
             int p2HeldButtons,
@@ -175,6 +177,7 @@ final class Sonic2SpecialStageSnapshot {
         this.emeraldCollected = emeraldCollected;
         this.frameCounter = frameCounter;
         this.renderFrameCounter = renderFrameCounter;
+        this.updateCount = updateCount;
         this.heldButtons = heldButtons;
         this.pressedButtons = pressedButtons;
         this.p2HeldButtons = p2HeldButtons;

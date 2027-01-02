@@ -236,7 +236,7 @@ Only build and run projects you trust. Some run a source generator during the bu
 python3 ../../tools/build_project.py .{legacy} --run{run_media}
 ```
 
-For a cartridge, use `--s1`, `--s2` or `--s3k`. For Sonic CD (USA), use `--scd`
+For a cartridge, use `--s1`, `--s2` or `--s3k`. For Sonic CD, use `--scd`
 with a .cue or .chd. Save private paths in `ggfmod.local.json` if needed.
 See `handbook/tools/project-setup.md` in the kit for the format and the Maven
 workflow. Leave personal paths out of version control.

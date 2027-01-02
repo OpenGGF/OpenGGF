@@ -6,7 +6,6 @@ import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.zones.CdPaletteCycle;
 import com.openggf.game.soniccd.zones.CdPaletteCycleGate;
@@ -70,16 +69,16 @@ final class TtzPaletteCycle extends CdPaletteCycle {
         this.presentPalette = payload.stage().period() == CdPeriod.PRESENT;
         // The gameplay session owns the registry and begins its frame (GameplayModeContext).
         this.registry = GameServices.paletteOwnershipRegistry();
-        for (TtzCatalogue.Row row : TtzCatalogue.rows(payload, "cycle-std")) {
+        for (TtzCatalogue.Row row : TtzCatalogue.rows(image, "cycle-std")) {
             standard.add(readScript(image, row.a(), row.b()));
         }
-        for (TtzCatalogue.Row row : TtzCatalogue.rows(payload, "cycle-upper")) {
+        for (TtzCatalogue.Row row : TtzCatalogue.rows(image, "cycle-upper")) {
             upper.add(readScript(image, row.a(), row.b()));
         }
     }
 
-    static boolean hasCycle(CdStagePayload payload) {
-        return !TtzCatalogue.rows(payload, "cycle-std").isEmpty();
+    static boolean hasCycle(CdStageImage image) {
+        return !TtzCatalogue.rows(image, "cycle-std").isEmpty();
     }
 
     /** Timing record (a:89-91): palette colour index, entry count, then count {delay, colour index} pairs. */
@@ -145,7 +144,7 @@ final class TtzPaletteCycle extends CdPaletteCycle {
      * table's first destination, which is the palette buffer.
      */
     private void loadStagePalette() {
-        int table = CdStageCatalogue.entry(payload).paletteTable();
+        int table = image.entry().paletteTable();
         int base = image.u16(table + 4);
         int entry = table + STAGE_PALETTE_ID * 8;
         int source = image.offsetOf(image.u32(entry));

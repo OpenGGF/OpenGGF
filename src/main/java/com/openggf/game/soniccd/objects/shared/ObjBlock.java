@@ -41,12 +41,12 @@ public final class ObjBlock extends CdObject implements ReevaluatingSolidObject,
         var provider = artProvider();
         if (level == null || provider == null) return false;
         var payload = level.payload();
-        priority = SharedObjectCatalogue.offset(payload, "blockPriority");
-        tileWord = SharedObjectCatalogue.offset(payload, "blockTile");
+        priority = SharedObjectCatalogue.constant(payload, "blockPriority");
+        tileWord = SharedObjectCatalogue.constant(payload, "blockTile");
         int subtype = getSpawn().subtype() & 0xFF;
         mapFrame = subtype;
         // add.w d0,d0; lea byte_20EDC2(pc,d0.w),a1; move.b (a1)+,d0; move.b (a1),d1.
-        int sizes = SharedObjectCatalogue.offset(payload, "blockSizes") + subtype * 2;
+        int sizes = SharedObjectCatalogue.offset(artProvider().image(), "blockSizes") + subtype * 2;
         width = provider.image().u8(sizes);        // obj.width (oXRadius) and obj.width_2 (oWidth)
         yRadius = provider.image().u8(sizes + 1);  // obj.height (oYRadius)
         initialised = true;

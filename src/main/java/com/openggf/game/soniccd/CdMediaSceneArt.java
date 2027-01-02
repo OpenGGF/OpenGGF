@@ -30,7 +30,7 @@ final class CdMediaSceneArt implements MediaSceneArt {
                     : new com.openggf.sprites.art.PlayerSpriteArtProvider() {
                         @Override public com.openggf.sprites.art.SpriteArtSet loadPlayerSpriteArt(String code) throws IOException {
                             return "sonic".equals(code) ? CdPlayerArt.load(new com.openggf.game.soniccd.level.CdStageImage(disc.readFile(file)),
-                                    com.openggf.game.soniccd.level.CdStageCatalogue.entry(stage)) : null;
+                                    com.openggf.game.soniccd.level.CdStageCatalogue.entry(stage, disc.variant())) : null;
                         }
                         @Override public com.openggf.level.Palette loadCharacterPalette(String code) {
                             try { return new com.openggf.game.soniccd.level.CdStageLoader(disc).load(stage, 0, false).getPalette(0); }

@@ -1,6 +1,5 @@
 package com.openggf.game.soniccd.objects.boss.ccz;
 
-import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
 import com.openggf.game.soniccd.objects.boss.CdBossArt;
@@ -45,13 +44,13 @@ public final class CczBossArt {
     }
 
     /** True on R33C/R33D. */
-    static boolean stage(CdStagePayload payload) {
-        return CczBossCatalogue.offset(payload, "machineMappings") >= 0;
+    static boolean stage(CdObjectArtProvider art) {
+        return CczBossCatalogue.offset(art.image(), "machineMappings") >= 0;
     }
 
     /** Registers the sheets on R33C/R33D ({@link CczBossObjects#registerArt}). */
     static void register(CdObjectArtProvider art) throws IOException {
-        if (!stage(art.payload())) return;
+        if (!stage(art)) return;
         CdStageVram vram = bossVram(art);
         CdStageVram escape = escapeVram(art);
         sheet(art, vram, ENTRY, "entryBarrierMappings", BOSS_TILE);
@@ -66,7 +65,7 @@ public final class CczBossArt {
     }
 
     private static void sheet(CdObjectArtProvider art, CdStageVram vram, String kind, String column, int tile) {
-        CdBossArt.register(art, key(kind), CczBossCatalogue.offset(art.payload(), column), tile, vram);
+        CdBossArt.register(art, key(kind), CczBossCatalogue.offset(art.image(), column), tile, vram);
     }
 
     static String key(String kind) {

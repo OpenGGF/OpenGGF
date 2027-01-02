@@ -6,11 +6,13 @@ import java.nio.IntBuffer;
 import java.util.Objects;
 import java.util.ServiceLoader;
 
-/** The engine's GL entry points. The host owns the current context and driver. */
+/** The engine's GL entry points. The host owns the current context and driver. A {@link GlAside} has its own. */
 public final class GL {
     private GL() {}
 
     private static volatile GlDriver installed;
+    /** How many threads besides the engine's are drawing. Each of them sees at least itself, as it starts after this has changed. */
+    static int asides;
 
     /** Install before starting the engine. Offscreen hosts may replace it after retiring their context. */
     public static void install(GlDriver driver) {
@@ -18,6 +20,7 @@ public final class GL {
     }
 
     public static GlDriver driver() {
+        if (asides != 0 && Thread.currentThread() instanceof GlAside.Worker worker) return worker.driver;
         GlDriver current = installed;
         return current != null ? current : desktopDefault();
     }
@@ -41,6 +44,10 @@ public final class GL {
 
     public static boolean supportsPixelPackBuffers() {
         return driver().supportsPixelPackBuffers();
+    }
+
+    public static int maxAnisotropy() {
+        return driver().maxAnisotropy();
     }
 
     public static boolean isEmbedded() {
@@ -124,6 +131,7 @@ public final class GL {
     public static final int GL_MAX = 0x8008;
     public static final int GL_MAX_COLOR_ATTACHMENTS = 0x8CDF;
     public static final int GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS = 0x8B4D;
+    public static final int GL_MAX_TEXTURE_MAX_ANISOTROPY = 0x84FF;
     public static final int GL_MAX_TEXTURE_SIZE = 0xD33;
     public static final int GL_MIRRORED_REPEAT = 0x8370;
     public static final int GL_NEAREST = 0x2600;
@@ -199,6 +207,7 @@ public final class GL {
     public static final int GL_TEXTURE_2D = 0xDE1;
     public static final int GL_TEXTURE_BINDING_2D = 0x8069;
     public static final int GL_TEXTURE_MAG_FILTER = 0x2800;
+    public static final int GL_TEXTURE_MAX_ANISOTROPY = 0x84FE;
     public static final int GL_TEXTURE_MIN_FILTER = 0x2801;
     public static final int GL_TEXTURE_WRAP_S = 0x2802;
     public static final int GL_TEXTURE_WRAP_T = 0x2803;
@@ -211,6 +220,7 @@ public final class GL {
     public static final int GL_UNPACK_SKIP_ROWS = 0xCF3;
     public static final int GL_UNSIGNED_BYTE = 0x1401;
     public static final int GL_RENDERER = 0x1F01;
+    public static final int GL_EXTENSIONS = 0x1F03;
     public static final int GL_VERSION = 0x1F02;
     public static final int GL_VERTEX_ARRAY_BINDING = 0x85B5;
     public static final int GL_VERTEX_SHADER = 0x8B31;
@@ -523,6 +533,10 @@ public final class GL {
 
     public static int glGetUniformi(int program, int location) {
         return driver().glGetUniformi(program, location);
+    }
+
+    public static void glInvalidateFramebuffer(int target, int[] attachments) {
+        driver().glInvalidateFramebuffer(target, attachments);
     }
 
     public static boolean glIsEnabled(int cap) {

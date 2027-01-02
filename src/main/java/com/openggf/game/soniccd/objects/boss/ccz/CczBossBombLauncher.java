@@ -98,7 +98,7 @@ final class CczBossBombLauncher extends CczBossPiece {
         step = next;
         CdStageImage image = stageImage();
         CdStagePayload payload = payload();
-        if (image != null && payload != null) mapFrame = CczBossCatalogue.launcherFrame(image, payload, step);
+        if (image != null && payload != null) mapFrame = CczBossCatalogue.launcherFrame(image, step);
     }
 
     @Override protected boolean drawn() { return machine != null; }

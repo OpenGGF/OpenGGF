@@ -35,8 +35,8 @@ final class PpzPlayerProfile implements CdZonePlayerProfile {
     PpzPlayerProfile(CdStagePayload payload, CdStageImage image) {
         act1 = payload.stage().actNumber() == 1;
         rampStage = act1 && payload.stage().period() == CdPeriod.PRESENT;
-        rampChunks = rampStage ? CdPlayerStageTables.ramp3dChunks(payload, image) : new int[0];
-        int[] ids = CdPlayerStageTables.specialChunks(payload, image);
+        rampChunks = rampStage ? CdPlayerStageTables.ramp3dChunks(image) : new int[0];
+        int[] ids = CdPlayerStageTables.specialChunks(image);
         specialChunks = ids == null ? null
                 : CdSpecialChunks.of(ids, SPECIAL_ROLL_MIN_Y, CdSpecialChunks.SpecialLoopRule.AIRBORNE_LOWER_PATH);
     }

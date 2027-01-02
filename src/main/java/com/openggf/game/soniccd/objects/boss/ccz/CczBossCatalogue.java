@@ -1,7 +1,7 @@
 package com.openggf.game.soniccd.objects.boss.ccz;
 
-import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.level.CdStageTables;
 import com.openggf.game.soniccd.objects.art.CdObjectTables;
 
 /**
@@ -11,21 +11,21 @@ import com.openggf.game.soniccd.objects.art.CdObjectTables;
  * The tables are read from the stage file here; no value is transcribed.
  */
 public final class CczBossCatalogue {
-    private static final CdObjectTables TABLES = CdObjectTables.load("bossccz");
+    private static final CdStageTables<CdObjectTables> TABLES = CdObjectTables.regional("bossccz");
 
     private CczBossCatalogue() { }
 
-    public static int offset(CdStagePayload payload, String column) {
-        return payload == null ? -1 : TABLES.offset(payload, column);
+    public static int offset(CdStageImage image, String column) {
+        return image == null ? -1 : TABLES.forRelease(image.variant()).offset(image.payload(), column);
     }
 
     /** One word of the table in {@code column}: entry {@code index} ({@code move.w table(pc,d0.w),d0}). */
-    static int word(CdStageImage image, CdStagePayload payload, String column, int index) {
-        return (short) image.u16(offset(payload, column) + index * 2);
+    static int word(CdStageImage image, String column, int index) {
+        return (short) image.u16(offset(image, column) + index * 2);
     }
 
     /** {@code BombLauncher_FiringFrames} (objects/r3/boss.asm:965-967): the frame for firing step {@code index}. */
-    static int launcherFrame(CdStageImage image, CdStagePayload payload, int index) {
-        return image.u8(offset(payload, "launcherFrames") + index);
+    static int launcherFrame(CdStageImage image, int index) {
+        return image.u8(offset(image, "launcherFrames") + index);
     }
 }

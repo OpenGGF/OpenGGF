@@ -84,7 +84,7 @@ public final class CdSpecialStageUfos {
     }
 
     private final CdSpecialStage stage;
-    private final List<Ufo> ufos = new ArrayList<>(6);
+    private List<Ufo> ufos = List.of();
     private Ufo timeUfo;
 
     CdSpecialStageUfos(CdSpecialStage stage) {
@@ -96,12 +96,14 @@ public final class CdSpecialStageUfos {
         int n = stage.stageId() + 1;
         int count = CdSpecialStageCatalogue.scalar("UFOCount_SS" + n);
         stage.ufoCount = count;
+        var slots = new ArrayList<Ufo>(count);
         for (int i = 1; i <= count; i++) {
             Ufo ufo = new Ufo(false);
             load(ufo, stage.assets().raw("UFOPath_SS" + n + "_" + i));
             loadSprites(ufo);
-            ufos.add(ufo);
+            slots.add(ufo);
         }
+        ufos = List.copyOf(slots);
     }
 
     private void loadSprites(Ufo ufo) {
@@ -176,9 +178,10 @@ public final class CdSpecialStageUfos {
         sprite.change(frame);
     }
 
-    private void place(CdSpecialSprites.Sprite sprite, int x, int y, int z) {
+    private void place(CdSpecialSprites.Sprite sprite, int x, int y, int z, boolean delayed) {
         CdSpecialStageSonic sonic = stage.sonic();
-        CdSpecialSprites.project(sprite, stage.view(), sonic.x >> 16, sonic.y >> 16, x, y, z);
+        int depth = CdSpecialSprites.project(sprite, stage.view(), sonic.x >> 16, sonic.y >> 16, x, y, z);
+        stage.sprites().projected(sprite, depth, delayed);
     }
 
     /**
@@ -203,7 +206,7 @@ public final class CdSpecialStageUfos {
             if ((s.flags & CdSpecialSprites.NO_DRAW) == 0) ufo.sprite.flags &= ~CdSpecialSprites.NO_DRAW;
             int z = stage.sonic().z >> 16;
             drawUfo(s, ufo, true);
-            place(s, x, y, z);
+            place(s, x, y, z, false);
             // ObjUFO_ChkOnScreen (scddisasm/src/Special Stage/Objects/UFO/Main.asm:356-373).
             s.flags &= ~CdSpecialSprites.NO_DRAW;
             if (Integer.compareUnsigned(s.x & 0xFFFF, 384 + 128) >= 0 || (short) s.y < 128 + 128 || (short) s.y >= 320 + 128) {
@@ -221,7 +224,7 @@ public final class CdSpecialStageUfos {
         ufo.pathTime = (ufo.pathTime - 1) & 0xFFFF;
         if (ufo.pathTime == 0) followPath(ufo);
         drawUfo(ufo.sprite, ufo, false);
-        place(ufo.sprite, ufo.x >> 16, ufo.y >> 16, ufo.z >> 16);
+        place(ufo.sprite, ufo.x >> 16, ufo.y >> 16, ufo.z >> 16, ufo.drawDelay != 0);
         if (!touchesSonic(ufo)) return;
         if (ufo.timeUfo) {
             if (stage.timeStopped) return;
@@ -322,7 +325,16 @@ public final class CdSpecialStageUfos {
         return true;
     }
 
-    public List<Ufo> ufos() { return List.copyOf(ufos); }
+    /** The time UFO follows the regular slots in a display's flight list. */
+    int slotOf(CdSpecialSprites.Sprite sprite) {
+        for (int i = 0; i < ufos.size(); i++) {
+            Ufo u = ufos.get(i);
+            if (u.sprite == sprite || u.shadow == sprite) return i;
+        }
+        return ufos.size();
+    }
+
+    public List<Ufo> ufos() { return ufos; }
     public Ufo timeUfo() { return timeUfo; }
 
     State capture() { return new State(

@@ -25,8 +25,25 @@ public interface GlDriver {
     /** True for ES contexts. Used for GLSL headers and default-framebuffer conventions. */
     boolean isEmbedded();
 
+    /**
+     * Largest supported anisotropy for a texture. A value of one leaves ordinary filtering in place.
+     * Both Android and desktop ES expose the extension list as a single string. Desktop core doesn't.
+     */
+    default int maxAnisotropy() {
+        if (!isEmbedded()) return 1;
+        String extensions = glGetString(GL.GL_EXTENSIONS);
+        return extensions != null && (" " + extensions + " ").contains(" GL_EXT_texture_filter_anisotropic ")
+                ? glGetInteger(GL.GL_MAX_TEXTURE_MAX_ANISOTROPY) : 1;
+    }
+
     /** GLSL version for desktop shader source. ES contexts use their own header. */
     default int desktopGlslVersion() { return 410; }
+
+    /**
+     * Another context for another thread, which shares programs, buffers, textures and renderbuffers with the one that
+     * is current here. Null where there can be none.
+     */
+    default GlAside.Context aside() { return null; }
 
     /** The unsupported case preserves the legacy desktop readback fallback. */
     default boolean supportsPixelPackBuffers() { return true; }
@@ -189,6 +206,12 @@ public interface GlDriver {
     float glGetUniformf(int program, int location);
 
     int glGetUniformi(int program, int location);
+
+    /**
+     * Says that nobody needs what these attachments of the bound framebuffer hold. A phone's chip draws in tiles, and then
+     * neither fetches them from memory nor stores them there. It is only a hint, so a host without it does nothing.
+     */
+    default void glInvalidateFramebuffer(int target, int[] attachments) {}
 
     boolean glIsEnabled(int cap);
 

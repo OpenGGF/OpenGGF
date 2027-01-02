@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.projector;
 
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
@@ -36,14 +35,14 @@ public final class ProjectorArt {
         if (!ProjectorObjectCatalogue.indexedIn(payload)) return;
         ProjectorVariant variant = ProjectorVariant.of(payload.stage().zone());
         if (variant == null) return;
-        art.registerSectionSheet(PROJECTOR, ProjectorObjectCatalogue.mappings(payload),
+        art.registerSectionSheet(PROJECTOR, ProjectorObjectCatalogue.mappings(art.image()),
                 variant.tile(payload.stage().actNumber() - 1));
-        registerAnimals(art, variant, CdStageCatalogue.entry(payload).plcLists());
+        registerAnimals(art, variant, art.image().entry().plcLists());
     }
 
     private static void registerAnimals(CdObjectArtProvider art, ProjectorVariant variant, int plcLists) throws IOException {
         CdStagePayload payload = art.payload();
-        int baseTiles = ProjectorObjectCatalogue.animalBaseTiles(payload);
+        int baseTiles = ProjectorObjectCatalogue.animalBaseTiles(art.image());
         if (baseTiles < 0) return;
         CdStageImage stage = art.image();
         CdStageVram vram = art.vram().copy();
@@ -51,9 +50,9 @@ public final class ProjectorArt {
         // ObjAnimal_SetBaseTile (Palmtree Panic/Objects/Animal/Main.asm:209-217).
         int index = (payload.stage().actNumber() - 1) * 4 + CdLevel.nativeTimeZone(payload.stage().period());
         int tile = stage.u16(baseTiles + index * 2);
-        art.register(FLYING_ANIMAL, art.sheet(stage.reader(), ProjectorObjectCatalogue.animalMappings(payload, true), tile, vram));
-        art.register(GROUND_ANIMAL, art.sheet(stage.reader(), ProjectorObjectCatalogue.animalMappings(payload, false), tile, vram));
-        art.zoneArt(Animals.class, () -> new Animals(tile, ProjectorObjectCatalogue.animalAnimations(payload, true),
-                ProjectorObjectCatalogue.animalAnimations(payload, false)));
+        art.register(FLYING_ANIMAL, art.sheet(stage.reader(), ProjectorObjectCatalogue.animalMappings(art.image(), true), tile, vram));
+        art.register(GROUND_ANIMAL, art.sheet(stage.reader(), ProjectorObjectCatalogue.animalMappings(art.image(), false), tile, vram));
+        art.zoneArt(Animals.class, () -> new Animals(tile, ProjectorObjectCatalogue.animalAnimations(art.image(), true),
+                ProjectorObjectCatalogue.animalAnimations(art.image(), false)));
     }
 }

@@ -62,7 +62,7 @@ abstract class TtzBossPart extends CdBossPart {
      */
     final void animateObject(String column) {
         var image = stageImage();
-        int table = TtzBossCatalogue.offset(payload(), column);
+        int table = TtzBossCatalogue.offset(stageImage(), column);
         if (image == null || table < 0) return;
         if (anim != prevAnim) {
             prevAnim = anim;

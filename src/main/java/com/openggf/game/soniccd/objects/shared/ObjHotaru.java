@@ -68,11 +68,11 @@ public final class ObjHotaru extends CdObject implements ObjectVisualFacing.NonD
         if (level == null || provider == null) return false;
         var payload = level.payload();
         routine = 2;
-        int row = SharedObjectCatalogue.offset(payload, "hotaruOffsets") + (getSpawn().subtype() & 0xC);
+        int row = SharedObjectCatalogue.offset(artProvider().image(), "hotaruOffsets") + (getSpawn().subtype() & 0xC);
         offsetX = (short) provider.image().u16(row);
         offsetY = (short) provider.image().u16(row + 2);
         childSubtype = (getSpawn().subtype() & 1) != 0 ? 0xFF : 0;           // btst #0,obj.subtype(a0); sne d0 (:41-43)
-        childTile = SharedObjectCatalogue.offset(payload, act() == 2 ? "hotaruTileAct3" : "hotaruTile");
+        childTile = SharedObjectCatalogue.constant(payload, act() == 2 ? "hotaruTileAct3" : "hotaruTile");
         tileWord = childTile;
         return true;
     }

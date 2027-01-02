@@ -55,13 +55,13 @@ final class CczAnimatedTiles implements AnimatedPatternManager, StageRingAnimati
         this.level = level;
         int[] words = new int[2];
         int[] firstTiles = new int[2];
-        for (CczDiscTables.Row row : CczDiscTables.rows(payload, "dma")) {
+        for (CczDiscTables.Row row : CczDiscTables.rows(image, "dma")) {
             if ((row.b() >>> 14) != 1) throw new IllegalStateException(payload + ": DMA is not a VRAM write");
             words[row.slot()] = row.a();
             firstTiles[row.slot()] = (row.b() & 0x3FFF) / 32;
         }
         int required = 0;
-        for (CczDiscTables.Row row : CczDiscTables.rows(payload, "frame")) {
+        for (CczDiscTables.Row row : CczDiscTables.rows(image, "frame")) {
             int[] sources = {row.a(), row.b()};
             for (int window = 0; window < 2; window++) {
                 int tiles = words[window] * 2 / 32;
@@ -79,8 +79,8 @@ final class CczAnimatedTiles implements AnimatedPatternManager, StageRingAnimati
         // load's (CdFirstMainLoopIteration), through update().
     }
 
-    static boolean hasAnimation(CdStagePayload payload) {
-        return !CczDiscTables.rows(payload, "frame").isEmpty();
+    static boolean hasAnimation(CdStageImage image) {
+        return !CczDiscTables.rows(image, "frame").isEmpty();
     }
 
     @Override

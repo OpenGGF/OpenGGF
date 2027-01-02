@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.objects.common;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.player.CdSonicAnimation;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.graphics.GLCommand;
@@ -65,7 +66,7 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
             yRadius = 0x10;
         } else if ((subtype & 8) != 0) {
             kind = Kind.DIAGONAL;
-            width = 0x18;          // USA build (Spring/Main.asm:210-212)
+            width = 0x18;          // All ordinary stages and the USA demos (Spring/Main.asm:210-215).
             yRadius = 0xC;
         } else {
             kind = vFlip() ? Kind.DOWN : Kind.UP;
@@ -126,6 +127,13 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
 
     private void run(int vIntRunCount, PlayableEntity player) {
         if (kind == Kind.DIAGONAL && (tileWord & ~0x2000) == CdObjectArtProvider.SPRING_TILE) {
+            // ObjSpring_Init (Level/_Objects/Spring/Main.asm:208-217). In the
+            // Japanese and European demos the diagonal spring keeps width $10.
+            var level = cdLevel();
+            if (level != null && level.demo() != null && level.variant() != CdReleaseVariant.USA) {
+                width = 0x10;
+                yRadius = 0x10;
+            }
             CdObjectArtProvider provider = artProvider();
             int tile = provider == null ? -1 : provider.objectTileId(CdObjectArtProvider.TILE_ID_DIAGONAL_SPRING,
                     subtype2());

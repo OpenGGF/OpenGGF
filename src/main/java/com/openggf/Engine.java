@@ -227,6 +227,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private static final long USER_PAUSE_SCREENSHOT_HIDE_NANOS = 1_000_000_000L;
 	private DisplayColorProfileController displayColorProfileController;
 	private com.openggf.graphics.DisplayInterpolationController displayInterpolationController;
+	private com.openggf.graphics.SpecialStageDisplayController specialStageDisplayController;
+	private final SpecialStageMeter specialStageMeter;
 	private DisplayShaderController displayShaderController;
 	private DisplayShaderPickerController displayShaderPickerController;
 	private final DisplayShaderPickerRenderer displayShaderPickerRenderer = new DisplayShaderPickerRenderer();
@@ -432,6 +434,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		this.editorSaveManager = new EditorSaveManager(PlatformRuntime.storage().saves(), this::effectiveObjectKeyExists,
 				finding -> LOGGER.warning(finding.code() + ": " + finding.message()));
 		this.graphicsManager.setPerformanceProfiler(profiler);
+		this.specialStageMeter = new SpecialStageMeter(profiler, System::nanoTime);
 		this.editorOverlayRenderer = new EditorOverlayRenderer(levelEditorController, graphicsManager);
 		this.levelEditorController.setPaletteRefresh(line -> {
 			if (graphicsManager.isGlInitialized() && levelEditorController.currentLevel() != null)
@@ -1249,7 +1252,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void openTouchPause() {
 		if (gameLoop.resolveFadeManager().isActive()) return;
 		if (!gameLoop.isUserPaused()) gameLoop.toggleUserPause();
-		touchPause = new TouchPauseMenu();
+		touchPause = new TouchPauseMenu(() -> {
+			var setting = specialStageDisplay();
+			return setting == null ? null : DisplayHotkeyToasts.format(
+					new com.openggf.graphics.DisplayHotkeyNotice.SpecialStage(configService.getString(setting)));
+		});
 		syncTouchContext();
 	}
 
@@ -1267,6 +1274,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var action = touchPause.update(inputHandler, (int) projectionWidth, preserveVisit);
 		switch (action) {
 			case NONE -> { }
+			case DISPLAY -> {
+				touchPulse();
+				specialStageDisplayController.next(specialStageDisplay());
+			}
 			case SHARE -> {
 				var host = PerformanceReport.host();
 				if (host != null) host.shareReport();
@@ -1521,6 +1532,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		com.openggf.graphics.SpriteSatInternalAccess.allowDefaultStencilReuse(graphicsManager);
 		com.openggf.graphics.GraphicsProjectionAccess.install(graphicsManager, this);
 		displayInterpolationController = new com.openggf.graphics.DisplayInterpolationController(configService);
+		specialStageDisplayController = new com.openggf.graphics.SpecialStageDisplayController(configService);
 		displayColorProfileController = DisplayColorProfileController.fromConfig(
 				configService,
 				graphicsManager,
@@ -3209,7 +3221,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		for (int i = 0; i < titleEntries.size() && PlatformRuntime.capabilities().multiplayer(); i++)
 			if (MULTIPLAYER_MOD_ID.equals(titleEntries.get(i).ownerModId())) multiplayerEntry = extras.size() + i;
 		if (PlatformRuntime.host() instanceof WorkerHost) screen.useFixedLibrary();
-		else screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
+		else {
+			screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
+			if (PlatformRuntime.host() != null) screen.setAppUpdates(PlatformRuntime.host().updates());
+		}
 		return screen;
 	}
 
@@ -3998,10 +4013,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						suspension.requiresScenePicture() || liveStepPicturePending,
 						FrameRateResolver.pacing(configService), output,
 						endpoints.speakerRegulated().getAsBoolean(),
-						configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION), screenshotRequested,
+						configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION) || smoothSpecialStage(), screenshotRequested,
 						FrameRateResolver.automaticPresentation(configService));
 			}
 			public boolean tick(boolean interpolationActive) {
+				// A smooth special stage keeps a history of its own; the level's follows the saved preference.
+				boolean levelMotion = interpolationActive && configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION);
 				var report = PerformanceReport.active();
 				if (report != null) updateReportScene(report, endpoints);
 				long cpu = report == null ? 0 : report.beginUpdate();
@@ -4012,14 +4029,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					graphicsManager.runPendingRenderThreadTasks();
 					long started = System.nanoTime();
 					measuringRegionWork = true;
-					prepareLiveMotion(interpolationActive);
+					prepareLiveMotion(levelMotion);
 					try { liveFrame = advanceWindowFrame(); }
 					finally {
 						measuringRegionWork = false;
 						pendingRegionWorkNanos += System.nanoTime() - started;
 					}
 					graphicsManager.runPendingRenderThreadTasks();
-					observeLiveMotion(interpolationActive);
+					observeLiveMotion(levelMotion);
 				}, Engine.this::discardAbortedLiveFrame, gameLoop::returnToMasterTitle, Engine.this::captureEngineFault);
 				if (report != null) report.updated(cpu);
 				if (diagnostics != null) diagnostics.sample(FrameDiagnostics.Phase.UPDATE, System.nanoTime() - start);
@@ -4030,6 +4047,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				if (gameLoop.protectedInputSession()) return 1;
 				return LiveFrameRuntime.MOBILE_BATCH;
 			}
+			public boolean showsAnyMoment() { return smoothSpecialStage(); }
 			public boolean requiresOwnPicture() {
 				return gameLoop.presentationModeForOuterFrame(liveFrame.displayInputConsumed(), liveFrame.frameStepRequested())
 						!= com.openggf.audio.presentation.PresentationMode.FORWARD;
@@ -4076,12 +4094,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	public static java.util.List<String> livePresentationPanelLines() {
 		if (instance == null || instance.liveFrames == null) return java.util.List.of();
 		var stats = instance.liveFrames.statistics();
-		return java.util.List.of(
+		var lines = instance.specialStagePanelLines();
+		lines.addAll(java.util.List.of(
 				String.format(java.util.Locale.ROOT, "pic %.1f svc %.1f", stats.picturesPerSecond(), stats.servicesPerSecond()),
 				blendPanelLine(stats.blendedPerSecond(), stats.lastAlpha()),
 				"int " + stats.interpolation(),
 				LevelMotionAccess.panelOutcome(instance.levelManager),
-				stats.swapIntervalLine(), stats.vrrLine());
+				stats.swapIntervalLine(), stats.vrrLine()));
+		return lines;
+	}
+
+	private java.util.List<String> specialStagePanelLines() {
+		return getCurrentGameMode() == GameMode.SPECIAL_STAGE ? specialStageMeter.lines(specialStageDisplays()) : new java.util.ArrayList<>();
 	}
 
 	/** No picture has been blended until interpolation runs, so there is no position to show. */
@@ -4093,6 +4117,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	public static String liveSchedulingDiagnostics() {
 		if (instance == null || instance.liveFrames == null) return "Live scheduler: inactive\n";
 		var stats = instance.liveFrames.statistics();
+		var stage = instance.specialStagePanelLines();
 		return "Region services: " + stats.regionHz() + " Hz; display limit: " + stats.pictureCap()
 				+ " FPS\nCadence: " + stats.cadence() + " (interval " + stats.swapInterval() + ", reason "
 				+ stats.reason() + "); measured presents: " + String.format(java.util.Locale.ROOT, "%.3f", stats.measuredPresentHz())
@@ -4105,6 +4130,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						stats.interpolation(), stats.lastAlpha(), stats.picturesPerSecond(), stats.blendedPerSecond(),
 						stats.servicesPerSecond())
 				+ stats.swapIntervalLine() + "\n" + stats.vrrLine() + " (swap-return inference)\n"
+				+ (stage.isEmpty() ? "" : "Special stage: " + String.join(", ", stage) + "\n")
 				+ LevelMotionAccess.diagnostics(instance.levelManager) + "\n";
 	}
 
@@ -4404,8 +4430,27 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				() -> {
 					if (displayColorProfileController != null) displayColorProfileController.update(inputHandler);
 					if (displayInterpolationController != null) displayInterpolationController.update(inputHandler);
+					if (specialStageDisplayController != null) specialStageDisplayController.update(inputHandler, specialStageDisplay());
 				},
 				() -> { if (displayShaderController != null) displayShaderController.update(inputHandler); });
+	}
+
+	/** The special stage on the screen if the player can choose how it is drawn, or null. */
+	private com.openggf.game.internal.SpecialStageDisplays specialStageDisplays() {
+		return getCurrentGameMode() == GameMode.SPECIAL_STAGE && gameLoop.getActiveSpecialStageProvider()
+				instanceof com.openggf.game.internal.SpecialStageDisplays displays ? displays : null;
+	}
+
+	/** The setting that chooses how the special stage on the screen is drawn, or null. */
+	private SonicConfiguration specialStageDisplay() {
+		var displays = specialStageDisplays();
+		return displays == null ? null : displays.displaySetting();
+	}
+
+	/** Whether a special stage has something new to show between two updates. Phones keep to 60 pictures a second. */
+	private boolean smoothSpecialStage() {
+		var displays = isEmbedded() ? null : specialStageDisplays();
+		return displays != null && displays.smooth();
 	}
 
 	/** Decisions sampled before input acknowledgment, retained through live capture. */
@@ -5113,6 +5158,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (notice == null && displayColorProfileController != null) {
 			notice = displayColorProfileController.notice();
 		}
+		if (notice == null && specialStageDisplayController != null) notice = specialStageDisplayController.notice();
 		String text = displayProfileToasts.text(notice);
 		if (text == null) {
 			return;
@@ -5716,6 +5762,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		resetCameraForScreenSpace();
 		SpecialStageProvider ssProvider = gameLoop.getActiveSpecialStageProvider();
 		applySpecialStageViewport(ssProvider);
+		var displays = ssProvider instanceof com.openggf.game.internal.SpecialStageDisplays choice ? choice : null;
+		if (displays != null) displays.displayPaused(paused || gameLoop.isPaused());
+		specialStageMeter.draw(displays, debugOverlayManager.isEnabled(DebugOverlayToggle.PERFORMANCE),
+				() -> drawSpecialStagePicture(ssProvider));
+	}
+
+	private void drawSpecialStagePicture(SpecialStageProvider ssProvider) {
 		if (SpecialStageDebugCapabilities.orNone(ssProvider.debugCapabilities()).spriteViewer()
 				&& ssProvider.isSpriteDebugMode()) {
 			SpecialStageDebugProvider debugProvider = ssProvider.getDebugProvider();
@@ -6089,9 +6142,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 		}
 		// Desktop only: a fault that ends the process saves a report the next launch shows.
-		com.openggf.game.crash.FatalExitReport.install(
-				PlatformRuntime.desktopHost().storage().crashReports(), Thread.currentThread());
-		run(PlatformRuntime.desktopHost());
+		var desktop = PlatformRuntime.desktopHost();
+		com.openggf.game.crash.FatalExitReport.install(desktop.storage().crashReports(), Thread.currentThread());
+		desktop.runPlayer(() -> run(desktop));
 	}
 
 	private static String findNativeLibsDir() {

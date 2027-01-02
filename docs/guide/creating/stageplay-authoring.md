@@ -648,7 +648,7 @@ P1 breaks the first EHZ monitor, while P2 remains near the start.
 
 ### Sonic CD native scenes (development preview)
 
-Supply `--scd-rom` with your verified USA disc path. The scene game ID is `scd`;
+Supply `--scd-rom` with the path to your verified disc. The scene game ID is `scd`;
 zone and act are registry indices, with the act index including the period
 (for example zone 0, act 1 selects R11B, Palmtree Panic 1 Past). Native terrain,
 player art and object preparation read that selected disc program. Workers

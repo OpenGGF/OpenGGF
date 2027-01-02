@@ -30,7 +30,7 @@ import static com.openggf.platform.gl.GL.glScissor;
  */
 public final class Sonic2SpecialStageRasterClip {
     private final int logicalWidth;
-    private final int x;
+    private final int x, width;
     private final int[] previous = new int[4];
     private boolean enabled;
     private boolean armed;
@@ -43,9 +43,14 @@ public final class Sonic2SpecialStageRasterClip {
 
     /** Clips to {@code viewport.innerH32()} at the full native display height. */
     public Sonic2SpecialStageRasterClip(SpecialStageViewport viewport) {
-        Objects.requireNonNull(viewport, "viewport");
+        this(Objects.requireNonNull(viewport, "viewport"), viewport.innerH32OriginX(), SpecialStageViewport.H32_WIDTH);
+    }
+
+    /** Clips to these logical columns at the full native display height. */
+    Sonic2SpecialStageRasterClip(SpecialStageViewport viewport, int x, int width) {
         this.logicalWidth = viewport.logicalWidth();
-        this.x = viewport.innerH32OriginX();
+        this.x = x;
+        this.width = width;
     }
 
     /** Command that opens the H32 raster scissor; register it before the SAT replay. */
@@ -60,8 +65,11 @@ public final class Sonic2SpecialStageRasterClip {
 
     /** Physical scissor box for a logical H32 region inside a physical draw viewport. */
     static int[] physicalBox(int[] actualViewport, int logicalWidth, int x) {
+        return physicalBox(actualViewport, logicalWidth, x, SpecialStageViewport.H32_WIDTH);
+    }
+
+    private static int[] physicalBox(int[] actualViewport, int logicalWidth, int x, int width) {
         int y = 0;
-        int width = SpecialStageViewport.H32_WIDTH;
         int height = SpecialStageViewport.NATIVE_HEIGHT;
         double sx = actualViewport[2] / (double) logicalWidth;
         double sy = actualViewport[3] / (double) SpecialStageViewport.NATIVE_HEIGHT;
@@ -78,7 +86,7 @@ public final class Sonic2SpecialStageRasterClip {
         glGetIntegerv(GL_SCISSOR_BOX, previous);
         enabled = glIsEnabled(GL_SCISSOR_TEST);
         armed = true;
-        int[] box = physicalBox(actualViewport, logicalWidth, x);
+        int[] box = physicalBox(actualViewport, logicalWidth, x, width);
         int left = box[0], bottom = box[1], right = box[2], top = box[3];
         if (enabled) {
             left = Math.max(left, previous[0]); right = Math.min(right, previous[0] + previous[2]);
