@@ -661,6 +661,11 @@ public class Sonic3kTitleCardManager
         initInternal(zoneIndex, actIndex, true, DISPLAY_HOLD_FRAMES);
     }
 
+    /** Use the fresh level's shorter hold so the first patrol is visible on approach. */
+    public void initializeAtPlayableStart(int zoneIndex, int actIndex) {
+        initInternal(zoneIndex, actIndex, true, FRESH_LEVEL_TRANSITION_HOLD_FRAMES);
+    }
+
     /**
      * Carries the Act 1 results HUD reset into the in-level title card. The
      * native Obj_TitleCardWait reset becomes visible when the engine's title

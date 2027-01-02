@@ -33,6 +33,16 @@ public final class LevelEntryInitialization {
         level.getTransitions().declareNextLoadEntry(Objects.requireNonNull(provenance, "provenance"));
     }
 
+    /** Only the first load of a new campaign, including a no-save game. */
+    public static boolean isNewGame(LevelManager level) {
+        return level.getTransitions().isNewGameEntry();
+    }
+
+    /** A campaign's opening act keeps its entrance on a retry before the first checkpoint. */
+    public static boolean usesCampaignEntrance(LevelManager level) {
+        return level.getTransitions().usesCampaignEntrance();
+    }
+
     /** Whether this load was explicitly admitted at the native level start. */
     public static boolean isDeclaredNativeStart(LevelManager level) {
         return level.getTransitions().isDeclaredNativeStart();

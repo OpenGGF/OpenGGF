@@ -52,6 +52,8 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
     // Whether this owner last published the level fade to the GraphicsManager;
     // derived from the captured timer, so rewind re-applies it.
     private boolean levelFadePresented;
+    // Entry presentation is fixed at assembly, just like whiteLevelFade.
+    private int entryLineMask = PaletteFadePresentation.LINES_1_TO_3;
     // Level_frame_counter of this animator's last Animate_Palette call; transient,
     // read only inside the frame that performs a seamless reload.
     private int lastAnimatePaletteFrame = Integer.MIN_VALUE;
@@ -106,6 +108,11 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
         return globalAnimationState.paletteFadeTimer() != 0;
     }
 
+    void includeOpeningActorsInFade() {
+        // The staged opening has no title card covering the actors during the fade.
+        entryLineMask = PaletteFadePresentation.ALL_LINES;
+    }
+
     void resetFreshLevelRingAnimation(com.openggf.game.LevelLoadCause cause) {
         globalAnimationState.resetFreshLevelRingAnimation();
         // The same loc_60DE clears the shared AnPal bank; seamless reloads skip it.
@@ -130,8 +137,9 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
      * (sonic3k.asm:7906-7910) sets {@code Palette_fade_info = $202F} (lines 1-3),
      * runs {@code Pal_FillBlack} and arms the timer with {@code $16};
      * {@code Animate_Palette} (5018-5028) then spends one pass per LevelLoop frame
-     * while it decrements the timer, so {@code $16 - timer} passes have run. Line 0
-     * (players, HUD, title card) is never faded. A negative timer is an event's
+     * while it decrements the timer, so {@code $16 - timer} passes have run.
+     * Stock entry leaves line 0 (players, HUD, title card) at full brightness.
+     * A negative timer is an event's
      * {@code ST} block (the {@code BMI} at 5019), which runs neither fade nor AnPal.
      */
     static int levelFadePassesAt(int paletteFadeTimer) {
@@ -145,7 +153,7 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
     }
 
     /**
-     * Publishes the level's {@code Pal_FromBlack} state on lines 1-3. The fade
+     * Publishes the level's {@code Pal_FromBlack} state on the entry's palette lines. The fade
      * belongs to the Level routine, not to the title card: it runs whether or not a
      * card is presented, and a seamless reload never reaches loc_64DC to arm it.
      *
@@ -162,13 +170,12 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
             return;
         }
         if (passes >= 0) {
-            graphics.setPaletteFadePresentation(PaletteFadePresentation.Mode.FROM_BLACK, passes,
-                    PaletteFadePresentation.LINES_1_TO_3);
+            graphics.setPaletteFadePresentation(PaletteFadePresentation.Mode.FROM_BLACK, passes, entryLineMask);
             levelFadePresented = true;
             return;
         }
         if (levelFadePresented) graphics.clearPaletteFadePresentation();
-        else releaseLevelFade(graphics);
+        else releaseLevelFade(graphics, entryLineMask);
         levelFadePresented = false;
     }
 
@@ -178,13 +185,13 @@ public final class Sonic3kLevelAnimationManager implements AnimatedPatternManage
      */
     static void releaseAbandonedLevelFade() {
         GraphicsManager graphics = graphicsOrNull();
-        if (graphics != null) releaseLevelFade(graphics);
+        if (graphics != null) releaseLevelFade(graphics, PaletteFadePresentation.LINES_1_TO_3);
     }
 
-    private static void releaseLevelFade(GraphicsManager graphics) {
+    private static void releaseLevelFade(GraphicsManager graphics, int lineMask) {
         PaletteFadePresentation current = graphics.getPaletteFadePresentation();
         if (current.mode() == PaletteFadePresentation.Mode.FROM_BLACK
-                && current.lineMask() == PaletteFadePresentation.LINES_1_TO_3) {
+                && current.lineMask() == lineMask) {
             graphics.clearPaletteFadePresentation();
         }
     }

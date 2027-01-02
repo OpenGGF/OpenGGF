@@ -3,6 +3,8 @@ package com.openggf.game.sonic3k;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
+import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.level.LevelEntryInitialization;
@@ -31,6 +33,31 @@ public final class Sonic3kBootstrapResolver {
         var checkpoint = level.getCheckpointState();
         return LevelEntryInitialization.isDeclaredReturnEntry(level)
                 || (checkpoint != null && checkpoint.getLastCheckpointIndex() > 0);
+    }
+
+    /** Only the first visit plays the opening. A retry still starts beside the palm. */
+    static boolean stageKnucklesIntro(int zone, int act) {
+        return useKnucklesPalmStart(zone, act) && LevelEntryInitialization.isNewGame(GameServices.level());
+    }
+
+    /** Keep the mainland resources. INTRO would select the ocean and Tornado in AIZ1. */
+    static boolean useKnucklesPalmStart(int zone, int act) {
+        if (zone != Sonic3kZoneIds.ZONE_AIZ || act != 0) return false;
+        var level = GameServices.levelOrNull();
+        if (level == null || !LevelEntryInitialization.usesCampaignEntrance(level)
+                || level.isBonusStageReturn() || hasSavedOrigin(zone)) return false;
+        var config = GameServices.configuration();
+        if (!config.getBoolean(SonicConfiguration.S3K_KNUCKLES_INTRO)
+                || config.getBoolean(SonicConfiguration.S3K_SKIP_INTROS)
+                || !GameplayRunRouting.currentPolicy().zoneIntros()) return false;
+
+        var world = level.getWorldSession();
+        if (!"knuckles".equalsIgnoreCase(ActiveGameplayTeamResolver.resolveMainCharacterCode(world, config))
+                || !ActiveGameplayTeamResolver.resolveSidekicks(config).isEmpty()) return false;
+        var rom = world.getDataSource().rom().orElse(null);
+        return rom != null && !Sonic3kCartridgePolicy.isStandaloneSk(rom)
+                && !Sonic3kCartridgePolicy.isStandaloneS3(rom)
+                && !(GameServices.module().getZoneRegistry().zoneKey(zone) instanceof com.openggf.game.ZoneKey.Mod);
     }
 
     public static Sonic3kLoadBootstrap resolve(int zone, int act) {

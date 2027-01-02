@@ -18,7 +18,9 @@ import com.openggf.game.save.*;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayTeamBootstrap;
+import com.openggf.game.session.LevelEntryProvenance;
 import com.openggf.game.session.SessionManager;
+import com.openggf.level.LevelEntryInitialization;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -74,7 +76,12 @@ public final class NativeDataSelectLaunchFlow {
         host.initialize(gameplay);
         com.openggf.game.internal.FrontendPatternHandoffAccess.transfer(frontendPatterns, gameplay);
         var destination = hosted == null ? new DataSelectDestination(action.zone(), action.act()) : hosted.start(action);
-        if (hosted != null) gameplay.getGameStateManager().startNewGameFromTitle();
+        if (hosted != null) {
+            gameplay.getGameStateManager().startNewGameFromTitle();
+        } else if (action.type() == DataSelectActionType.NO_SAVE_START
+                || action.type() == DataSelectActionType.NEW_SLOT_START) {
+            LevelEntryInitialization.declareNextLoad(gameplay.getLevelManager(), LevelEntryProvenance.NEW_GAME);
+        }
         try {
             gameplay.getLevelManager().loadZoneAndActForFreshRuntime(destination.zone(), destination.act());
         } catch (IOException failure) {
