@@ -532,11 +532,13 @@ all three 60 Hz waits, including the ones between copies. A picture on a
 copy is at the start of a leg of the interpolation, the next two a third
 and two thirds of the way along it. A faster screen sees more steps.
 The clock follows the average when two updates arrive together. A
-rewind discards that history. On a first choice during play the previous
-display stays up while two poses arrive. A first choice while paused
-or just after a rewind uses the camera in the saved stage, with the
-pieces and Sonic tiles already copied to the screen. The live objects
-may have moved a whole UFO width farther on.
+rewind resets the clock and restores the poses at that point in play.
+Even on Original, `CdLookPose.History` keeps the two sides of the last
+sprite copy and the next update in progress. It records the numbers
+in place. Only a smooth display needs to unpack the drawings. On the
+first switch while paused the 3D sizes keep the pieces and Sonic tiles
+already copied to the screen. Modern builds the scene from the same
+poses. The live objects may have moved a whole UFO width farther on.
 
 Move the eye and the flying UFOs in map coordinates. Interpolate the
 disc's rounding error multiplied by depth and divide by the new depth.
@@ -588,8 +590,63 @@ transparent all the way down to the last mip level.
 
 The floor has 224 or 448 lines in 3D (L) and (M). At full size 3D (H)
 draws straight to the screen, with no multisampling. The sky and sprites
-keep the screen's resolution. Modern has a separate clock for slow
-devices and currently uses the same pictures as 3D (H).
+keep the screen's resolution.
+
+## Sonic CD in Modern
+
+The first course is a concrete race circuit. The disc supplies its plan,
+colours and the footprints of the machines. Only the picture has height.
+Sonic still hits a bumper when a corner eight dots from his centre enters
+its cell. He drops into the water at the same place and loses exactly the
+same time.
+
+`CdCourse` reads a machine's direction as the game does for a booster.
+Paint and fittings follow the art instead. Mirror X before turning a
+stamp or one bank of a channel will have its warning stripes on the
+wrong side. The two-by-two launchers and fans have one centre apiece.
+
+`CdCourseAtlas` groups four stamps at a time. The middle of that square
+covers the join. Its sixteen dots of margin on each side give the
+graphics chip room to measure distances to each material and smooth a
+curve along its tangent. Paint and relief have separate indices so that
+a change of stripe needn't duplicate a shoreline. The first course uses
+434 of the atlas's 448 tiles, each 32 dots square with a dot of gutter on each side.
+The temporary masks go away once the outlines are ready.
+
+The drawing order keeps the most expensive work off hidden pixels.
+
+1. Reflect nearby rails, star bumpers and UFOs at half size. Draw the solid
+   objects into the main picture from near to far. Distant rails lose
+   their bolts and clamps and eventually blend into the mipmapped course.
+   A lamp reduced to a single bright pixel used to blink on alternate
+   pictures as it crossed the horizon.
+2. In the remaining ground pixels, follow the line of sight from the
+   raised kerb to the road and down the quay to the pool. At a grazing
+   angle six steps can end just short of the kerb. Intersect the last
+   segment if its ends are on opposite sides. Otherwise a smooth curve
+   grows teeth. The fittings cut holes into the road with lit walls.
+3. Draw the backdrop behind the course. The shared Modern scene handles
+   the runner, rings, cut stone, glints, glow and lettering. Sonic has
+   priority over a UFO he hits. A machine in front of him can still
+   hide his feet.
+
+At speed a chip in the concrete can travel forty pixels in one picture.
+The surface texture uses the footprint swept in two fifths of a picture.
+Its long and short axes supply the two gradients for mipmapping. Only
+that texture requests anisotropic filtering, up to four samples on
+desktop GL or two on ES where available. The broad stains, chips in
+the paint and scuffs in both directions share a single sample. Lines
+that guide the player stay sharp. In the distance two samples along
+the road read the average of the finished materials.
+
+A machine reacts to the update that set Sonic's routine or bumper flag.
+`CdMachineHit` records the contact before his forward move. Working back
+from his current heading several updates later could make a neighbouring
+spring recoil instead. Poses and rewind points share the immutable list
+of unexpired contacts. The stage never reads it. `check scd` pauses on
+each of the three waits after a rail hit, switches from Original for the
+first time and rewinds from beyond the recoil. Each picture must agree
+with one drawn by Modern throughout the run.
 
 ## Try it
 
@@ -628,7 +685,16 @@ the host can spread work over several pictures. Each switch contributes
 its slowest draw through the first picture in the requested display,
 including the wait for the graphics chip.
 
+For a close pass use `tour`. The first triple places Sonic at map X, Y
+and a heading in 512ths of a turn after the title card. Each following
+triple gives the X and Y to steer towards and the radius at which to
+turn to the next point. After the start only pad input changes. Add
+`30-82:32` to hold C from row 30 of the drive up to row 82, for example.
+The film's own row numbers still count from entry to the stage.
+
 ```bash
+tools/special-stage-looks/look.sh tour 2190,1672,128 2368,1664,20 2800,1690,20 2770,1500,20 \
+  --scd-stage 1 --display MODERN --rows 328-531 --out target/look-cd-springs
 tools/special-stage-looks/look.sh film \
   --recording src/test/resources/traces/scd/runs/special-won-full/001-special \
   --size 1280x720 --out target/look-cd-win

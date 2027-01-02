@@ -258,6 +258,11 @@ public final class CdSpecialStageScreen {
      */
     float[] sceneryScroll(float[] start) {
         float[] out = new float[256];
+        sceneryScroll(start, out);
+        return out;
+    }
+
+    void sceneryScroll(float[] start, float[] out) {
         for (int i = 0; i < out.length; i++) {
             int dest = bInFront(i >> 4) ? i ^ 1 : i;
             if (lineScroll) {
@@ -271,7 +276,6 @@ public final class CdSpecialStageScreen {
                 out[dest] = start == null ? at : at + (float) Math.IEEEremainder(at - start[dest], 512) * .5f;
             }
         }
-        return out;
     }
 
     /** Special stage 8's Eggman backdrop is one screen wide and never scrolls ({@code CopyHScroll_SS8}: rts). */

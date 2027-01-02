@@ -280,6 +280,7 @@ public final class CdSpecialStageSession {
     public boolean fadingIn() { return fadeFrames > 0; }
     /** The floor image on screen this frame (row-major 256 x 96 colour indices, palette line 1). */
     public byte[] displayedFloor() { return buffers[shownBuffer]; }
+    byte[] pendingSonicArt() { return phase == 1 ? collectedArt : stage.sonicArt; }
 
     CdSpecialStageFloorSides displayedFloorSides() { return floorSides[shownBuffer]; }
 

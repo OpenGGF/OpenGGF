@@ -93,11 +93,15 @@ final class CdLookMotion extends LookMotion<CdLookMotion.Row> {
             double high = (double) next.size().height() / s.size().height();
             actors.add(s.at(x, y, mix(1, wide, Math.min(1, t)), mix(1, high, Math.min(1, t))));
         }
-        return new CdLookFrame(a, t, eye, actors, flights, scroll, counters);
+        return new CdLookFrame(a, q, t, eye, actors, flights, scroll, counters);
     }
 
     private static Actor match(Actor s, List<Actor> actors) {
-        for (var p : actors) if (p.kind() == s.kind() && p.id() == s.id()) return p;
+        for (var p : actors) {
+            if (p.kind() != s.kind() || p.id() != s.id()) continue;
+            // A stone's clock repeats with each facet. A younger effect is another object in this slot.
+            if (s.kind() == STONE || p.age() >= s.age()) return p;
+        }
         return s;
     }
 

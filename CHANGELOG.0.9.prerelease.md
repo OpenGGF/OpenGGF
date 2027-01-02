@@ -16,8 +16,11 @@ and are part of this branch too. Add entries under the matching area heading; se
   around you. **3D (L)** keeps the chunky pixels of the original 224 lines.
   **3D (M)** keeps those sharp edges at 448 lines. Both keep nearby rails
   crisp and reduce shimmer on the road ahead. **3D (H)** uses the full
-  resolution of your window. **Original** is still the default. You can
-  switch while playing or paused.
+  resolution of your window. In **Modern**, the first stage is a concrete
+  circuit with raised kerbs and pools that reflect the UFOs. The rails
+  give way on impact, springs launch Sonic and trapdoors slide open
+  under him. **Original** is still the default. You can switch while
+  playing or paused.
 - The special stages in **Sonic 3 & Knuckles**, **Sonic & Knuckles** and
   the **Blue Spheres** game now fill a wide screen. You can see the chequered
   ball curving away beneath the stars, with more spheres and rings on either

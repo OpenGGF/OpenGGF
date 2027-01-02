@@ -1,15 +1,18 @@
 package com.openggf.game.soniccd.special;
 
 import com.openggf.game.specialstage.look.LookImage;
+import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.tools.StageLookCheck;
 import org.junit.jupiter.api.Test;
 
+import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
 
 import static com.openggf.game.soniccd.special.CdLookFrame.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the actual look and its clock without disc art, a disc image or a window. */
@@ -182,6 +185,46 @@ class TestCdLook {
                     else assertEquals(128, red, 12, "looking across the rails at " + height);
                 }
             }
+        }
+    }
+
+    @Test
+    void warningStripesFaceOneAnotherOnMirroredBanks() throws Exception {
+        // Two copies of the same fitting as on the two banks in the first course.
+        // The right-hand stamp is mirrored before the turn. An inverse turn
+        // alone puts the chevrons on the wrong side of the plate.
+        byte[] art = new byte[CdStampFloor.stampSpaceBytes()];
+        Arrays.fill(art, 10 * 512, 11 * 512, (byte) 0x55);
+        short[] cells = new short[128 * 128];
+        cells[64 * 128 + 63] = (short) (0x6000 | 10 << 2);
+        cells[64 * 128 + 64] = (short) (0xE000 | 10 << 2);
+        var map = new CdLookMap(art, new byte[512], cells, new int[0][], new int[0][]);
+        var eye = new Eye(2048, 2096, 352, 0, 352);
+        var tick = new Tick(1, eye, 1, 0, 100, 6, map.at(0, 0), List.of(), List.of(), new float[256]);
+        var frame = CdLookMotion.between(tick, tick, 0, List.of());
+        frame.plainPalette[18 * 3] = frame.plainPalette[18 * 3 + 1] = 1;
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(400, 224,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
+             var scene = new CdScene(new CdCourse(map, 0), new short[16]);
+             var output = new LookKit.Canvas(false)) {
+            output.begin(400, 224);
+            glClearColor(0, 0, 0, 0);
+            glClear(GL_COLOR_BUFFER_BIT);
+            scene.begin(frame, new LookTarget(0, 0, 0, 400, 224, 400, 0, 1));
+            scene.environment(scene.track.distant);
+            scene.road(scene.track.distant);
+            var pixels = ByteBuffer.allocateDirect(80 * 16 * 4);
+            glReadPixels(160, 29, 80, 16, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+            int left = 0, right = 0;
+            for (int i = 0; i < 80 * 16; i++) {
+                if ((pixels.get(4 * i) & 255) < 170 || (pixels.get(4 * i + 1) & 255) < 140
+                        || (pixels.get(4 * i + 2) & 255) > 80) continue;
+                int x = i % 80 - 40;
+                assertTrue(x >= -13 && x < 13, "Warning stripe facing away at " + x);
+                if (x < 0) left++;
+                else right++;
+            }
+            assertTrue(left > 20 && right > 20, "Yellow pixels on each bank " + left + ", " + right);
         }
     }
 

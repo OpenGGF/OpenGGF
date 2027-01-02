@@ -8,6 +8,7 @@
 #   look.sh strip DISPLAY ROW [RECORDING]  sixteen consecutive frames, to judge motion
 #   look.sh check [s2|s3k|scd]             GL checks, replay identity and 1440p timings (default s2)
 #   look.sh film OPTIONS                   film a stage; SpecialStageLookCaptureTool lists the options
+#   look.sh tour START [AIM ...] OPTIONS   start a CD drive by a machine, then just steer. See CdCourseTour.
 #   look.sh cameras                        after a change to the pipe: the table that joins the wide original's sides on
 #
 # DISPLAY is a value of display.s2SpecialStage, display.s3kSpecialStage or display.scdSpecialStage. For Blue Spheres use:
@@ -29,7 +30,7 @@ CLASSPATH_="$OUT:src/main/resources:target/classes:$(cat $CP)"
 # measurements never include another display check competing for the GPU.
 if [ "$1" = check ]; then
   case "${2:-s2}" in
-    scd) resources=(--cores 3 --mem 640M --vram 192M --est 2m) ;;
+    scd) resources=(--cores 3 --mem 768M --vram 448M --est 2m) ;;
     s3k) resources=(--cores 3 --mem 704M --vram 384M --est 1m) ;;
     *)   resources=(--cores 4 --mem 768M --vram 576M --est 1m) ;;
   esac
@@ -37,15 +38,28 @@ if [ "$1" = check ]; then
     bash "$0" check-in-reservation "${2:-s2}"
 fi
 # Find a verified CHD in the main checkout too. An explicit media property still wins.
-if [ "$1" = film ] || [ "$2" = scd ]; then
+if [ "$1" = film ] || [ "$1" = tour ] || [ "$2" = scd ]; then
   mapfile -t disc < <(python3 -c 'from tools.testing.rom_inputs import caller_rom_properties, rom_args, without_caller
 for arg in without_caller(rom_args("."), caller_rom_properties([], ".")):
     if arg.startswith("-Dsoniccd.disc.path="): print(arg)')
 fi
 budget=(agent-run --cores 4 --mem 768M --vram 320M --est "${TAKES:-15s}" --label "Special stage displays" --)
-if [[ "$1" = film && " $* " != *" --no-video "* ]]; then
+if [[ ( "$1" = film || "$1" = tour ) && " $* " != *" --no-video "* ]]; then
   # The encoder runs alongside the game. Allow for both, including two wide pictures.
   budget=(agent-run --cores 5 --mem 1G --vram 320M --est "${TAKES:-25s}" --label "Film special stage displays" --)
+fi
+if [[ ( "$1" = tour || " $* " = *" --scd-stage "* || "$*" = */scd/* ) && " $* " =~ " --size "([0-9]+)x([0-9]+)" " ]]; then
+  # At 2560x1440 a CD pair peaked at 1.62 GiB including x264, with 345 MiB on the GPU.
+  pixels=$((BASH_REMATCH[1] * BASH_REMATCH[2]))
+  if (( pixels > 1600 * 720 )); then
+    gpu=$((256 + 192 * pixels / (2560 * 1440)))
+    if [[ " $* " = *" --no-video "* ]]; then
+      budget=(agent-run --cores 4 --mem 768M --vram "${gpu}M" --est "${TAKES:-15s}" --label "Special stage displays" --)
+    else
+      mem=$((512 + 1408 * pixels / (2560 * 1440)))
+      budget=(agent-run --cores 6 --mem "${mem}M" --vram "${gpu}M" --est "${TAKES:-36s}" --label "Film special stage displays" --)
+    fi
+  fi
 fi
 if [ "$1" = check-in-reservation ]; then budget=(); fi
 
@@ -74,11 +88,13 @@ case "$1" in
       src/main/java/com/openggf/trace/replay/runs/{CdRunReplaySession,CdSpecialProgramReplay}.java \
       src/test/java/com/openggf/tools/PresentationOffscreenTestContext.java \
       src/test/java/com/openggf/tools/{StageLookCheck,HalfpipeLookCheck}.java \
-      src/test/java/com/openggf/game/soniccd/special/{CdLookCheck,CdLookMeasurements}.java \
+      src/test/java/com/openggf/game/soniccd/special/{CdLookCheck,CdLookMeasurements,CdCourseTour}.java \
       src/test/java/com/openggf/game/sonic3k/specialstage/S3kLookCheck.java 2>&1 | grep -v "^Note:\|^Picked up"
     exit "${PIPESTATUS[0]}" ;;
   film)
     shift; film "$@" ;;
+  tour)
+    shift; run desktop com.openggf.game.soniccd.special.CdCourseTour "$@" ;;
   cameras)
     javac -proc:none -nowarn -d $OUT -cp "$CLASSPATH_" -sourcepath src/test/java \
       src/test/java/com/openggf/game/sonic2/specialstage/HalfpipeCameraFit.java 2>&1 | grep -v "^Note:\|^Picked up"

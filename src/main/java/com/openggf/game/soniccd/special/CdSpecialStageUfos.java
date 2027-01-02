@@ -84,7 +84,7 @@ public final class CdSpecialStageUfos {
     }
 
     private final CdSpecialStage stage;
-    private final List<Ufo> ufos = new ArrayList<>(6);
+    private List<Ufo> ufos = List.of();
     private Ufo timeUfo;
 
     CdSpecialStageUfos(CdSpecialStage stage) {
@@ -96,12 +96,14 @@ public final class CdSpecialStageUfos {
         int n = stage.stageId() + 1;
         int count = CdSpecialStageCatalogue.scalar("UFOCount_SS" + n);
         stage.ufoCount = count;
+        var slots = new ArrayList<Ufo>(count);
         for (int i = 1; i <= count; i++) {
             Ufo ufo = new Ufo(false);
             load(ufo, stage.assets().raw("UFOPath_SS" + n + "_" + i));
             loadSprites(ufo);
-            ufos.add(ufo);
+            slots.add(ufo);
         }
+        ufos = List.copyOf(slots);
     }
 
     private void loadSprites(Ufo ufo) {
@@ -332,7 +334,7 @@ public final class CdSpecialStageUfos {
         return ufos.size();
     }
 
-    public List<Ufo> ufos() { return List.copyOf(ufos); }
+    public List<Ufo> ufos() { return ufos; }
     public Ufo timeUfo() { return timeUfo; }
 
     State capture() { return new State(

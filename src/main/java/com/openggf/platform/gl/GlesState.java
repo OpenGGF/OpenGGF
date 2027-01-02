@@ -335,6 +335,7 @@ public final class GlesState implements GlDriver {
     @Override public GlAside.Context aside() { return gl.aside(); }
     @Override public Object contextIdentity() { return gl.contextIdentity(); }
     @Override public boolean isEmbedded() { return gl.isEmbedded(); }
+    @Override public int maxAnisotropy() { return gl.maxAnisotropy(); }
     @Override public int desktopGlslVersion() { return gl.desktopGlslVersion(); }
     @Override public boolean supportsPixelPackBuffers() { return gl.supportsPixelPackBuffers(); }
     @Override public boolean supportsPixelUnpackOffsets() { return gl.supportsPixelUnpackOffsets(); }

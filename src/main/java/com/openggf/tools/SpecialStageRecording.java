@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.IntConsumer;
 import java.util.function.IntUnaryOperator;
+import java.util.function.ToIntFunction;
 import java.util.zip.CRC32;
 
 /**
@@ -85,14 +86,17 @@ final class SpecialStageRecording implements AutoCloseable {
         }
     }
 
-    /** The disc plays its demos of stages 1 and 6. A pilot supplies just the pad in the others. */
-    SpecialStageRecording(int number, CdSpecialStageProvider cd) throws IOException {
+    /** A tour drives the normal stage, even on 1 and 6 where the disc would play a demo. */
+    SpecialStageRecording(int number, CdSpecialStageProvider cd, ToIntFunction<CdSpecialStageSession> driver)
+            throws IOException {
         provider = cd;
         movie = null;
         offset = revealRow = 0;
         finishRow = Integer.MAX_VALUE;
-        cd.begin(SpecialStagePilot.entry(number));
-        advance = cdFrames(cd, row -> pad(SpecialStagePilot.pad(cd.session().stage())));
+        cd.begin(driver == null || number == 8 ? SpecialStagePilot.entry(number)
+                : CdSpecialStageEntry.normal(number - 1, 0));
+        advance = cdFrames(cd, row -> pad(driver == null
+                ? SpecialStagePilot.pad(cd.session().stage()) : driver.applyAsInt(cd.session())));
     }
 
     private static IntUnaryOperator cdFrames(CdSpecialStageProvider cd, IntConsumer frame) {
@@ -267,6 +271,7 @@ final class SpecialStageRecording implements AutoCloseable {
         for (Class<?> type = value.getClass(); type != Object.class; type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
                 if (Modifier.isStatic(field.getModifiers()) || field.getName().startsWith("diagnosticWall")) continue;
+                if (type.getEnclosingClass() == CdSpecialStageProvider.class && field.getName().equals("contacts")) continue;
                 if (type.getEnclosingClass() == CdSpecialStageSession.class && field.getName().equals("sides")) continue;
                 try {
                     field.setAccessible(true);
