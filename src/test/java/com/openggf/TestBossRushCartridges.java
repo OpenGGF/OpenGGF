@@ -392,6 +392,22 @@ class TestBossRushCartridges extends BossRushClassicRoute {
     }
 
     @ParameterizedTest
+    @CsvSource({"800,s1,sonic,SYZ", "800,s3k,sonic,AIZ2", "800,s3k,sonic,FBZ2", "800,s3k,sonic,HCZ2",
+            "528,s3k,knuckles,HCZ2K"})
+    void runningStraightAtTheFirstBossStartsTheFightInAWidePicture(int width, String game, String runner, String fight)
+            throws Exception {
+        screenWidth = width;
+        boot(false, List.of(game));
+        open(BossRushTestDriver.cartridges(runner, fight).withPitStops("OFF"));
+        input.handleKeyEvent(right, GLFW_PRESS);
+        for (int i = 0; i < 200 && !driver.inFight(); i++) {
+            tick();
+            assertFalse(player().getDead(), fight + " dropped the runner");
+        }
+        assertTrue(driver.inFight(), fight + " never started");
+    }
+
+    @ParameterizedTest
     @CsvSource({"320,false", "426,true"})
     void linkedRetry(int width, boolean afterWingFortress) throws Exception {
         screenWidth = width;

@@ -21,6 +21,11 @@ under the matching area heading; see the
   Final Zone in **Scrap Brain 3**. Knuckles and Eggman turn up in
   **Hydrocity 2**, **Carnival Night 2** and **Flying Battery 2**, and the
   last star post in Flying Battery restores the scenery when you restart.
+- **Widescreen starts in Boss Rush:** in very wide Edge pictures you can run straight at
+  **Spring Yard**, **Flying Battery**'s Laser or **Hydrocity 2** and the fight starts.
+  Spring Yard's floor used to come too late, and the others could be run right past.
+  The log bridges in **Angel Island** are also there at 800 wide, in Boss Rush and
+  ordinary play.
 - **Solid ground before the bar in Boss Rush:** stopping just left of the bar
   and jumping no longer drops you through the floor before Angel Island 1 or 2.
   Other entrances with solid ground underneath now catch fast falls too. Thanks
