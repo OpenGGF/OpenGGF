@@ -8,6 +8,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Heroes mode:** your shield now always stays with the character you control, even if you
+  switch before it leaves the monitor. It used to get stuck on a teammate. Other items still
+  rising when you switch go to you as well. Thanks to SYM for reporting this!
 - **Solid ground before the bar in Boss Rush:** stopping just left of the bar
   and jumping no longer drops you through the floor before Angel Island 1 or 2.
   Other entrances with solid ground underneath now catch fast falls too. Thanks

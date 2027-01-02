@@ -241,8 +241,9 @@ If anyone stayed behind, the first of those teammates in team order
 pilots the Tornado. Otherwise Super Tails lands in the empty cockpit and
 turns back to normal. If Tails wasn't on the team, he flies in to meet you.
 
-A shield moves to the member you control. Invincibility and speed shoes stay
-with the member who collected them.
+A shield always belongs to the member you control. Invincibility and speed shoes
+stay with the member who received them. If you switch while an item is still
+rising from its monitor, the member you control now gets it.
 Air countdowns follow their bodies when you switch.
 
 When the member you control turns Super, the whole team joins in. A follower
