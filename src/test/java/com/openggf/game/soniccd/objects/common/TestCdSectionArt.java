@@ -27,6 +27,7 @@ import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
 import com.openggf.level.rings.LostRingObjectInstance;
 import com.openggf.physics.Direction;
 import com.openggf.tests.HeadlessTestRunner;
+import com.openggf.tools.GameplayCaptureSession;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -282,6 +283,35 @@ class TestCdSectionArt {
     }
 
     @Test
+    void monitorShowsItsItemInTheMarginBeforeItsFirstAnimationTick() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(400, "sonic", "", "off", null, null, null,
+                null, false, false, null, null, false, null, false, false, "NATIVE", "NORMAL");
+        try (var session = new GameplayCaptureSession(settings)) {
+            var payload = CdStagePayload.R11A;
+            session.boot(DISC.borrow(), new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload),
+                    SonicCdZoneRegistry.actIndex(payload), settings);
+            var camera = GameServices.camera();
+            var sonic = camera.getFocusedSprite();
+            var runner = new HeadlessTestRunner(sonic);
+            var level = (CdLevel) GameServices.level().getCurrentLevel();
+            for (int i = 0; i < 240 && level.flags().ctrlLocked; i++) runner.stepIdleFrames(1);
+            var shoes = level.getObjects().stream()
+                    .filter(o -> o.objectId() == 0x19 && o.subtype() == 4).findFirst().orElseThrow();
+            sonic.setCentreX((short) (shoes.x() - 180));
+            sonic.setCentreY((short) shoes.y());
+            camera.updatePosition(true);
+            var objects = GameServices.level().getObjectManager();
+            objects.reset(camera.getX());
+            runner.stepIdleFrames(3);
+            var monitor = objects.activeObjectsOfType(CdMonitor.class).stream()
+                    .filter(m -> m.getX() == shoes.x()).findFirst().orElseThrow();
+            assertFalse(monitor.isOnScreenForTouch());
+            assertEquals(List.of(4), drawnFrames(monitor));
+            assertEquals(0, monitor.mapFrame(), "the display must not advance the stored animation");
+        }
+    }
+
+    @Test
     void floatingBlockSkipsDrawOnRelease() throws Exception {
         var disc = DISC.borrow();
         try (var boot = new HeadlessGameBoot(320, 224)) {
@@ -300,25 +330,25 @@ class TestCdSectionArt {
             runner.stepIdleFrames(40);
             var block = objects.activeObjectsOfType(CdFloatBlock.class).stream()
                     .filter(b -> b.getX() == 0xEF0 && b.getY() == 0xF8).findFirst().orElseThrow();
-            assertEquals(List.of(5), blockFrames(block));
+            assertEquals(List.of(5), drawnFrames(block));
             sonic.setCentreX((short) 0xF18);
             runner.stepIdleFrames(1);
-            assertEquals(List.of(), blockFrames(block));
+            assertEquals(List.of(), drawnFrames(block));
             var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
             var release = rewind.capture();
             runner.stepIdleFrames(1);
-            assertEquals(List.of(1), blockFrames(block));
+            assertEquals(List.of(1), drawnFrames(block));
             rewind.restore(release);
             var restored = objects.activeObjectsOfType(CdFloatBlock.class).stream()
                     .filter(b -> b.getX() == 0xEF0 && b.getY() == 0xF8).findFirst().orElseThrow();
-            assertEquals(List.of(), blockFrames(restored));
+            assertEquals(List.of(), drawnFrames(restored));
             runner.stepIdleFrames(1);
-            assertEquals(List.of(1), blockFrames(restored));
+            assertEquals(List.of(1), drawnFrames(restored));
         }
     }
 
-    private static List<Integer> blockFrames(CdFloatBlock block) {
-        return SpriteFrameCaptureInternalAccess.capture(() -> block.appendRenderCommands(new ArrayList<>())).calls()
+    private static List<Integer> drawnFrames(ObjectInstance object) {
+        return SpriteFrameCaptureInternalAccess.capture(() -> object.appendRenderCommands(new ArrayList<>())).calls()
                 .stream().filter(SpriteFrameCaptureInternalAccess.FrameCall.class::isInstance)
                 .map(SpriteFrameCaptureInternalAccess.FrameCall.class::cast)
                 .map(SpriteFrameCaptureInternalAccess.FrameCall::frameIndex).toList();
