@@ -64,6 +64,17 @@ final class HczBgHighPriorityTileRenderer {
 
     static void render(SpecialRenderEffectContext context, boolean wrapY, boolean priorityMask,
             com.openggf.level.LevelSpritePresentation.BackgroundScroll displayed) {
+        render(context, wrapY, priorityMask, 1, displayed);
+    }
+
+    /** Draws the whole plane, both priorities, at another scroll than the picture's own. */
+    static void renderView(SpecialRenderEffectContext context,
+            com.openggf.level.LevelSpritePresentation.BackgroundScroll view) {
+        render(context, false, false, -1, view);
+    }
+
+    private static void render(SpecialRenderEffectContext context, boolean wrapY, boolean priorityMask,
+            int priorityPass, com.openggf.level.LevelSpritePresentation.BackgroundScroll displayed) {
         GraphicsManager graphicsManager = context.graphicsManager();
         if (displayed == null || graphicsManager.isHeadlessMode() || !graphicsManager.isGlInitialized()) {
             return;
@@ -124,7 +135,7 @@ final class HczBgHighPriorityTileRenderer {
                 graphicsManager.getPatternAtlasWidth(),
                 graphicsManager.getPatternAtlasHeight(), atlasId, paletteId, uwPalId,
                 useUnderwaterPalette, waterlineScreenY, null).withSceneTarget(graphicsManager)
-                .withVerticalWrap(wrapY).withPriorityMask(priorityMask)
+                .withVerticalWrap(wrapY).withPriorityMask(priorityMask).withPriorityPass(priorityPass)
                 .withColumns(columns));
     }
 
@@ -157,6 +168,7 @@ final class HczBgHighPriorityTileRenderer {
         private int screenW, screenH, atlasWidth, atlasHeight, atlasId, paletteId, underwaterPaletteId;
         private float offsetY, waterlineY, planePeriodWrapTiles;
         private boolean underwater, leased, wrapY, priorityMask, drawnInTerrain;
+        private int priorityPass;
 
         OverlayCommand withSceneTarget(GraphicsManager graphics) {
             sceneTarget = graphics;
@@ -185,6 +197,7 @@ final class HczBgHighPriorityTileRenderer {
             }
             Arrays.fill(this.hScroll, copyLength, this.hScroll.length, 0);
             this.underwater = underwater; this.waterlineY = waterlineY; leased = true; wrapY = false; priorityMask = false;
+            priorityPass = 1;
             columns = null;
             drawnInTerrain = false;
             return this;
@@ -197,6 +210,11 @@ final class HczBgHighPriorityTileRenderer {
 
         OverlayCommand withPriorityMask(boolean enabled) {
             priorityMask = enabled;
+            return this;
+        }
+
+        OverlayCommand withPriorityPass(int pass) {
+            priorityPass = pass;
             return this;
         }
 
@@ -251,7 +269,7 @@ final class HczBgHighPriorityTileRenderer {
             renderer.render(TilemapGpuRenderer.Layer.BACKGROUND, screenW, screenH,
                     viewport[0], viewport[1], viewport[2], viewport[3], 0.0f, offsetY,
                     atlasWidth, atlasHeight, atlasId,
-                    paletteId, underwaterPaletteId, 1, wrapY, priorityMask, underwater, waterlineY);
+                    paletteId, underwaterPaletteId, priorityPass, wrapY, priorityMask, underwater, waterlineY);
         }
 
         @Override public void discard() { release(); }

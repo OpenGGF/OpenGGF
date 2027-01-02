@@ -87,7 +87,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     }
 
     /** Where a background plane that covers some of the ground, and moves with it, is scrolled to. */
-    record Deck(int x, int y, boolean reversed, java.util.function.IntUnaryOperator columns) { }
+    record Deck(int x, int y, java.util.function.IntUnaryOperator columns) { }
 
     /** Null unless an ordinary background does. */
     com.openggf.game.internal.HostedEncounterEntry.Wall backgroundOverGround() {
@@ -112,7 +112,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
             groundImage.setFront(new com.openggf.level.render.PlaneRasterizer.ForegroundStrip.Front(
                     Math.max(0, front.x() + Math.floorMod(recipe.left() - cameraX, recipe.sourceWidth())
                             + Pattern.PATTERN_WIDTH / 2) & -Pattern.PATTERN_WIDTH,
-                    (front.y() - cameraY) & -Pattern.PATTERN_HEIGHT, front.reversed(), front.columns()));
+                    (front.y() - cameraY) & -Pattern.PATTERN_HEIGHT, front.columns()));
         }
         displayedFloor = groundRow() - cameraY;
         return groundImage.stage(groundRow(), cameraY, manager.graphicsManager,
@@ -506,11 +506,11 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     }
 
     /** What a picture needs to place the floor and the room, which wraps move with the camera. */
-    record Shown(Strip strip, int sceneryEnd, int roomEnd) { }
+    record Shown(Strip strip, int sceneryEnd, int roomEnd, int travel) { }
 
     Shown shown() {
         int roomEnd = !onStrip() ? Integer.MAX_VALUE : room == null ? Integer.MIN_VALUE : room.right();
-        return new Shown(foregroundStrip(), sceneryEnd(), roomEnd);
+        return new Shown(foregroundStrip(), sceneryEnd(), roomEnd, distance());
     }
 
     /**

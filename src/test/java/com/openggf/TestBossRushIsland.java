@@ -66,6 +66,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private List<String> installed = List.of("s3k");
     private boolean fromSetup;
     private String segment;
+    private RgbaImage deathEggSky;
     private boolean captured;
     private int expectedLoads = 1;
     private boolean retry;
@@ -1556,6 +1557,17 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 if (index + 1 < route.size()) depart(id);
                 continue;
             }
+            deathEggSky = null;
+            if (output != null && id.equals("LRZ3")) {
+                // Record the mountain strip before Obj_LRZEndBoss takes
+                // the display palette. A post-fight plane read alone can
+                // agree with the shader while both show the wrong colours.
+                var map = GameServices.level().getCurrentLevel();
+                int height = PlaneRasterizer.BackgroundWrap.layout(map).height();
+                deathEggSky = new RgbaImage(512, height, PlaneRasterizer.rasterize(map,
+                        (layer, tile, x) -> map.getPattern(tile), PlaneRasterizer.BACKGROUND,
+                        0, 0, 512, height, PlaneRasterizer.argb(map.getBackdropColor())));
+            }
             approachIsland(id);
             if (noFinalCarry) {
                 if (index == 0) {
@@ -2051,6 +2063,54 @@ class TestBossRushIsland extends BossRushClassicRoute {
         view.finishReadback();
     }
 
+    /** The lava wall and the cloud room scroll away, and the zone's own view comes in behind the new floor. */
+    @ParameterizedTest
+    @ValueSource(strings = {"LRZ3", "FBZ2+HANG"})
+    void theViewPastTheOldRoomIsNeverEmpty(String route) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(PresentationOffscreenTestContext.requested());
+        screenWidth = 400;
+        withGame(true, () -> {
+            var ids = route.split("[+]");
+            var fights = java.util.stream.Stream.concat(java.util.Arrays.stream(ids), java.util.stream.Stream.of("AIZ1"));
+            open(BossRushTestDriver.cartridges("sonic", fights.toArray(String[]::new)).withPitStops("OFF"));
+            for (int i = 0; i < ids.length; i++) {
+                segment = "sonic-" + ids[i];
+                approachIsland(ids[i]);
+                resolve(ids[i], i + 1);
+                if (i + 1 < ids.length) leave(ids[i], true, false);
+            }
+            buttons(INPUT_RIGHT);
+            var level = GameServices.level();
+            try (var hold = PreparedLevelWorkerTestSync.holdWorker()) {
+                advanceUntil(() -> com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(level), 900, "the floor repeats");
+                for (int i = 0; i < 24; i++) stepProtected();
+                assertFalse(com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(level));
+                var both = drawGameplay(LevelManager.LevelRenderOptions.tilesOnly());
+                var beyond = colours(both, 320, 400);
+                assertTrue(beyond.size() > 4, () -> "behind the new floor: " + beyond);
+                assertNotEquals(beyond, colours(both, 0, 80), "the old room is still beside it");
+                advanceUntil(() -> com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(level), 200, "the room has gone");
+                assertEquals(beyond, colours(drawGameplay(LevelManager.LevelRenderOptions.tilesOnly()), 320, 400),
+                        "the same view stays when the room has gone");
+            }
+            // The next act also waits for its pictures of this floor and view, which are taken as they are drawn.
+            PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            for (int i = 0; i < 900 && GameServices.level() == level; i++) {
+                renderGameplay(LevelManager.LevelRenderOptions.gameplay());
+                stepProtected();
+            }
+            assertNotSame(level, GameServices.level(), "the next act takes over");
+            var carried = colours(drawGameplay(LevelManager.LevelRenderOptions.gameplay()), 240, 320);
+            assertTrue(carried.size() > 4, () -> "behind the floor once the next act has taken over: " + carried);
+        });
+    }
+
+    private static java.util.Set<Integer> colours(RgbaImage picture, int left, int right) {
+        var colours = new java.util.TreeSet<Integer>();
+        for (int y = 0; y < 90; y++) for (int x = left; x < right; x++) colours.add(picture.argb(x, y));
+        return colours;
+    }
+
     @Test
     void lavaReefExitKeepsTheFireLineWithALiveCapsuleChild() throws Exception {
         withGame(false, () -> {
@@ -2122,12 +2182,33 @@ class TestBossRushIsland extends BossRushClassicRoute {
         return java.util.stream.IntStream.range(0, 16).map(i -> PlaneRasterizer.argb(palette.getColor(i))).toArray();
     }
 
+    private void verifyDeathEggSky(RgbaImage sky, RgbaImage world) {
+        var scroll = com.openggf.level.LevelSpritePresentation.backgroundScrollForDraw(GameServices.level());
+        int[] offsets = scroll.horizontal();
+        int width = GameServices.camera().getWidth();
+        assertEquals(deathEggSky.width(), scroll.period());
+        // The top 64 lines expose the Death Egg above the foreground cliffs.
+        // Check the background pass and the composed terrain without sprites.
+        for (int y = 0; y < 64; y++) {
+            int row = (2 * y + 1) * offsets.length / (2 * sky.height());
+            int sourceY = Math.floorMod(row + Math.round(scroll.y()), deathEggSky.height());
+            for (int x = 0; x < sky.width(); x++) {
+                int sourceX = (2 * x + 1) * width / (2 * sky.width()) - (short) offsets[row];
+                int expected = deathEggSky.argb(Math.floorMod(sourceX, scroll.period()), sourceY);
+                if (expected != sky.argb(x, y) || expected != world.argb(x, y)) {
+                    assertEquals(expected, sky.argb(x, y), "Death Egg background at " + x + ", " + y);
+                    assertEquals(expected, world.argb(x, y), "Death Egg in play at " + x + ", " + y);
+                }
+            }
+        }
+    }
+
     private void assertRunwayPixels(RgbaImage sky, RgbaImage frame) {
         assertEquals(frame.width(), sky.width(), "read the whole background");
         assertEquals(frame.height(), sky.height(), "align the top and bottom of both passes");
         // Compare row placement to the loaded tiles across the entire wrap.
         // This tests the readback transform independently of the palette.
-        if (segment.equals("sonic-LRZ3")) assertLavaReefPool(sky, 103);
+        if (segment.equals("sonic-LRZ3")) assertLavaReefMountains(sky, 103);
         // Each row crosses the complete, opaque native forest, desert or sanctuary band.
         int row = switch (segment) {
             case "sonic-MHZ2" -> 31;
@@ -2152,11 +2233,12 @@ class TestBossRushIsland extends BossRushClassicRoute {
             }
         }
         assertTrue(body > 80, () -> status("runner occluded by the arena"));
+        if (deathEggSky != null) verifyDeathEggSky(sky, drawGameplay(LevelManager.LevelRenderOptions.tilesOnly()));
     }
 
-    private void assertLavaReefPool(RgbaImage sky, int row) {
-        // sub_59DA2 (sonic3k.asm) locks the boss's pool to the camera. It stays behind the runner,
-        // repeating its own 128 pixels. Read the displayed phase and resolve the layout independently.
+    private void assertLavaReefMountains(RgbaImage sky, int row) {
+        // sub_59D82 (sonic3k.asm:119649-119659) supplies the distant mountain
+        // scroll. Read the displayed phase and resolve the layout independently.
         var level = GameServices.level().getCurrentLevel();
         // The live scroll can already describe the next tick.
         var scroll = com.openggf.level.LevelSpritePresentation.backgroundScrollForDraw(GameServices.level());
@@ -2167,14 +2249,14 @@ class TestBossRushIsland extends BossRushClassicRoute {
         int line = (2 * row + 1) * horizontal.length / (2 * sky.height());
         int phase = -(short) horizontal[line];
         int y = line + Math.round(scroll.y());
-        int period = 128;
-        int[] pool = PlaneRasterizer.rasterize(level, (layer, tile, x) -> level.getPattern(tile),
-                PlaneRasterizer.BACKGROUND, 0x400, y, period, 1, PlaneRasterizer.argb(level.getBackdropColor()));
+        int period = scroll.period();
+        int[] mountains = PlaneRasterizer.rasterize(level, (layer, tile, x) -> level.getPattern(tile),
+                PlaneRasterizer.BACKGROUND, 0, y, period, 1, PlaneRasterizer.argb(level.getBackdropColor()));
         int width = GameServices.camera().getWidth();
         for (int x = 0; x < sky.width(); x++) {
             int source = (2 * x + 1) * width / (2 * sky.width());
             int column = Math.floorMod(phase + source, period);
-            assertEquals(pool[column], sky.argb(x, row), "Lava Reef background at " + x + ", " + row
+            assertEquals(mountains[column], sky.argb(x, row), "Lava Reef background at " + x + ", " + row
                     + " from " + column + ", " + y);
         }
     }

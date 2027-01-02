@@ -96,6 +96,8 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
         if (state != null) {
             cameraX = state.scrollPublication().cameraX();
             cameraY = state.scrollPublication().cameraY();
+            // A departing runner's wrap can follow the publication, so read the camera it moved.
+            if (state.scrollPublication().mode() != 2 && travel() != 0) cameraX = GameServices.camera().getXCopy() + travel();
         }
         presentationCameraY = cameraY;
         // FBZ2BGE_BossEvent is Events_routine_bg=$10. Stages 4/8/12 are
@@ -137,6 +139,18 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
         composer.setVscrollFactorBG((short) bgY);
         DeformationPlan.applyTableBands(composer, bgY, negWord(cameraX), hScrollTable,
                 INDOOR_HEIGHTS, 0, value -> negWord(value));
+    }
+
+    /** The ship's interior, for the track a departing runner takes out of the cloud room. {@code left} is
+     * the picture's edge, {@code inset} columns before the native camera. */
+    public static com.openggf.level.LevelSpritePresentation.BackgroundScroll interior(int left, int cameraY, int inset) {
+        var view = new ScrollEffectComposer();
+        // Every band repeats within 512 pixels at a multiple of 1/16 speed.
+        composeIndoor(view, ScrollValueTable.ofLength(256), Math.floorMod(left + inset, 512 * 16), cameraY);
+        int[] words = view.packedScrollWords();
+        for (int line = 0; line < words.length; line++) words[line] = words[line] + inset & 0xffff;
+        return new com.openggf.level.LevelSpritePresentation.BackgroundScroll(
+                words, view.getVscrollFactorBG(), null, 512);
     }
 
     private void updateOutdoor(int cameraX, int frameCounter, FbzZoneRuntimeState state) {

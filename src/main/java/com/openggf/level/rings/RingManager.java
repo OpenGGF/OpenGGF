@@ -215,6 +215,11 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 && com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(mutatorWorld, acquisitionDomain);
     }
 
+    /** A room that a runway keeps in the picture is scenery, and so are its rings. */
+    private boolean layoutRingsCollectable() {
+        return ringsAllowed() && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(levelManager);
+    }
+
     public void reset(int cameraX) {
         releaseAttractedRingSlots();
         initializeActPlacement(cameraX);
@@ -337,6 +342,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             attractedRingTargetY = player.getCentreY();
             attractedRingTargetCaptured = true;
         }
+        if (!layoutRingsCollectable()) return;
         var fieldMode = ringFieldMode();
         // loc_10C7E (sonic3k.asm:22054-22061) and
         // loc_138E4 (sonic3k.asm:26302-26309) skip Test_Ring_Collisions
@@ -349,8 +355,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             return;
         }
         RingRules ringRules = playerRingRules(player);
-        int shift = layoutShift();
-        int pcx = player.getCentreX() - shift;
+        int pcx = player.getCentreX();
         int pcy = player.getCentreY();
         int ringHalf = ringRules != null ? ringRules.ringCollisionWidth() : RING_COLLISION_HALF;
         int effectiveHalf = ATTRACT_BOX_HALF + ringHalf;
@@ -366,7 +371,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                         && nativeAttractionAxisOverlaps(pcy, ring.y(), ringHalf)
                     : Math.abs(pcx - ring.x()) <= effectiveHalf && Math.abs(pcy - ring.y()) <= effectiveHalf;
             if (overlaps) {
-                if (!addAttractedRing(index, ring.x() + shift, ring.y())) {
+                if (!addAttractedRing(index, ring.x(), ring.y())) {
                     // Test_Ring_Collisions_AttractRing loc_EB16 rejoins
                     // loc_EAC6 when AllocateObject fails: give this ring
                     // directly, then continue scanning the attraction box.
@@ -502,7 +507,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         }
 
         RingRules ringRules = playerRingRules(player);
-        int playerLeft = player.getCentreX() - 8 - layoutShift();
+        int playerLeft = player.getCentreX() - 8;
         // ROM ReactToItem/Test_Ring_Collisions uses obHeight-3 for Sonic's
         // touch box before the ducking special-case; this is not limited to
         // rolling frames. Using the full standing radius makes airborne ring
@@ -629,7 +634,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
      */
     boolean collectPlacedRing(RingSpawn ring, AbstractPlayableSprite player, int frameCounter,
                               int firstSparkleFrame) {
-        if (!ringsAllowed() || ring == null || cannotCollectRings(player)) {
+        if (!layoutRingsCollectable() || ring == null || cannotCollectRings(player)) {
             return false;
         }
         if (player.getInvulnerableFrames() >= RING_INVULNERABLE_BLOCK_THRESHOLD) {
@@ -655,7 +660,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     private void collectPlacedRingAtIndex(int index, AbstractPlayableSprite player, int frameCounter) {
-        if (!ringsAllowed()) return;
+        if (!layoutRingsCollectable()) return;
         placement.markCollected(index);
         if (renderer != null && renderer.getSparkleFrameCount() > 0) {
             placement.setSparkleStartFrame(index, frameCounter);
@@ -664,7 +669,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     boolean awardDynamicStageRing(AbstractPlayableSprite player) {
-        if (!ringsAllowed()) return false;
+        if (!layoutRingsCollectable()) return false;
         awardStageRing(player);
         return true;
     }

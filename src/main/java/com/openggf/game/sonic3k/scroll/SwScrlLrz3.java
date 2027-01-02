@@ -35,6 +35,13 @@ public final class SwScrlLrz3 extends SwScrlS3kDefault {
                 ? com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(GameServices.levelOrNull()) : 0;
     }
 
+    /** The track beyond the boss's room shows LRZ3_BackgroundEvent's distant view again
+     * (sonic3k.asm:119519-119538). {@code LrzBossBackgroundPriorityEffect} keeps the pool in its room. */
+    private static boolean leavingPool() {
+        return GameServices.hasRuntime()
+                && com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull());
+    }
+
     private LrzZoneRuntimeState state() {
         return GameServices.hasRuntime()
                 ? S3kRuntimeStates.currentLrz(GameServices.zoneRuntimeRegistry()).orElse(null) : null;
@@ -49,9 +56,14 @@ public final class SwScrlLrz3 extends SwScrlS3kDefault {
         render(buffer, cameraX, cameraY, levelFrameCounter, state,
                 GameServices.hasRuntime() ? GameServices.camera().getWidth() : 320,
                 GameServices.hasRuntime() && GameServices.gameState().isEndOfLevelFlag());
-        // The pool repeats under a departing runner. Only the foreground travels on.
+        if (!leavingPool()) return;
+        // Both planes travel on past the camera's wraps, with no writes to arena deformation.
         int travel = travel();
-        if (travel != 0) for (int line = 0; line < 224; line++) buffer[line] -= travel << 16;
+        backgroundX = (cameraX + travel) >> 4;
+        vscrollFactorBG = (short) (((short) cameraY >> 4) + 0x10);
+        columnMode = false;
+        for (int line = 0; line < 224; line++)
+            buffer[line] = buffer[line] - (travel << 16) & 0xffff0000 | -backgroundX & 0xffff;
     }
 
     /**
@@ -124,6 +136,7 @@ public final class SwScrlLrz3 extends SwScrlS3kDefault {
         }
         int copyDX = foregroundY - (short) context.cameraY();
         int travel = nativeState == null ? 0 : travel();
+        boolean leaving = leavingPool();
         int copyX =
                 GameServices.hasRuntime() && nativeState != null
                         ? GameServices.camera().getXCopy() - context.cameraX()
@@ -131,10 +144,10 @@ public final class SwScrlLrz3 extends SwScrlS3kDefault {
         return view -> {
             int x = view.cameraX() + copyX;
             int y = (short) (view.cameraY() + copyDX);
-            boolean distant = stage == 0 || stage == 8;
-            int bgX = distant ? (short) x >> 4 : (short) (x - 0x700);
+            boolean distant = leaving || stage == 0 || stage == 8;
+            int bgX = leaving ? (x + travel) >> 4 : distant ? (short) x >> 4 : (short) (x - 0x700);
             int bgY = distant ? ((short) y >> 4) + 0x10 : (short) (y - 0x500);
-            if (distant && savedX != 0) {
+            if (distant && !leaving && savedX != 0) {
                 bgX = (short) savedX;
                 bgY = (short) savedY;
             }
@@ -143,11 +156,11 @@ public final class SwScrlLrz3 extends SwScrlS3kDefault {
             int bgPhase = ((bgY + context.frameCounter()) & 0x3E) >> 1;
             for (int line = 0; line < horizontal.length; line++) {
                 short fg = (short) (-x - travel + (heat ? frozenShimmer[(fgPhase + line) & 31] : 0));
-                short bg = (short) (-bgX + (heat ? frozenShimmer[(bgPhase + line) & 31] : 0));
+                short bg = (short) (-bgX + (heat && !leaving ? frozenShimmer[(bgPhase + line) & 31] : 0));
                 horizontal[line] = (fg & 65535) << 16 | bg & 65535;
             }
             short[] columns = null;
-            if (stage == 12) {
+            if (stage == 12 && !leaving) {
                 columns = new short[(view.width() + 15) / 16];
                 int inset =
                         centered ? com.openggf.camera.NativeViewportFraming.inset(view.width()) : 0;
@@ -170,7 +183,7 @@ public final class SwScrlLrz3 extends SwScrlS3kDefault {
                     null,
                     (short) y,
                     (short) bgY,
-                    bgX - 1,
+                    leaving ? 0 : bgX - 1,
                     Math.max(512, (view.width() + 31) & ~15),
                     output.shakeX(),
                     output.shakeY(),
@@ -184,7 +197,7 @@ public final class SwScrlLrz3 extends SwScrlS3kDefault {
     @Override public int getBgCameraX() {
         // The mountain layout occupies the first 512 pixels. Scroll the
         // image within those columns even for an unbounded wait.
-        return backgroundX - 1;
+        return leavingPool() ? 0 : backgroundX - 1;
     }
     @Override public int getBgPeriodWidth() {
         // The tilemap starts at the drawn left edge, including NATIVE margins.

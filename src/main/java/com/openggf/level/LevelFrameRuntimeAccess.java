@@ -114,6 +114,20 @@ public final class LevelFrameRuntimeAccess {
         return level.spritePresentationRenderer().presentationCameraX();
     }
 
+    public static int shownCameraY(LevelManager level) {
+        return level.spritePresentationRenderer().presentationCameraY();
+    }
+
+    /** How far the wraps had carried that picture's camera. */
+    public static int shownTravel(LevelManager level) {
+        return level.spritePresentationRenderer().shownRunwayTravel();
+    }
+
+    /** Whether that picture draws the foreground behind the background, as a cloud room does. */
+    public static boolean planesExchangedShown(LevelManager level) {
+        return level.spritePresentationRenderer().drawsExchangedPlanes();
+    }
+
     /** True from the first picture that has the repeating floor, which can be a step after it starts. */
     public static boolean runwayFloorShown(LevelManager level) {
         return level != null && level.spritePresentationRenderer().showsRunwayFloor();
@@ -128,6 +142,11 @@ public final class LevelFrameRuntimeAccess {
     public static void drawInRoom(LevelManager level, com.openggf.graphics.GraphicsManager graphics, Runnable draw) {
         if (level == null) draw.run();
         else level.spritePresentationRenderer().drawInRoom(graphics, draw);
+    }
+
+    /** Draw the view behind a hosted exit's strip, beyond a fought room that has another. */
+    public static void drawPastRoom(LevelManager level, com.openggf.graphics.GraphicsManager graphics, Runnable draw) {
+        level.spritePresentationRenderer().drawPastRoom(graphics, draw);
     }
 
     /** How far the wraps have moved the fought room while it is still in the picture. */

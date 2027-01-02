@@ -729,7 +729,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                 descriptors = grid::at;
             } else if (departingLrzPool()) {
                 var grid = captureBackgroundGrid(level);
-                descriptors = (x, y) -> grid.at(lrzPoolX(x), y);
+                descriptors = (x, y) -> y < LRZ_DEPARTING_POOL_Y ? grid.at(lrzMountainX(x, y), y)
+                        : grid.at(lrzPoolX(x), y - LRZ_DEPARTING_POOL_SHIFT);
             } else if (extendedLrzMountains()) {
                 var grid = captureBackgroundGrid(level);
                 descriptors = (x, y) -> grid.at(lrzMountainX(x, y), y);
@@ -915,7 +916,10 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             if (state.transitionPlane().revision() != 0) return state.transitionPlane().descriptor(sourceX, sourceY);
         }
         if (departingLrzPool()) {
-            return GameServices.level().getBackgroundTileDescriptorAtWorld(lrzPoolX(sourceX), sourceY);
+            return sourceY < LRZ_DEPARTING_POOL_Y
+                    ? GameServices.level().getBackgroundTileDescriptorAtWorld(lrzMountainX(sourceX, sourceY), sourceY)
+                    : GameServices.level().getBackgroundTileDescriptorAtWorld(
+                            lrzPoolX(sourceX), sourceY - LRZ_DEPARTING_POOL_SHIFT);
         }
         if (extendedLrzMountains()) {
             return GameServices.level().getBackgroundTileDescriptorAtWorld(lrzMountainX(sourceX, sourceY), sourceY);
@@ -973,8 +977,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                 && lrz.backgroundCameraX() < 512;
     }
 
-    /** The boss's lava pool stays under a departing runner. The layout has 768px of it,
-     * between two rooms, and a wide view or a wrap would reach either end. */
+    /** A departing runner leaves the boss's lava pool and comes out under the mountains, so one
+     * plane holds both. The mountains' view never reaches their empty last 128 rows. */
     private static boolean departingLrzPool() {
         return GameServices.zoneRuntimeState() instanceof LrzZoneRuntimeState lrz
                 && lrz.zoneIndex() == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ && lrz.actIndex() == 0
@@ -992,6 +996,11 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
     }
     static final int SOZ_PYRAMID_END = 0x780;
 
+    private static final int LRZ_DEPARTING_POOL_Y = 0x180;
+    /** LRZ3's pool starts at row $110. */
+    public static final int LRZ_DEPARTING_POOL_SHIFT = LRZ_DEPARTING_POOL_Y - 0x110;
+
+    /** The layout has 768px of pool, which repeats every 128px. */
     private static int lrzPoolX(int x) { return 0x400 + Math.floorMod(x, 128); }
 
     private static int lrzMountainX(int x, int y) {
@@ -1509,6 +1518,15 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             return manager.getLbzEvents().foregroundWindow();
         }
         return null;
+    }
+
+    @Override
+    public void renderAfterBackground(Camera camera, int frameCounter) {
+        var level = GameServices.levelOrNull();
+        if (level == null || !com.openggf.level.LevelFrameRuntimeAccess.planesExchangedShown(level)
+                || S3kRuntimeStates.currentFbz(GameServices.zoneRuntimeRegistry()).isEmpty()) return;
+        com.openggf.game.sonic3k.render.FbzDepartingInterior.draw(
+                new com.openggf.game.render.SpecialRenderEffectContext(camera, frameCounter, level, GameServices.graphics()));
     }
 
     @Override

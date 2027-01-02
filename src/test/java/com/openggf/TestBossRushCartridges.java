@@ -239,6 +239,32 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         }
     }
 
+    /** Two rings stand on the Wing Fortress deck when its exit starts to repeat. */
+    @Test
+    void ringsLeftInTheRoomCannotBeCollected() throws Exception {
+        boot(false, List.of("s2"));
+        open(new BossRushTestDriver("WFZ", "EHZ").withPitStops("OFF"));
+        approach("WFZ");
+        resolve("WFZ");
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(driver::startsRunway, 900, "Wing Fortress escape");
+        tick();
+        var level = GameServices.level();
+        var rings = level.getRingManager();
+        var ring = rings.getActiveSpawns().stream()
+                .filter(r -> !rings.isCollected(r) && Math.abs(r.y() - player().getCentreY()) < 8).findFirst().orElseThrow();
+        int held = player().getRingCount();
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        player().setXSpeed((short) 0);
+        player().setGSpeed((short) 0);
+        com.openggf.sprites.NativePositionOps.writeXPosPreserveSubpixel(player(), ring.x());
+        tick();
+        assertTrue(Math.abs(player().getCentreX() - ring.x()) < 8, "the runner must touch the ring");
+        assertTrue(com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(level));
+        assertFalse(rings.isCollected(ring), "a ring in the kept room is only scenery");
+        assertEquals(held, player().getRingCount());
+    }
+
     /** How much of the picture clear of the HUD is the same once the camera's step is taken out. */
     private static double sharedPicture(com.openggf.graphics.RgbaImage before, com.openggf.graphics.RgbaImage after,
             int scroll) {

@@ -102,10 +102,9 @@ public final class PlaneRasterizer {
         }
 
         /** A background plane that covers some of the strip: its column beside the strip's first, and its
-         * rows' offset. A {@code reversed} plane is in front except where only the strip has priority.
-         * An ordinary one is in front only where it alone has priority. {@code columns} finds the
+         * rows' offset. It is in front only where it alone has priority. {@code columns} finds the
          * layout column that a plane column shows. */
-        public record Front(int left, int dy, boolean reversed, java.util.function.IntUnaryOperator columns) { }
+        public record Front(int left, int dy, java.util.function.IntUnaryOperator columns) { }
 
         /** The plane can still be scrolling. The next update repaints the tiles that differ. */
         public void setFront(Front front) {
@@ -232,7 +231,7 @@ public final class PlaneRasterizer {
                 row.resolve(level, source, FOREGROUND, y, false, strip);
                 if (front != null && y + front.dy() >= 0) {
                     frontRow.resolve(level, source, BACKGROUND, y + front.dy(), true, null, front.columns());
-                    row.cover(frontRow, front.reversed());
+                    row.cover(frontRow);
                 }
                 for (int tile = 0; tile < row.tiles.length; tile++) {
                     int attr = row.attributes[tile];
@@ -479,10 +478,10 @@ public final class PlaneRasterizer {
 
         /** Lay another plane's tiles over this row where the plane order puts them in front.
          * They are part of the ground then, so the runner stays in front of them. */
-        void cover(TileRow over, boolean reversed) {
+        void cover(TileRow over) {
             for (int i = 0; i < tiles.length; i++) {
                 boolean high = (attributes[i] & 16) != 0, overHigh = (over.attributes[i] & 16) != 0;
-                if (over.tiles[i] == null || (reversed ? high && !overHigh : high || !overHigh)) continue;
+                if (over.tiles[i] == null || high || !overHigh) continue;
                 boolean blank = true;
                 for (int word = 0; word < 4; word++) blank &= PatternPackedInternalAccess.word(over.tiles[i], word) == 0;
                 if (blank) continue;
